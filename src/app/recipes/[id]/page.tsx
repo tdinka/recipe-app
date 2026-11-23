@@ -11,6 +11,7 @@ import { PhotoPicker, type SelectedPhoto } from "@/components/PhotoPicker";
 import { proxiedImageUrl } from "@/lib/image-proxy";
 import { RecipeNotes } from "@/components/RecipeNotes";
 import { PinButton } from "@/components/PinButton";
+import { RecipeRating, type Rating } from "@/components/RecipeRating";
 import { ServingSuggestions } from "@/components/ServingSuggestions";
 import type { ServingSuggestion } from "@/lib/serving-suggestions";
 
@@ -31,6 +32,7 @@ interface RecipeDetail {
   notes: string | null;
   pinned: boolean;
   aiGenerated: boolean;
+  rating: Rating;
   servingSuggestions: ServingSuggestion[] | null;
   ingredients: ParsedIngredient[];
   instructions: string[];
@@ -79,6 +81,9 @@ export default function RecipeDetailPage() {
 
   // Cook mode + tap-to-check
   const [cookMode, setCookMode] = useState(false);
+  // Set after "Done cooking" on an unrated recipe, to point at the rating question.
+  const [askRating, setAskRating] = useState(false);
+  const ratingRef = useRef<HTMLDivElement>(null);
   const [awake, setAwake] = useState<"on" | "unsupported" | null>(null);
   const wakeLockRef = useRef<WakeLockLike | null>(null);
   const [checkedIngredients, setCheckedIngredients] = useState<Set<number>>(new Set());
@@ -242,7 +247,7 @@ export default function RecipeDetailPage() {
       {recipe.aiGenerated && (
         <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md bg-mustard-50 px-4 py-2.5 text-sm text-ink">
           <span>
-            <strong>✨ AI-generated, untested.</strong> Claude wrote this recipe, so check amounts and timings as you cook.
+            <strong>✨ AI-generated, untested.</strong> Claude wrote this recipe, so check amounts and timings as you cook. Rate it at the bottom once you&apos;ve made it.
           </span>
           <button onClick={handleMarkTested} className="font-semibold text-mustard-dark underline">
             We&apos;ve cooked it
@@ -288,6 +293,7 @@ export default function RecipeDetailPage() {
       )}
 
       <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2">
+        {recipe.rating === 1 && <span className="text-sm font-semibold text-forest-dark">👍 Family favorite</span>}
         {recipe.category && <span className="category-pill">{recipe.category}</span>}
         {recipe.cuisine && <span className="text-sm text-ink-light">{recipe.cuisine}</span>}
         {recipe.servings && <span className="measure text-sm">Serves {formatScaledNumber(recipe.servings * scale)}</span>}
@@ -308,7 +314,13 @@ export default function RecipeDetailPage() {
       <div className="mt-5 flex flex-wrap items-center gap-3">
         <button
           type="button"
-          onClick={() => setCookMode((c) => !c)}
+          onClick={() => {
+            if (cookMode && recipe.rating === null) {
+              setAskRating(true);
+              setTimeout(() => ratingRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }), 50);
+            }
+            setCookMode((c) => !c);
+          }}
           className={`${cookMode ? "btn-ghost" : "btn-secondary"} w-full sm:w-auto`}
         >
           {cookMode ? "Done cooking" : "🍳 Start cooking"}
@@ -432,6 +444,16 @@ export default function RecipeDetailPage() {
           )}
         </div>
       </div>
+
+      <RecipeRating
+        ref={ratingRef}
+        recipeId={recipe.id}
+        rating={recipe.rating}
+        highlight={askRating && recipe.rating === null}
+        onChange={(rating) =>
+          setRecipe((r) => (r ? { ...r, rating, aiGenerated: rating === null ? r.aiGenerated : false } : r))
+        }
+      />
 
       <ServingSuggestions recipeId={recipe.id} initial={recipe.servingSuggestions} />
 

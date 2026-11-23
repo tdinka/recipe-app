@@ -10,18 +10,19 @@ import { CATEGORIES } from "@/lib/constants";
 // hook combined with Suspense + force-dynamic rendering can crash the server
 // with a stack overflow during response serialization.
 function readFiltersFromLocation() {
-  if (typeof window === "undefined") return { category: "", tag: "", q: "" };
+  if (typeof window === "undefined") return { category: "", tag: "", q: "", fav: false };
   const params = new URLSearchParams(window.location.search);
   return {
     category: params.get("category") ?? "",
     tag: params.get("tag") ?? "",
     q: params.get("q") ?? "",
+    fav: params.get("fav") === "1",
   };
 }
 
 export default function RecipesPage() {
   const [filters, setFilters] = useState(() => readFiltersFromLocation());
-  const { category, tag, q } = filters;
+  const { category, tag, q, fav } = filters;
 
   const [recipes, setRecipes] = useState<RecipeCardData[] | null>(null);
   const [tags, setTags] = useState<string[]>([]);
@@ -54,12 +55,14 @@ export default function RecipesPage() {
     setFilters(readFiltersFromLocation());
   }
 
-  const pinned = recipes?.filter((r) => r.pinned) ?? [];
-  const unpinned = recipes?.filter((r) => !r.pinned) ?? [];
+  // Favorites is filtered here rather than on the server: the whole box is already loaded.
+  const shown = fav ? recipes?.filter((r) => r.rating === 1) : recipes;
+  const pinned = shown?.filter((r) => r.pinned) ?? [];
+  const unpinned = shown?.filter((r) => !r.pinned) ?? [];
 
   function clearFilters() {
     window.history.pushState(null, "", "/recipes");
-    setFilters({ category: "", tag: "", q: "" });
+    setFilters({ category: "", tag: "", q: "", fav: false });
     setSearchInput("");
   }
 
@@ -69,7 +72,7 @@ export default function RecipesPage() {
         <div>
           <h1 className="font-display text-2xl text-ink sm:text-3xl">Your Recipe Box</h1>
           <p className="mt-1 text-sm text-ink-light">
-            {recipes ? `${recipes.length} recipe${recipes.length === 1 ? "" : "s"}` : "Loading…"}
+            {shown ? `${shown.length} ${fav ? "favorite" : "recipe"}${shown.length === 1 ? "" : "s"}` : "Loading…"}
           </p>
         </div>
         <Link href="/recipes/ideas" className="btn-primary shrink-0">
@@ -100,10 +103,27 @@ export default function RecipesPage() {
           <option value="">All tags</option>
           {tags.map((t) => <option key={t} value={t}>{t}</option>)}
         </select>
-        {(category || tag || q) && (
+        <button
+          type="button"
+          aria-pressed={fav}
+          onClick={() => updateParam("fav", fav ? "" : "1")}
+          className={`input col-span-2 w-auto whitespace-nowrap text-left sm:col-auto ${fav ? "border-forest bg-forest-50 font-semibold text-forest-dark" : ""}`}
+        >
+          👍 Favorites{fav ? " ✓" : ""}
+        </button>
+        {(category || tag || q || fav) && (
           <button className="btn-ghost col-span-2 sm:col-auto" onClick={clearFilters}>Clear filters</button>
         )}
       </div>
+
+      {fav && recipes && recipes.length > 0 && shown?.length === 0 && (
+        <div className="card mt-10 p-10 text-center">
+          <p className="font-display text-xl text-ink">No favorites yet.</p>
+          <p className="mt-2 text-sm text-ink-light">
+            After you cook something, tap 👍 Loved it at the bottom of the recipe and it&apos;ll show up here.
+          </p>
+        </div>
+      )}
 
       {recipes && recipes.length === 0 && (
         <div className="card mt-10 p-10 text-center">

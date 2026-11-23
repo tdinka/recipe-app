@@ -15,6 +15,7 @@ export interface RecipeCardData {
   tags: string[];
   pinned: boolean;
   aiGenerated?: boolean;
+  rating?: number | null;
 }
 
 // onPinChange is only passed in the household's own recipe box; without it the
@@ -54,6 +55,7 @@ export function RecipeCard({
         <div className="mt-2 flex flex-wrap items-center gap-1.5">
           {recipe.category && <span className="category-pill">{recipe.category}</span>}
           {totalTime ? <span className="measure text-xs">{totalTime} min</span> : null}
+          {recipe.rating === 1 && <span className="text-xs" title="Family favorite" aria-label="Family favorite">👍</span>}
           {recipe.aiGenerated && <span className="text-xs text-mustard-dark">✨ Untested</span>}
           {recipe.cuisine && <span className="hidden text-xs text-ink-light sm:inline">{recipe.cuisine}</span>}
         </div>

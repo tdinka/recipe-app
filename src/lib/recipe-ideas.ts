@@ -51,6 +51,8 @@ const MAX_SEARCHES = 2;
 // Web searches can make the server pause a long turn; resume it at most this many times.
 const MAX_RESUMES = 2;
 const RED_MEAT_LIMIT_PER_WEEK = 2;
+// How many thumbs-up / thumbs-down titles to tell Claude about, to give it a sense of the family's taste.
+const MAX_RATED_TITLES = 30;
 
 // Sites whose pages the app's link import can't read, or that aren't recipe pages.
 const BLOCKED_DOMAINS = [
@@ -209,7 +211,8 @@ const SHARED_RULES = `Every idea must:
 - Mostly use what they have. Assume salt, pepper, cooking oil, butter, garlic, onions, flour, sugar and common dried spices are always on hand.
 - Need at most 3 things they'd have to buy, fewer is better.
 - Follow their preferences (spice level, diet goals, cooking time, equipment) strictly.
-- Be a different dish from the others, and from any titles listed under "Already shown".`;
+- Be a different dish from the others, and from any titles listed under "Already shown".
+- Never be one of the dishes the family didn't like, or a close variation of one. Lean toward the kinds of dishes they loved.`;
 
 const OUTPUT_FORMAT = `Respond with ONLY a single JSON object, no markdown code fences, no commentary:
 
@@ -219,10 +222,10 @@ const OUTPUT_FORMAT = `Respond with ONLY a single JSON object, no markdown code 
 
 const QUICK_SYSTEM_PROMPT = `You help a family decide what to cook for dinner from what they already have at home.
 
-You'll get the family's food preferences, the ingredients they have, sometimes a protein they want to use and a note, and the recipes already saved in their recipe box (as "id | title | category | main ingredients").
+You'll get the family's food preferences, the ingredients they have, sometimes a protein they want to use and a note, and the recipes already saved in their recipe box (as "id | title | category | main ingredients", with "👍" at the end of family favorites).
 
 Suggest dinner ideas of two kinds:
-1. "box": up to 2 recipes from their recipe box that genuinely fit what they have. Only include one if most of its main ingredients are on hand. Use its exact id. It's fine to include none.
+1. "box": up to 2 recipes from their recipe box that genuinely fit what they have. Only include one if most of its main ingredients are on hand. When several fit, prefer family favorites (👍). Use its exact id. It's fine to include none.
 2. "ai": exactly 2 original recipes you'd write yourself that make good use of what they have. Make them practical, family-friendly dishes, not gimmicks.
 
 ${SHARED_RULES}
@@ -243,6 +246,17 @@ When you're done searching, ${OUTPUT_FORMAT.replace("KIND", '"web"').replace("Re
 
 "url" is the recipe page's exact URL. "recipeId" is always null.`;
 
+// Titles of the household's most recently rated recipes, thumbs up (1) or thumbs down (-1).
+async function ratedTitles(householdId: string, rating: 1 | -1): Promise<string[]> {
+  const rows = await db.recipe.findMany({
+    where: { householdId, rating },
+    select: { title: true },
+    orderBy: { ratedAt: "desc" },
+    take: MAX_RATED_TITLES,
+  });
+  return rows.map((r) => r.title);
+}
+
 export async function suggestRecipeIdeas(req: IdeasRequest): Promise<IdeasResult> {
   const have = req.have.map((h) => h.trim()).filter(Boolean);
   if (have.length === 0 && !req.protein) {
@@ -250,17 +264,20 @@ export async function suggestRecipeIdeas(req: IdeasRequest): Promise<IdeasResult
   }
 
   const quick = req.part === "quick";
-  const [prefs, redMeatDays, box] = await Promise.all([
+  const [prefs, redMeatDays, box, loved, disliked] = await Promise.all([
     householdPreferences(req.householdId),
     countRedMeatDays(req.householdId, req.weekStart),
     quick
       ? db.recipe.findMany({
-          where: { householdId: req.householdId },
-          select: { id: true, title: true, category: true, ingredientsJson: true },
+          // Thumbs-down recipes are left out of the box entirely so they can't be suggested.
+          where: { householdId: req.householdId, OR: [{ rating: null }, { rating: { not: -1 } }] },
+          select: { id: true, title: true, category: true, ingredientsJson: true, rating: true },
           orderBy: { updatedAt: "desc" },
           take: MAX_BOX_RECIPES,
         })
       : Promise.resolve([]),
+    ratedTitles(req.householdId, 1),
+    ratedTitles(req.householdId, -1),
   ]);
   const redMeatLimitReached = redMeatDays >= RED_MEAT_LIMIT_PER_WEEK;
 
@@ -271,7 +288,7 @@ export async function suggestRecipeIdeas(req: IdeasRequest): Promise<IdeasResult
           .map((i) => i.item)
           .slice(0, 10)
           .join(", ");
-        return `${r.id} | ${r.title} | ${r.category ?? ""} | ${items}`;
+        return `${r.id} | ${r.title} | ${r.category ?? ""} | ${items}${r.rating === 1 ? " | 👍" : ""}`;
       })
       .join("\n") || "(empty)";
 
@@ -285,6 +302,8 @@ export async function suggestRecipeIdeas(req: IdeasRequest): Promise<IdeasResult
     `Ingredients they have:\n${have.length ? have.join(", ") : "(only the basics)"}`,
     req.protein && `Protein they want to use: ${req.protein}`,
     req.note && `Note: ${req.note}`,
+    loved.length > 0 && `Dishes the family loved:\n${loved.join("\n")}`,
+    disliked.length > 0 && `Dishes the family didn't like (don't suggest these or close variations):\n${disliked.join("\n")}`,
     req.exclude.length > 0 && `Already shown (suggest different dishes):\n${req.exclude.join("\n")}`,
     quick && `Recipes in the family's recipe box:\n${boxList}`,
   ]

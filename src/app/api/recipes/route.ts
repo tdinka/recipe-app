@@ -73,6 +73,7 @@ export async function GET(req: Request) {
       tags: r.tags.map((t) => t.tag.name),
       pinned: r.pinnedAt !== null,
       aiGenerated: r.aiGenerated,
+      rating: r.rating,
       createdAt: r.createdAt,
     })),
   });

@@ -89,6 +89,11 @@ model Recipe {
   // True when Claude wrote the recipe from "What can I make?" (shown as "AI-generated").
   aiGenerated Boolean @default(false)
 
+  // The family's verdict after cooking it: 1 = thumbs up, -1 = thumbs down, empty = not rated yet.
+  // Steers "What can I make?" (favorites first, never suggest thumbs-down recipes).
+  rating  Int?
+  ratedAt DateTime?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
