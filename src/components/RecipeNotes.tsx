@@ -42,17 +42,17 @@ export function RecipeNotes({ recipeId, initialNotes }: { recipeId: string; init
       <button
         type="button"
         onClick={startEditing}
-        className="mt-4 w-full rounded-card border-2 border-dashed border-mustard bg-mustard-50 px-4 py-3 text-left text-sm font-semibold text-mustard-dark hover:bg-mustard-50/70"
+        className="mt-6 w-full rounded-2xl border border-dashed border-linen-400 px-4 py-3 text-left text-sm text-ink-light hover:border-ink-light hover:text-ink"
       >
-        📝 + Add notes: changes you made, what worked, what to try next time
+        + Add a note: changes you made, what worked, what to try next time
       </button>
     );
   }
 
   return (
-    <section className="mt-4 rounded-card border-l-4 border-mustard bg-mustard-50 p-4 shadow-card" aria-label="My notes">
+    <section className="mt-6 rounded-2xl bg-mustard-50 p-4" aria-label="My notes">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="font-display text-lg text-ink">📝 My notes</h2>
+        <h2 className="font-display text-lg text-ink">My notes</h2>
         {!editing && (
           <button type="button" onClick={startEditing} className="text-sm font-semibold text-mustard-dark underline">
             Edit

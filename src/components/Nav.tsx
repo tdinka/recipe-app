@@ -3,21 +3,21 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
-import { useSession, signOut } from "next-auth/react";
+import { useSession } from "next-auth/react";
 
-type IconName = "recipes" | "plan" | "grocery" | "settings";
+type IconName = "today" | "recipes" | "plan" | "grocery" | "settings" | "plus";
 
-const links: { href: string; label: string; short: string; icon: IconName }[] = [
-  { href: "/recipes", label: "Recipes", short: "Recipes", icon: "recipes" },
-  { href: "/meal-plan", label: "Meal Plan", short: "Plan", icon: "plan" },
-  { href: "/grocery-list", label: "Grocery List", short: "Groceries", icon: "grocery" },
-  { href: "/settings", label: "Settings", short: "Settings", icon: "settings" },
+const links: { href: string; label: string; icon: IconName; match: string[] }[] = [
+  { href: "/today", label: "Today", icon: "today", match: ["/today"] },
+  { href: "/recipes", label: "Recipes", icon: "recipes", match: ["/recipes"] },
+  { href: "/meal-plan", label: "Plan", icon: "plan", match: ["/meal-plan"] },
+  { href: "/grocery-list", label: "Groceries", icon: "grocery", match: ["/grocery-list", "/list/"] },
 ];
 
-function Icon({ name }: { name: IconName }) {
+function Icon({ name, size = 22 }: { name: IconName; size?: number }) {
   const props = {
-    width: 22,
-    height: 22,
+    width: size,
+    height: size,
     viewBox: "0 0 24 24",
     fill: "none",
     stroke: "currentColor",
@@ -26,6 +26,15 @@ function Icon({ name }: { name: IconName }) {
     strokeLinejoin: "round" as const,
     "aria-hidden": true,
   };
+  if (name === "today") {
+    return (
+      <svg {...props}>
+        <path d="M3 10.5 12 3l9 7.5" />
+        <path d="M5 9.5V21h14V9.5" />
+        <path d="M9.5 21v-6h5v6" />
+      </svg>
+    );
+  }
   if (name === "recipes") {
     return (
       <svg {...props}>
@@ -53,24 +62,25 @@ function Icon({ name }: { name: IconName }) {
       </svg>
     );
   }
+  if (name === "plus") {
+    return (
+      <svg {...props} strokeWidth={2.2}>
+        <line x1="12" y1="5" x2="12" y2="19" />
+        <line x1="5" y1="12" x2="19" y2="12" />
+      </svg>
+    );
+  }
   return (
     <svg {...props}>
-      <line x1="4" y1="21" x2="4" y2="14" />
-      <line x1="4" y1="10" x2="4" y2="3" />
-      <line x1="12" y1="21" x2="12" y2="12" />
-      <line x1="12" y1="8" x2="12" y2="3" />
-      <line x1="20" y1="21" x2="20" y2="16" />
-      <line x1="20" y1="12" x2="20" y2="3" />
-      <line x1="1" y1="14" x2="7" y2="14" />
-      <line x1="9" y1="8" x2="15" y2="8" />
-      <line x1="17" y1="16" x2="23" y2="16" />
+      <circle cx="12" cy="12" r="3" />
+      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
     </svg>
   );
 }
 
 export function Nav() {
-  const { data: session, status } = useSession();
-  const pathname = usePathname();
+  const { status } = useSession();
+  const pathname = usePathname() ?? "";
 
   // Hide the phone tab bar while the keyboard is open, so it doesn't cover what you're typing.
   const [typing, setTyping] = useState(false);
@@ -97,59 +107,57 @@ export function Nav() {
     };
   }, []);
 
-
   if (pathname === "/login" || pathname === "/register") return null;
-  // The family's shared grocery list link is a full-screen, no-login page.
-  if (pathname?.startsWith("/list/")) return null;
 
   const signedIn = status === "authenticated";
+  // The family's shared grocery link works without a login. Family members who
+  // aren't signed in see just the list; signed-in members keep their tabs.
+  if (pathname.startsWith("/list/") && !signedIn) return null;
+
+  const isActive = (match: string[]) => match.some((m) => pathname.startsWith(m));
+  const settingsActive = pathname.startsWith("/settings");
 
   return (
     <>
-      <header className="border-b border-linen-300 bg-linen-100/80 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          <Link
-            href="/recipes"
-            className="shrink-0 whitespace-nowrap font-display text-xl italic text-brick"
-          >
-            The Recipe Box
+      <header className="sticky top-0 z-30 border-b border-linen-300/70 bg-linen-50/90 backdrop-blur">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6 md:py-3">
+          <Link href="/today" className="shrink-0 whitespace-nowrap font-display text-xl text-ink">
+            Recipe Box
           </Link>
 
           {signedIn && (
-            <nav className="flex items-center gap-1 md:gap-2">
+            <>
               {/* Full links on iPad/desktop; phones use the bottom tab bar */}
-              <div className="hidden items-center gap-2 md:flex">
-                {links.map((link) => {
-                  const active = pathname?.startsWith(link.href);
-                  return (
-                    <Link
-                      key={link.href}
-                      href={link.href}
-                      className={`whitespace-nowrap rounded-card px-3 py-1.5 text-sm font-medium transition-colors ${
-                        active ? "bg-forest text-linen-50" : "text-ink-light hover:bg-linen-200"
-                      }`}
-                    >
-                      {link.label}
-                    </Link>
-                  );
-                })}
+              <nav aria-label="Main" className="hidden items-center gap-1 md:flex">
+                {links.map((link) => (
+                  <Link
+                    key={link.href}
+                    href={link.href}
+                    aria-current={isActive(link.match) ? "page" : undefined}
+                    className={`whitespace-nowrap rounded-full px-4 py-2 text-sm font-medium transition-colors ${
+                      isActive(link.match) ? "bg-ink text-white" : "text-ink-light hover:bg-linen-200 hover:text-ink"
+                    }`}
+                  >
+                    {link.label}
+                  </Link>
+                ))}
+              </nav>
+              <div className="flex items-center gap-1">
+                <Link href="/recipes/new" className="btn-primary hidden !min-h-[40px] md:inline-flex">
+                  <Icon name="plus" size={16} /> Add recipe
+                </Link>
+                <Link
+                  href="/settings"
+                  aria-label="Settings"
+                  aria-current={settingsActive ? "page" : undefined}
+                  className={`flex h-10 w-10 items-center justify-center rounded-full transition-colors hover:bg-linen-200 ${
+                    settingsActive ? "bg-linen-200 text-ink" : "text-ink-light"
+                  }`}
+                >
+                  <Icon name="settings" />
+                </Link>
               </div>
-              <Link
-                href="/recipes/new"
-                className="btn-primary whitespace-nowrap !px-3 !py-1.5 text-xs"
-              >
-                + Add<span className="hidden md:inline">&nbsp;a recipe</span>
-              </Link>
-              <span className="mx-2 hidden text-xs text-ink-light lg:inline">
-                {session.user.householdName}
-              </span>
-              <button
-                onClick={() => signOut({ callbackUrl: "/login" })}
-                className="btn-ghost whitespace-nowrap !px-3 !py-1.5 text-xs"
-              >
-                Sign out
-              </button>
-            </nav>
+            </>
           )}
         </div>
       </header>
@@ -157,29 +165,41 @@ export function Nav() {
       {signedIn && (
         <nav
           aria-label="Main"
-          className={`fixed inset-x-0 bottom-0 z-40 border-t border-linen-300 bg-linen-50/95 backdrop-blur md:hidden ${typing ? "hidden" : ""}`}
+          className={`fixed inset-x-0 bottom-0 z-40 border-t border-linen-300/70 bg-white/95 backdrop-blur md:hidden ${typing ? "hidden" : ""}`}
           style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
         >
-          <div className="grid grid-cols-4">
-            {links.map((link) => {
-              const active = pathname?.startsWith(link.href);
-              return (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  aria-current={active ? "page" : undefined}
-                  className={`flex flex-col items-center gap-0.5 py-2 text-[11px] font-medium transition-colors ${
-                    active ? "text-forest" : "text-ink-light"
-                  }`}
-                >
-                  <Icon name={link.icon} />
-                  {link.short}
-                </Link>
-              );
-            })}
+          <div className="grid grid-cols-5 items-center">
+            {links.slice(0, 2).map((link) => (
+              <TabLink key={link.href} {...link} active={isActive(link.match)} />
+            ))}
+            <Link href="/recipes/new" aria-label="Add a recipe" className="flex justify-center py-1.5">
+              <span className="flex h-12 w-12 items-center justify-center rounded-full bg-brick text-white shadow-card">
+                <Icon name="plus" size={24} />
+              </span>
+            </Link>
+            {links.slice(2).map((link) => (
+              <TabLink key={link.href} {...link} active={isActive(link.match)} />
+            ))}
           </div>
         </nav>
       )}
     </>
+  );
+}
+
+function TabLink({ href, label, icon, active }: { href: string; label: string; icon: IconName; active: boolean }) {
+  return (
+    <Link
+      href={href}
+      aria-current={active ? "page" : undefined}
+      className={`flex flex-col items-center gap-0.5 py-2 text-[11px] font-medium transition-colors ${
+        active ? "text-ink" : "text-ink-light/80"
+      }`}
+    >
+      <span className={`flex h-7 w-12 items-center justify-center rounded-full ${active ? "bg-linen-200" : ""}`}>
+        <Icon name={icon} />
+      </span>
+      {label}
+    </Link>
   );
 }

@@ -77,7 +77,7 @@ export function SharedRecipeView({
                   key={opt}
                   onClick={() => setScale(opt)}
                   className={`rounded-md px-2 py-1 text-xs font-semibold transition-colors ${
-                    scale === opt ? "bg-forest text-linen-50" : "bg-linen-100 text-ink-light hover:bg-linen-200"
+                    scale === opt ? "bg-ink text-white" : "bg-linen-200 text-ink-light hover:bg-linen-200"
                   }`}
                 >
                   {opt === 0.5 ? "½×" : `${opt}×`}

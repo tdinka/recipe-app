@@ -9,14 +9,14 @@ import Link from "next/link";
 // within this site. Parsed directly because of the useSearchParams issue on Next 14.2.
 function pageAfterLogin() {
   const callbackUrl = new URLSearchParams(window.location.search).get("callbackUrl");
-  if (!callbackUrl) return "/recipes";
+  if (!callbackUrl) return "/today";
   try {
     const target = new URL(callbackUrl, window.location.origin);
     if (target.origin === window.location.origin) return target.pathname + target.search;
   } catch {
     // Not a usable address; fall through to the recipe list.
   }
-  return "/recipes";
+  return "/today";
 }
 
 export default function LoginPage() {
@@ -42,7 +42,7 @@ export default function LoginPage() {
 
   return (
     <div className="mx-auto flex min-h-[80vh] max-w-sm flex-col justify-center">
-      <h1 className="font-display text-3xl italic text-brick">The Recipe Box</h1>
+      <h1 className="font-display text-4xl text-ink">Recipe Box</h1>
       <p className="mt-1 text-sm text-ink-light">Sign in to your household's kitchen.</p>
 
       <form onSubmit={handleSubmit} className="card mt-6 space-y-4 p-6">

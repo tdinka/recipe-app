@@ -261,7 +261,7 @@ export default function RecipeIdeasPage() {
                       onClick={() => toggle(p.name)}
                       aria-pressed={on}
                       className={`rounded-full px-3 py-1.5 text-sm ${
-                        on ? "bg-forest text-white" : "bg-linen-100 text-ink-light line-through"
+                        on ? "bg-ink text-white" : "bg-linen-200 text-ink-light line-through"
                       }`}
                     >
                       {on ? "✓ " : ""}
@@ -304,7 +304,7 @@ export default function RecipeIdeasPage() {
                 type="button"
                 onClick={() => setProtein(protein === p ? "" : p)}
                 className={`rounded-full px-3 py-1 text-xs font-medium ${
-                  protein === p ? "bg-forest text-white" : "bg-linen-100 text-ink"
+                  protein === p ? "bg-ink text-white" : "bg-linen-200 text-ink"
                 }`}
               >
                 {p}

@@ -66,58 +66,81 @@ export default function RecipesPage() {
     setSearchInput("");
   }
 
+  const filtering = Boolean(category || tag || q || fav);
+
   return (
     <div>
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex items-end justify-between gap-3">
         <div>
-          <h1 className="font-display text-2xl text-ink sm:text-3xl">Your Recipe Box</h1>
-          <p className="mt-1 text-sm text-ink-light">
+          <h1 className="page-title">Recipes</h1>
+          <p className="mt-0.5 text-sm text-ink-light">
             {shown ? `${shown.length} ${fav ? "favorite" : "recipe"}${shown.length === 1 ? "" : "s"}` : "Loading…"}
           </p>
         </div>
-        <Link href="/recipes/ideas" className="btn-primary shrink-0">
+        <Link href="/recipes/ideas" className="btn-secondary shrink-0">
           ✨ What can I make?
         </Link>
       </div>
 
-      {/* Phones: search on its own row, filters side by side below. Wider screens: one row. */}
-      <div className="mt-5 grid grid-cols-2 gap-2 sm:mt-6 sm:flex sm:flex-wrap sm:gap-3">
-        <form
-          onSubmit={(e) => { e.preventDefault(); updateParam("q", searchInput); }}
-          className="col-span-2 sm:min-w-[200px] sm:flex-1"
+      <form
+        onSubmit={(e) => { e.preventDefault(); updateParam("q", searchInput); }}
+        className="relative mt-4"
+      >
+        <svg
+          className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-ink-light"
+          width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"
         >
-          <input
-            type="search"
-            enterKeyHint="search"
-            className="input"
-            placeholder="Search your recipes…"
-            value={searchInput}
-            onChange={(e) => setSearchInput(e.target.value)}
-          />
-        </form>
-        <select className="input sm:w-auto" value={category} onChange={(e) => updateParam("category", e.target.value)}>
-          <option value="">All categories</option>
-          {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
-        </select>
-        <select className="input sm:w-auto" value={tag} onChange={(e) => updateParam("tag", e.target.value)}>
-          <option value="">All tags</option>
-          {tags.map((t) => <option key={t} value={t}>{t}</option>)}
-        </select>
-        <button
-          type="button"
-          aria-pressed={fav}
-          onClick={() => updateParam("fav", fav ? "" : "1")}
-          className={`input col-span-2 w-auto whitespace-nowrap text-left sm:col-auto ${fav ? "border-forest bg-forest-50 font-semibold text-forest-dark" : ""}`}
-        >
-          👍 Favorites{fav ? " ✓" : ""}
+          <circle cx="11" cy="11" r="7" />
+          <line x1="21" y1="21" x2="16.5" y2="16.5" />
+        </svg>
+        <input
+          type="search"
+          enterKeyHint="search"
+          className="input !rounded-full !pl-11"
+          placeholder="Search your recipes"
+          value={searchInput}
+          onChange={(e) => {
+            setSearchInput(e.target.value);
+            // Clearing the box shows everything again without needing to press search.
+            if (e.target.value === "" && q) updateParam("q", "");
+          }}
+        />
+      </form>
+
+      {/* One row of filters to swipe through, instead of menus. */}
+      <div className="chip-row mt-3">
+        <button type="button" className={`chip ${!category && !fav ? "chip-on" : ""}`} onClick={() => { updateParam("category", ""); updateParam("fav", ""); }}>
+          All
         </button>
-        {(category || tag || q || fav) && (
-          <button className="btn-ghost col-span-2 sm:col-auto" onClick={clearFilters}>Clear filters</button>
+        <button type="button" aria-pressed={fav} className={`chip ${fav ? "chip-on" : ""}`} onClick={() => updateParam("fav", fav ? "" : "1")}>
+          👍 Favorites
+        </button>
+        {CATEGORIES.map((c) => (
+          <button
+            key={c}
+            type="button"
+            aria-pressed={category === c}
+            className={`chip ${category === c ? "chip-on" : ""}`}
+            onClick={() => updateParam("category", category === c ? "" : c)}
+          >
+            {c}
+          </button>
+        ))}
+        {tags.length > 0 && (
+          <select
+            aria-label="Filter by tag"
+            className={`chip appearance-none pr-4 ${tag ? "chip-on" : ""}`}
+            value={tag}
+            onChange={(e) => updateParam("tag", e.target.value)}
+          >
+            <option value="">Tags ▾</option>
+            {tags.map((t) => <option key={t} value={t}>{t}</option>)}
+          </select>
         )}
       </div>
 
       {fav && recipes && recipes.length > 0 && shown?.length === 0 && (
-        <div className="card mt-10 p-10 text-center">
+        <div className="card mt-8 p-8 text-center">
           <p className="font-display text-xl text-ink">No favorites yet.</p>
           <p className="mt-2 text-sm text-ink-light">
             After you cook something, tap 👍 Loved it at the bottom of the recipe and it&apos;ll show up here.
@@ -126,29 +149,38 @@ export default function RecipesPage() {
       )}
 
       {recipes && recipes.length === 0 && (
-        <div className="card mt-10 p-10 text-center">
-          <p className="font-display text-xl text-ink">Nothing here yet.</p>
-          <p className="mt-2 text-sm text-ink-light">
-            Paste a link from any recipe site to start filling your box.
-          </p>
-          <Link href="/recipes/new" className="btn-primary mt-4 inline-flex">+ Add your first recipe</Link>
+        <div className="card mt-8 p-8 text-center">
+          {filtering ? (
+            <>
+              <p className="font-display text-xl text-ink">No recipes match.</p>
+              <button className="btn-secondary mt-4" onClick={clearFilters}>Show all recipes</button>
+            </>
+          ) : (
+            <>
+              <p className="font-display text-xl text-ink">Nothing here yet.</p>
+              <p className="mt-2 text-sm text-ink-light">
+                Paste a link from any recipe site to start filling your box.
+              </p>
+              <Link href="/recipes/new" className="btn-primary mt-4 inline-flex">Add your first recipe</Link>
+            </>
+          )}
         </div>
       )}
 
       {pinned.length > 0 && (
-        <section className="mt-5 sm:mt-6">
-          <h2 className="font-display text-lg text-ink">📌 Pinned</h2>
-          <div className="mt-2 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
+        <section className="mt-6">
+          <h2 className="section-title">Pinned</h2>
+          <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 sm:gap-x-5 lg:grid-cols-4">
             {pinned.map((r) => <RecipeCard key={r.id} recipe={r} onPinChange={load} />)}
           </div>
         </section>
       )}
 
-      <section className="mt-5 sm:mt-6">
+      <section className="mt-6">
         {pinned.length > 0 && unpinned.length > 0 && (
-          <h2 className="mb-2 font-display text-lg text-ink">All recipes</h2>
+          <h2 className="section-title mb-3">All recipes</h2>
         )}
-        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
+        <div className="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 sm:gap-x-5 lg:grid-cols-4">
           {unpinned.map((r) => <RecipeCard key={r.id} recipe={r} onPinChange={load} />)}
         </div>
       </section>

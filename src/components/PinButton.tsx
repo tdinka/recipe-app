@@ -59,7 +59,7 @@ export function PinButton({
         aria-pressed={isPinned}
         title={label}
         className={`flex h-9 w-9 items-center justify-center rounded-full shadow-sm transition ${
-          isPinned ? "bg-mustard text-ink" : "bg-white/85 text-ink-light hover:text-ink"
+          isPinned ? "bg-ink text-white" : "bg-white/90 text-ink-light hover:text-ink"
         }`}
       >
         <PinIcon filled={isPinned} />

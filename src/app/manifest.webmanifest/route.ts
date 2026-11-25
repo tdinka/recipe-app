@@ -4,11 +4,11 @@ export function GET() {
     {
       name: "Family Recipe Box",
       short_name: "Recipe Box",
-      start_url: "/recipes",
+      start_url: "/today",
       scope: "/",
       display: "standalone",
-      background_color: "#FAF8F2",
-      theme_color: "#FAF8F2",
+      background_color: "#FCFCFA",
+      theme_color: "#FCFCFA",
       icons: [
         { src: "/app-icon/box/192", sizes: "192x192", type: "image/png" },
         { src: "/app-icon/box/512", sizes: "512x512", type: "image/png" },

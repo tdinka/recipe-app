@@ -9,8 +9,8 @@ export function GET(_req: Request, { params }: { params: { token: string } }) {
       start_url: start,
       scope: start,
       display: "standalone",
-      background_color: "#FAF8F2",
-      theme_color: "#FAF8F2",
+      background_color: "#FCFCFA",
+      theme_color: "#FCFCFA",
       icons: [
         { src: "/app-icon/list/192", sizes: "192x192", type: "image/png" },
         { src: "/app-icon/list/512", sizes: "512x512", type: "image/png" },

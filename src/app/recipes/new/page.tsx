@@ -32,6 +32,8 @@ export default function NewRecipePage() {
   const router = useRouter();
   const [mode, setMode] = useState<Mode>("choose");
 
+  const [smart, setSmart] = useState("");
+  const [smartHint, setSmartHint] = useState<string | null>(null);
   const [url, setUrl] = useState("");
   const [urlImporting, setUrlImporting] = useState(false);
   const [urlError, setUrlError] = useState<string | null>(null);
@@ -81,6 +83,31 @@ export default function NewRecipePage() {
       tagsText: (recipe.tags ?? []).join(", "),
     });
     setMode("review");
+  }
+
+  // The one box on the first screen: a link is fetched, anything else is read as recipe text.
+  function handleSmartSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    const value = smart.trim();
+    if (!value) return;
+    const link = /^https?:\/\/\S+$/i.test(value)
+      ? value
+      : /^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(value)
+        ? `https://${value}`
+        : null;
+    if (link) {
+      setUrl(link);
+      setMode("url");
+      importUrl(link);
+      return;
+    }
+    if (value.length < 40) {
+      setSmartHint("That's too short to be a recipe. Paste the full link, or the recipe's ingredients and steps.");
+      return;
+    }
+    setPastedText(value);
+    setMode("text");
+    importText(value, null);
   }
 
   async function handleImportUrl(e: React.FormEvent) {
@@ -279,6 +306,8 @@ export default function NewRecipePage() {
 
   function startOver() {
     setFormValues(null);
+    setSmart("");
+    setSmartHint(null);
     setUrl("");
     setUrlError(null);
     setImagePreview(null);
@@ -296,32 +325,54 @@ export default function NewRecipePage() {
 
   return (
     <div className="mx-auto max-w-3xl">
-      <h1 className="font-display text-3xl text-ink">Add a recipe</h1>
+      <h1 className="page-title">Add a recipe</h1>
 
       {mode === "choose" && (
-        <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <button onClick={() => setMode("url")} className="card p-5 text-left hover:border-brick/50">
-            <p className="font-display text-lg">Paste a link</p>
-            <p className="mt-1 text-sm text-ink-light">Best for most recipe sites and food blogs.</p>
-          </button>
-                    <button onClick={() => setMode("image")} className="card p-5 text-left hover:border-brick/50">
-            <p className="font-display text-lg">Upload a screenshot</p>
-            <p className="mt-1 text-sm text-ink-light">For sites that won't import, or a photo of a printed/handwritten recipe.</p>
-          </button>
-          <button onClick={() => setMode("text")} className="card p-5 text-left hover:border-brick/50">
-            <p className="font-display text-lg">Paste the text</p>
-            <p className="mt-1 text-sm text-ink-light">For blocked sites, or pages too long to screenshot — copy and paste the recipe text.</p>
-          </button>
-          <button onClick={() => setMode("manual")} className="card p-5 text-left hover:border-brick/50">
-            <p className="font-display text-lg">Enter by hand</p>
-            <p className="mt-1 text-sm text-ink-light">Type it in yourself, start to finish.</p>
-          </button>
+        <div className="mt-5">
+          <form onSubmit={handleSmartSubmit} className="card p-4 sm:p-5">
+            <label className="label" htmlFor="smart">Paste a link or the recipe itself</label>
+            <textarea
+              id="smart"
+              autoFocus
+              rows={3}
+              className="input min-h-[96px] resize-y"
+              placeholder="https://… or the full recipe text"
+              value={smart}
+              onChange={(e) => { setSmart(e.target.value); setSmartHint(null); }}
+            />
+            {smartHint && <p className="mt-2 text-sm text-brick">{smartHint}</p>}
+            <button type="submit" disabled={!smart.trim()} className="btn-primary mt-3 w-full sm:w-auto sm:px-8">
+              Add recipe
+            </button>
+            <p className="mt-3 text-xs text-ink-light">
+              Links work for most recipe sites. If a site blocks the app, copy the recipe text from the page and paste that instead.
+            </p>
+          </form>
+
+          <div className="mt-3 grid grid-cols-2 gap-3">
+            <label className="card flex cursor-pointer flex-col gap-1 p-4 hover:border-linen-400">
+              <span className="text-xl" aria-hidden>📷</span>
+              <span className="font-display text-lg leading-tight text-ink">From a photo</span>
+              <span className="text-xs text-ink-light">A screenshot, cookbook page or recipe card</span>
+              <input
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                className="sr-only"
+                onChange={(e) => { handleImageSelected(e); setMode("image"); }}
+              />
+            </label>
+            <button onClick={() => setMode("manual")} className="card flex flex-col gap-1 p-4 text-left hover:border-linen-400">
+              <span className="text-xl" aria-hidden>✏️</span>
+              <span className="font-display text-lg leading-tight text-ink">Type it in</span>
+              <span className="text-xs text-ink-light">Write the recipe yourself</span>
+            </button>
+          </div>
         </div>
       )}
 
       {mode === "url" && (
-        <form onSubmit={handleImportUrl} className="card mt-6 space-y-3 p-6">
-          <button type="button" onClick={startOver} className="text-xs text-ink-light hover:underline">← Choose a different method</button>
+        <form onSubmit={handleImportUrl} className="card mt-5 space-y-3 p-4 sm:p-6">
+          <button type="button" onClick={startOver} className="text-sm font-medium text-ink-light hover:text-ink">← Back</button>
           <label className="label" htmlFor="url">Paste a recipe link</label>
           <div className="flex gap-2">
             <input
@@ -373,15 +424,15 @@ export default function NewRecipePage() {
       )}
 
       {mode === "image" && (
-        <div className="card mt-6 space-y-3 p-6">
-          <button type="button" onClick={startOver} className="text-xs text-ink-light hover:underline">← Choose a different method</button>
+        <div className="card mt-5 space-y-3 p-4 sm:p-6">
+          <button type="button" onClick={startOver} className="text-sm font-medium text-ink-light hover:text-ink">← Back</button>
           <label className="label">Upload a screenshot or photo</label>
           <input
             ref={fileInputRef}
             type="file"
             accept="image/png,image/jpeg,image/webp"
             onChange={handleImageSelected}
-            className="block w-full text-sm text-ink-light file:mr-3 file:rounded-card file:border-0 file:bg-forest file:px-4 file:py-2 file:text-sm file:font-semibold file:text-linen-50 hover:file:bg-forest-dark"
+            className="block w-full text-sm text-ink-light file:mr-3 file:rounded-full file:border-0 file:bg-linen-200 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-ink hover:file:bg-linen-300"
           />
           {imagePreview && (
             // eslint-disable-next-line @next/next/no-img-element
@@ -398,14 +449,13 @@ export default function NewRecipePage() {
           </button>
           <p className="text-xs text-ink-light">
             Works on screenshots of recipe pages, photos of cookbook pages, or clear handwritten recipe cards.
-            Requires an Anthropic API key configured on the server (see README).
           </p>
         </div>
       )}
 
       {mode === "text" && (
-        <form onSubmit={handleImportText} className="card mt-6 space-y-3 p-6">
-          <button type="button" onClick={startOver} className="text-xs text-ink-light hover:underline">← Choose a different method</button>
+        <form onSubmit={handleImportText} className="card mt-5 space-y-3 p-4 sm:p-6">
+          <button type="button" onClick={startOver} className="text-sm font-medium text-ink-light hover:text-ink">← Back</button>
           <label className="label" htmlFor="pastedText">Paste the recipe text</label>
           <p className="text-xs text-ink-light">
             Select and copy the recipe from the page — title, ingredients, and instructions. Stray text like ads or comments is fine to include; it'll be ignored.
@@ -426,13 +476,13 @@ export default function NewRecipePage() {
 
       {mode === "manual" && (
         <div className="mt-6">
-          <button type="button" onClick={startOver} className="mb-3 text-xs text-ink-light hover:underline">← Choose a different method</button>
+          <button type="button" onClick={startOver} className="mb-3 text-sm font-medium text-ink-light hover:text-ink">← Back</button>
           <RecipeForm initial={emptyRecipeForm} onSubmit={handleSave} submitLabel="Save recipe" />
         </div>
       )}
 
       {mode === "idea" && idea && (
-        <div className="card mt-6 space-y-3 p-6">
+        <div className="card mt-5 space-y-3 p-4 sm:p-6">
           <p className="label">✨ New idea</p>
           <p className="font-display text-xl text-ink">{idea.title}</p>
           {ideaError ? (
@@ -454,7 +504,7 @@ export default function NewRecipePage() {
 
       {mode === "review" && formValues && (
         <div className="mt-6">
-          <div className="mb-4 flex items-center justify-between gap-3 rounded-md bg-forest-50 px-4 py-2 text-sm text-forest-dark">
+          <div className="mb-4 flex items-center justify-between gap-3 rounded-2xl bg-forest-50 px-4 py-3 text-sm text-forest-dark">
             <span>
               {aiGenerated
                 ? "Written by Claude. Review it and save it to your box. It's marked “AI-generated” until you've cooked it."

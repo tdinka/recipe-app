@@ -42,28 +42,28 @@ export default function RegisterPage() {
     const signInRes = await signIn("credentials", { email, password, redirect: false });
     setLoading(false);
     if (signInRes?.ok) {
-      router.push("/recipes");
+      router.push("/today");
       router.refresh();
     }
   }
 
   return (
     <div className="mx-auto flex min-h-[80vh] max-w-sm flex-col justify-center">
-      <h1 className="font-display text-3xl italic text-brick">The Recipe Box</h1>
+      <h1 className="font-display text-4xl text-ink">Recipe Box</h1>
       <p className="mt-1 text-sm text-ink-light">Set up your family's shared recipe library.</p>
 
       <div className="mt-6 flex rounded-card border border-linen-400 bg-white p-1 text-sm font-medium">
         <button
           type="button"
           onClick={() => setMode("create")}
-          className={`flex-1 rounded-md py-1.5 ${mode === "create" ? "bg-forest text-linen-50" : "text-ink-light"}`}
+          className={`flex-1 rounded-md py-1.5 ${mode === "create" ? "bg-ink text-white" : "text-ink-light"}`}
         >
           Start a household
         </button>
         <button
           type="button"
           onClick={() => setMode("join")}
-          className={`flex-1 rounded-md py-1.5 ${mode === "join" ? "bg-forest text-linen-50" : "text-ink-light"}`}
+          className={`flex-1 rounded-md py-1.5 ${mode === "join" ? "bg-ink text-white" : "text-ink-light"}`}
         >
           Join with a code
         </button>

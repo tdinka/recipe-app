@@ -17,62 +17,74 @@
   h1, h2, h3, h4 {
     @apply font-display;
   }
+  h1, h2, h3, h4, .font-display {
+    font-weight: 500;
+    letter-spacing: -0.015em;
+  }
 }
 
 @layer components {
+  /* One shape for every button: a soft pill, tall enough for a thumb. */
   .btn {
-    @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-card px-4 py-2 text-sm font-semibold transition-colors sm:min-h-0;
+    @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full px-5 py-2 text-sm font-semibold transition-colors disabled:opacity-50;
   }
+  /* The one main action on a screen. */
   .btn-primary {
-    @apply btn bg-brick text-linen-50 hover:bg-brick-dark;
+    @apply btn bg-brick text-white hover:bg-brick-dark;
   }
+  /* Everything else that needs to look like a button. */
   .btn-secondary {
-    @apply btn bg-forest text-linen-50 hover:bg-forest-dark;
+    @apply btn bg-linen-200 text-ink hover:bg-linen-300;
   }
   .btn-ghost {
-    @apply btn bg-transparent text-ink border border-linen-400 hover:bg-linen-100;
+    @apply btn border border-linen-300 bg-transparent text-ink hover:bg-linen-100;
   }
   .card {
-    @apply rounded-card bg-white/70 shadow-card border border-linen-300;
+    @apply rounded-card border border-linen-300/70 bg-white shadow-card;
   }
   .input {
-    @apply w-full rounded-md border border-linen-400 bg-white px-3 py-2 text-base sm:text-sm text-ink placeholder:text-ink-light/60 focus:outline-none focus:ring-2 focus:ring-brick/40 focus:border-brick;
+    @apply w-full rounded-xl border border-linen-300 bg-white px-3.5 py-2.5 text-base text-ink placeholder:text-ink-light/60 focus:border-ink-light focus:outline-none focus:ring-4 focus:ring-ink/5 sm:text-sm;
   }
   .label {
-    @apply block text-xs font-semibold uppercase tracking-wide text-ink-light mb-1;
+    @apply mb-1.5 block text-sm font-medium text-ink;
   }
   .measure {
-    @apply font-mono text-sm text-forest-dark;
+    @apply font-semibold tabular-nums text-ink;
   }
   .tag-pill {
-    @apply inline-flex items-center rounded-full bg-mustard-50 px-2.5 py-0.5 text-xs font-medium text-mustard-dark border border-mustard/30;
+    @apply inline-flex items-center rounded-full border border-linen-300 px-2.5 py-0.5 text-xs font-medium text-ink-light;
   }
   .category-pill {
-    @apply inline-flex items-center rounded-full bg-forest-50 px-2.5 py-0.5 text-xs font-medium text-forest-dark border border-forest/30;
+    @apply inline-flex items-center rounded-full bg-linen-200 px-2.5 py-0.5 text-xs font-medium text-ink-light;
   }
-}
-
-/* Recipe card index-card signature: a subtle punch-hole + slight lean on hover */
-.recipe-card {
-  position: relative;
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
-}
-@media (hover: hover) {
-  .recipe-card:hover {
-    transform: rotate(-0.4deg) translateY(-2px);
+  /* Filter chips: a row you can swipe sideways. */
+  .chip {
+    @apply inline-flex min-h-[38px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-linen-200 px-4 text-sm font-medium text-ink transition-colors hover:bg-linen-300;
   }
-}
-.recipe-card::before {
-  content: "";
-  position: absolute;
-  top: 10px;
-  left: 10px;
-  width: 8px;
-  height: 8px;
-  border-radius: 999px;
-  background: #EFEADD;
-  box-shadow: inset 0 1px 2px rgba(43, 42, 36, 0.25);
-  z-index: 10;
+  .chip-on {
+    @apply bg-ink text-white hover:bg-ink;
+  }
+  .chip-row {
+    @apply -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0;
+    scrollbar-width: none;
+  }
+  .chip-row::-webkit-scrollbar {
+    display: none;
+  }
+  .page-title {
+    @apply font-display text-[2.125rem] leading-[1.1] text-ink sm:text-[2.5rem];
+  }
+  .section-title {
+    @apply font-display text-[1.375rem] leading-snug text-ink;
+  }
+  /* A sheet that slides up from the bottom on phones, centered on bigger screens. */
+  .sheet-backdrop {
+    @apply fixed inset-0 z-50 flex items-end justify-center bg-ink/40 sm:items-center sm:p-6;
+  }
+  .sheet {
+    @apply flex max-h-[88vh] w-full max-w-lg flex-col rounded-t-3xl bg-white p-5 shadow-float sm:rounded-3xl;
+    padding-bottom: calc(1.25rem + env(safe-area-inset-bottom));
+  }
 }
 
 /* ---------- Phone fixes ---------- */
@@ -86,7 +98,7 @@
     font-size: 16px !important;
   }
   .input {
-    min-height: 44px;
+    min-height: 46px;
   }
 }
 

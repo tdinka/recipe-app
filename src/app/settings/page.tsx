@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useSession, signOut } from "next-auth/react";
 import { ShareSettings } from "@/components/ShareSettings";
 import { ListLinkSettings } from "@/components/ListLinkSettings";
 import { RecipeShortcutSettings } from "@/components/RecipeShortcutSettings";
@@ -25,6 +26,7 @@ interface CategoryBackfillResult {
 }
 
 export default function SettingsPage() {
+  const { data: session } = useSession();
   const [household, setHousehold] = useState<{ name: string; inviteCode: string } | null>(null);
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -100,7 +102,7 @@ export default function SettingsPage() {
 
   return (
     <div className="mx-auto max-w-2xl">
-      <h1 className="font-display text-3xl text-ink">Settings</h1>
+      <h1 className="page-title">Settings</h1>
 
       {error && <p className="mt-4 text-sm text-brick">{error}</p>}
 
@@ -140,7 +142,13 @@ export default function SettingsPage() {
         <PushAlertsButton />
       </div>
 
-      <div className="card mt-6 p-6">
+      {/* Rarely needed, so it stays folded away until someone opens it. */}
+      <details className="mt-6 rounded-card border border-linen-300/70 bg-white">
+        <summary className="cursor-pointer list-none px-6 py-4 font-display text-lg text-ink">
+          Fix-up tools <span className="ml-1 text-sm font-normal text-ink-light">· tidy old recipes ▾</span>
+        </summary>
+        <div className="space-y-2 px-2 pb-2">
+      <div className="rounded-2xl bg-linen-100 p-5">
         <p className="label">Maintenance</p>
         <p className="font-display text-xl text-ink">Backfill cooking times</p>
         <p className="mt-1 text-sm text-ink-light">
@@ -183,7 +191,7 @@ export default function SettingsPage() {
         )}
       </div>
 
-      <div className="card mt-6 p-6">
+      <div className="rounded-2xl bg-linen-100 p-5">
         <p className="label">Maintenance</p>
         <p className="font-display text-xl text-ink">Clean up categories &amp; tags</p>
         <p className="mt-1 text-sm text-ink-light">
@@ -217,6 +225,17 @@ export default function SettingsPage() {
             )}
           </div>
         )}
+      </div>
+        </div>
+      </details>
+
+      <div className="mt-8 flex items-center justify-between gap-3 border-t border-linen-300/70 pt-6">
+        <p className="text-sm text-ink-light">
+          Signed in{session?.user?.email ? ` as ${session.user.email}` : ""}
+        </p>
+        <button onClick={() => signOut({ callbackUrl: "/login" })} className="btn-ghost">
+          Sign out
+        </button>
       </div>
     </div>
   );

@@ -23,7 +23,11 @@ Self-hosted household recipe app: recipe management, weekly meal planning, and g
 - Image proxy route `/api/image-proxy` (fixes cross-origin image blocking)
 - Settings page: household name, invite code, share-link toggle
 - Backfill routes for cooking times and messy category data
-- Mobile: bottom tab bar, cook mode, home-screen install (Recipe Box + family Groceries list link)
+- Mobile: bottom tab bar (Today, Recipes, + Add, Plan, Groceries; Settings is the gear in the header), home-screen install (Recipe Box + family Groceries list link)
+- Today page (`/today`, the home screen): tonight's dinner from the meal plan, the week at a glance, favorites, recently added
+- Cook mode (`src/components/CookMode.tsx`): full-screen, one step at a time, tap-to-start timers found in the step text, keeps the screen on
+- AI: "What can I make?" ideas, 👍/👎 ratings, favorites filter
+- Design system (Nov 2026 redesign): shared classes in `globals.css` (`.btn-primary` is the one main action per screen, `.btn-secondary`, `.chip`/`.chip-on`, `.card`, `.sheet`, `.page-title`). Brick = actions, ink = selected, forest = checked/done
 
 ## In progress: family grocery list tool
 - Shared by web link, anyone in the family can add items; very simple UX

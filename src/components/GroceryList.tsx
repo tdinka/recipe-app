@@ -39,7 +39,6 @@ export function GroceryList({ token, householdName }: { token: string; household
   // "#pantry" in the address opens the Pantry, so other pages can link straight to it.
   const [mode, setMode] = useState<Mode>("list");
   const [view, setView] = useState<View>("all");
-  const [allAddStore, setAllAddStore] = useState<StoreId>(DEFAULT_STORE);
   const [name, setName] = useState("");
   const [qty, setQty] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -142,7 +141,7 @@ export function GroceryList({ token, householdName }: { token: string; household
   }
 
   // In the "All" view, new items go to the default store (Vons).
-  const addStore: StoreId = view === "all" ? allAddStore : view;
+  const addStore: StoreId = view === "all" ? DEFAULT_STORE : view;
 
   function handleAdd(e: React.FormEvent) {
     e.preventDefault();
@@ -180,11 +179,23 @@ export function GroceryList({ token, householdName }: { token: string; household
     setPending((p) => p.filter((i) => i.id !== item.id));
   }
 
-  async function openPast() {
-    setShowPast(true);
-    setPastQuery("");
+  async function loadPast() {
     const res = await fetch(`${api}/archive`, { cache: "no-store" });
     if (res.ok) setPastItems((await res.json()).items ?? []);
+  }
+
+  // Past items power the suggestions under the Add box; fetch them the first time it's used.
+  const pastRequested = useRef(false);
+  function loadPastOnce() {
+    if (pastRequested.current) return;
+    pastRequested.current = true;
+    loadPast().catch(() => { pastRequested.current = false; });
+  }
+
+  function openPast() {
+    setShowPast(true);
+    setPastQuery("");
+    loadPast();
   }
 
   function forgetPast(id: string) {
@@ -222,6 +233,15 @@ export function GroceryList({ token, householdName }: { token: string; household
   const query = pastQuery.trim().toLowerCase();
   const filteredPast = query ? pastItems.filter((p) => p.name.toLowerCase().includes(query)) : pastItems;
 
+  const typed = name.trim().toLowerCase();
+  const suggestions =
+    typed.length >= 2
+      ? pastItems
+          .filter((p) => p.name.toLowerCase().includes(typed) && !onListNames.has(p.name.trim().toLowerCase()))
+          .sort((a, b) => b.timesBought - a.timesBought)
+          .slice(0, 6)
+      : [];
+
   const isEmpty = view === "all" ? visible.length === 0 : countFor(view) === 0;
 
   return (
@@ -229,7 +249,7 @@ export function GroceryList({ token, householdName }: { token: string; household
       <div className="flex items-end justify-between gap-3">
         <div>
           <p className="label">{householdName}</p>
-          <h1 className="font-display text-3xl text-ink">{mode === "pantry" ? "Pantry" : "Grocery List"}</h1>
+          <h1 className="page-title">{mode === "pantry" ? "Pantry" : "Groceries"}</h1>
         </div>
         {mode === "list" && (
           <button onClick={openPast} className="btn-secondary shrink-0">
@@ -238,7 +258,7 @@ export function GroceryList({ token, householdName }: { token: string; household
         )}
       </div>
 
-      <div className="mt-4 grid grid-cols-2 rounded-full bg-linen-100 p-1 text-sm font-medium">
+      <div className="mt-4 grid grid-cols-2 rounded-full bg-linen-200 p-1 text-sm font-medium">
         {(["list", "pantry"] as const).map((m) => (
           <button
             key={m}
@@ -255,7 +275,7 @@ export function GroceryList({ token, householdName }: { token: string; household
       {mode === "list" && (
       <>
 
-      <div className="-mx-1 mt-5 flex gap-2 overflow-x-auto px-1 pb-1">
+      <div className="-mx-1 mt-5 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {tabs.map((tab) => {
           const active = tab.id === view;
           return (
@@ -263,7 +283,7 @@ export function GroceryList({ token, householdName }: { token: string; household
               key={tab.id}
               onClick={() => switchView(tab.id)}
               className={`shrink-0 rounded-full px-4 py-2 text-sm font-medium ${
-                active ? "bg-forest text-white" : "bg-linen-100 text-ink"
+                active ? "bg-ink text-white" : "bg-linen-200 text-ink"
               }`}
             >
               {tab.label}
@@ -278,16 +298,18 @@ export function GroceryList({ token, householdName }: { token: string; household
       <form onSubmit={handleAdd} className="mt-4 flex gap-2">
         <input
           ref={nameInput}
-          className="input flex-1"
+          className="input flex-1 !rounded-full"
           placeholder={`Add to ${STORE_LABELS[addStore]}…`}
           value={name}
           onChange={(e) => setName(e.target.value)}
+          onFocus={loadPastOnce}
           enterKeyHint="done"
           autoComplete="off"
         />
         <input
-          className="input w-20"
+          className="input w-16 !rounded-full text-center"
           placeholder="Qty"
+          aria-label="Quantity"
           value={qty}
           onChange={(e) => setQty(e.target.value)}
           autoComplete="off"
@@ -297,22 +319,26 @@ export function GroceryList({ token, householdName }: { token: string; household
         </button>
       </form>
 
-      {view === "all" && (
-        <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs">
-          <span className="text-ink-light">Add to:</span>
-          {STORE_IDS.map((id) => (
+      {/* Things the family has bought before that match what's being typed: one tap to add. */}
+      {suggestions.length > 0 && (
+        <div className="chip-row mt-2">
+          {suggestions.map((p) => (
             <button
-              key={id}
+              key={p.id}
               type="button"
+              className="chip !min-h-[34px] !px-3 text-[13px]"
               onClick={() => {
-                setAllAddStore(id);
-                nameInput.current?.focus();
+                addItem({
+                  name: p.name,
+                  quantity: qty.trim() || p.quantity,
+                  store: p.store,
+                  section: isSection(p.section) ? p.section : undefined,
+                });
+                setName("");
+                setQty("");
               }}
-              className={`rounded-full px-3 py-1 font-medium ${
-                allAddStore === id ? "bg-forest text-white" : "bg-linen-100 text-ink"
-              }`}
             >
-              {STORE_LABELS[id]}
+              + {p.name}
             </button>
           ))}
         </div>
@@ -354,7 +380,7 @@ export function GroceryList({ token, householdName }: { token: string; household
                             <button
                               aria-label={`Mark ${item.name} as bought`}
                               onClick={() => buy(item)}
-                              className="h-7 w-7 shrink-0 rounded-full border-2 border-forest transition hover:bg-forest-50"
+                              className="h-7 w-7 shrink-0 rounded-full border-2 border-linen-400 bg-white transition hover:border-forest hover:bg-forest-50"
                             />
                             <button
                               onClick={() => setEditingId(editingId === item.id ? null : item.id)}
@@ -387,7 +413,7 @@ export function GroceryList({ token, householdName }: { token: string; household
       )}
 
       {lastBought && (
-        <div className="fixed inset-x-0 bottom-4 z-40 flex justify-center px-4">
+        <div className="fixed inset-x-0 bottom-24 z-40 flex justify-center px-4 md:bottom-6">
           <div className="flex items-center gap-4 rounded-full bg-ink px-5 py-3 text-sm text-white shadow-lg">
             <span>
               ✓ Bought {lastBought.name}

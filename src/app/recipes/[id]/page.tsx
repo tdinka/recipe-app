@@ -4,7 +4,9 @@ import { Fragment, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useParams, useRouter } from "next/navigation";
+import { addDays, format } from "date-fns";
 import { MEAL_TYPES } from "@/lib/constants";
+import { CookMode } from "@/components/CookMode";
 import { scaleQuantityText, formatScaledNumber } from "@/lib/scale-quantity";
 import { startsGroup, type ParsedIngredient } from "@/lib/ingredient-parser";
 import { PhotoPicker, type SelectedPhoto } from "@/components/PhotoPicker";
@@ -39,12 +41,6 @@ interface RecipeDetail {
   tags: string[];
 }
 
-// Screen Wake Lock: keeps the phone from dimming while cooking.
-type WakeLockLike = { release: () => Promise<void> };
-type NavigatorWithWakeLock = Navigator & {
-  wakeLock?: { request: (type: "screen") => Promise<WakeLockLike> };
-};
-
 function toggleIn(set: Set<number>, i: number): Set<number> {
   const next = new Set(set);
   if (next.has(i)) {
@@ -69,7 +65,9 @@ export default function RecipeDetailPage() {
   const [recipe, setRecipe] = useState<RecipeDetail | null>(null);
   const [notFound, setNotFound] = useState(false);
 
-  const [planDate, setPlanDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [planDate, setPlanDate] = useState(() => format(new Date(), "yyyy-MM-dd"));
+  const [showPlan, setShowPlan] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [planMealType, setPlanMealType] = useState<string>("Dinner");
   const [planStatus, setPlanStatus] = useState<string | null>(null);
 
@@ -84,53 +82,12 @@ export default function RecipeDetailPage() {
   // Set after "Done cooking" on an unrated recipe, to point at the rating question.
   const [askRating, setAskRating] = useState(false);
   const ratingRef = useRef<HTMLDivElement>(null);
-  const [awake, setAwake] = useState<"on" | "unsupported" | null>(null);
-  const wakeLockRef = useRef<WakeLockLike | null>(null);
   const [checkedIngredients, setCheckedIngredients] = useState<Set<number>>(new Set());
   const [doneSteps, setDoneSteps] = useState<Set<number>>(new Set());
 
   // Ingredients sent to the grocery list from this page, by row number.
   const [listAdds, setListAdds] = useState<Map<number, "adding" | "added" | "error">>(new Map());
   const [listMessage, setListMessage] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!cookMode) return;
-    const wakeLock = (navigator as NavigatorWithWakeLock).wakeLock;
-    if (!wakeLock) {
-      setAwake("unsupported");
-      return;
-    }
-    let cancelled = false;
-
-    async function acquire() {
-      try {
-        const lock = await wakeLock!.request("screen");
-        if (cancelled) {
-          lock.release().catch(() => {});
-          return;
-        }
-        wakeLockRef.current = lock;
-        setAwake("on");
-      } catch {
-        setAwake("unsupported");
-      }
-    }
-
-    // Phones drop the lock when you switch apps, so grab it again on return.
-    function onVisibilityChange() {
-      if (document.visibilityState === "visible") acquire();
-    }
-
-    acquire();
-    document.addEventListener("visibilitychange", onVisibilityChange);
-    return () => {
-      cancelled = true;
-      document.removeEventListener("visibilitychange", onVisibilityChange);
-      wakeLockRef.current?.release().catch(() => {});
-      wakeLockRef.current = null;
-      setAwake(null);
-    };
-  }, [cookMode]);
 
   async function handlePhotoSelected(photo: SelectedPhoto) {
     if (!recipe) return;
@@ -227,40 +184,79 @@ export default function RecipeDetailPage() {
   // Some sites only publish a single combined time (no prep/cook split) — show that instead.
   const displayTotal = totalTime > 0 ? totalTime : recipe.totalMinutes;
 
-  const listText = cookMode ? "text-lg" : "text-base sm:text-sm";
   const anyChecked = checkedIngredients.size > 0 || doneSteps.size > 0;
+  const scaleLabel = scale === 0.5 ? "½×" : `${scale}×`;
+  const meta = [
+    recipe.category,
+    recipe.cuisine,
+    recipe.servings ? `Serves ${formatScaledNumber(recipe.servings * scale)}` : null,
+    displayTotal ? `${displayTotal} min` : null,
+  ].filter(Boolean);
+  const ingredientText = (ing: ParsedIngredient) =>
+    [ing.quantity ? (scale === 1 ? ing.quantity : scaleQuantityText(ing.quantity, scale)) : null, ing.unit, ing.item]
+      .filter(Boolean)
+      .join(" ");
+  const planDays = Array.from({ length: 14 }, (_, i) => addDays(new Date(), i));
+
+  function finishCooking(finished: boolean) {
+    setCookMode(false);
+    if (finished && recipe && recipe.rating === null) {
+      setAskRating(true);
+      setTimeout(() => ratingRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }), 80);
+    }
+  }
 
   return (
     <div className="mx-auto max-w-3xl">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="break-words font-display text-2xl text-ink sm:text-3xl">{recipe.title}</h1>
-          {recipe.description && <p className="mt-2 text-ink-light">{recipe.description}</p>}
-        </div>
-        <div className="flex gap-2">
-          <PinButton recipeId={recipe.id} pinned={recipe.pinned} />
-          <Link href={`/recipes/${recipe.id}/edit`} className="btn-ghost">Edit</Link>
-          <button onClick={handleDelete} className="btn-ghost text-brick">Delete</button>
+      {cookMode && (
+        <CookMode
+          title={recipe.title}
+          ingredients={recipe.ingredients.map((ing, i) => ({ text: ingredientText(ing), heading: startsGroup(recipe.ingredients, i) }))}
+          steps={recipe.instructions}
+          checked={checkedIngredients}
+          onToggleIngredient={(i) => setCheckedIngredients((s) => toggleIn(s, i))}
+          onClose={finishCooking}
+        />
+      )}
+
+      <div className="flex items-center justify-between gap-2">
+        <Link href="/recipes" className="-ml-2 inline-flex min-h-[40px] items-center rounded-full px-2 text-sm font-medium text-ink-light hover:text-ink">
+          ← Recipes
+        </Link>
+        <div className="relative flex items-center gap-2">
+          <PinButton recipeId={recipe.id} pinned={recipe.pinned} variant="overlay" />
+          <button
+            type="button"
+            onClick={() => setMenuOpen((o) => !o)}
+            aria-label="More options"
+            aria-expanded={menuOpen}
+            className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-lg leading-none text-ink-light shadow-sm hover:text-ink"
+          >
+            ⋯
+          </button>
+          {menuOpen && (
+            <>
+              <button type="button" aria-label="Close menu" className="fixed inset-0 z-10 cursor-default" onClick={() => setMenuOpen(false)} />
+              <div className="absolute right-0 top-11 z-20 w-48 overflow-hidden rounded-2xl border border-linen-300/70 bg-white py-1 text-sm shadow-float">
+                <Link href={`/recipes/${recipe.id}/edit`} className="block px-4 py-3 hover:bg-linen-100">Edit recipe</Link>
+                {recipe.sourceUrl && (
+                  <a href={recipe.sourceUrl} target="_blank" rel="noreferrer" className="block px-4 py-3 hover:bg-linen-100">
+                    View original ↗
+                  </a>
+                )}
+                <button type="button" onClick={() => { setMenuOpen(false); handleDelete(); }} className="block w-full px-4 py-3 text-left text-brick hover:bg-linen-100">
+                  Delete recipe
+                </button>
+              </div>
+            </>
+          )}
         </div>
       </div>
 
-      {recipe.aiGenerated && (
-        <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md bg-mustard-50 px-4 py-2.5 text-sm text-ink">
-          <span>
-            <strong>✨ AI-generated, untested.</strong> Claude wrote this recipe, so check amounts and timings as you cook. Rate it at the bottom once you&apos;ve made it.
-          </span>
-          <button onClick={handleMarkTested} className="font-semibold text-mustard-dark underline">
-            We&apos;ve cooked it
-          </button>
-        </div>
-      )}
-
-      <RecipeNotes recipeId={recipe.id} initialNotes={recipe.notes} />
-
       {recipe.imageUrl ? (
-        <div className="mt-4">
-          <div className="relative h-56 w-full overflow-hidden rounded-card bg-linen-200 sm:h-72">
-            <Image src={proxiedImageUrl(recipe.imageUrl)} alt={recipe.title} fill className="object-cover" unoptimized />
+        <div className="mt-2">
+          <div className="relative -mx-4 h-64 overflow-hidden bg-linen-200 sm:mx-0 sm:h-96 sm:rounded-3xl">
+            <Image src={proxiedImageUrl(recipe.imageUrl)} alt="" fill priority className="object-cover" unoptimized />
           </div>
           {recipe.imageAttributionName && recipe.imageAttributionUrl && (
             <p className="mt-1 text-[10px] text-ink-light">
@@ -273,9 +269,12 @@ export default function RecipeDetailPage() {
           )}
         </div>
       ) : (
-        <div className="mt-4">
+        <div className="mt-2">
           {!showPhotoPicker && (
-            <button onClick={() => setShowPhotoPicker(true)} className="btn-ghost">
+            <button
+              onClick={() => setShowPhotoPicker(true)}
+              className="flex h-28 w-full items-center justify-center rounded-3xl border border-dashed border-linen-400 text-sm font-medium text-ink-light hover:border-ink-light hover:text-ink"
+            >
               + Add a photo
             </button>
           )}
@@ -292,59 +291,92 @@ export default function RecipeDetailPage() {
         </div>
       )}
 
-      <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2">
-        {recipe.rating === 1 && <span className="text-sm font-semibold text-forest-dark">👍 Family favorite</span>}
-        {recipe.category && <span className="category-pill">{recipe.category}</span>}
-        {recipe.cuisine && <span className="text-sm text-ink-light">{recipe.cuisine}</span>}
-        {recipe.servings && <span className="measure text-sm">Serves {formatScaledNumber(recipe.servings * scale)}</span>}
-        {displayTotal ? <span className="measure text-sm">{displayTotal} min total</span> : null}
-      </div>
+      <h1 className="page-title mt-5 break-words">{recipe.title}</h1>
+      {(meta.length > 0 || recipe.rating === 1) && (
+        <p className="mt-2 text-sm text-ink-light">
+          {recipe.rating === 1 && <span className="font-semibold text-forest">👍 Family favorite{meta.length > 0 ? " · " : ""}</span>}
+          {meta.join(" · ")}
+        </p>
+      )}
+      {recipe.description && <p className="mt-3 leading-relaxed text-ink-light">{recipe.description}</p>}
       {recipe.tags.length > 0 && (
-        <div className="mt-2 flex flex-wrap gap-2">
+        <div className="mt-3 flex flex-wrap gap-1.5">
           {recipe.tags.map((t) => <span key={t} className="tag-pill">{t}</span>)}
         </div>
       )}
 
-      {recipe.sourceUrl && (
-        <a href={recipe.sourceUrl} target="_blank" rel="noreferrer" className="mt-3 inline-block text-sm text-forest hover:underline">
-          View original source ↗
-        </a>
+      {recipe.aiGenerated && (
+        <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl bg-mustard-50 px-4 py-3 text-sm text-ink">
+          <span>
+            <strong>✨ AI-generated, untested.</strong> Claude wrote this recipe, so check amounts and timings as you cook. Rate it at the bottom once you&apos;ve made it.
+          </span>
+          <button onClick={handleMarkTested} className="font-semibold text-mustard-dark underline">
+            We&apos;ve cooked it
+          </button>
+        </div>
       )}
 
-      <div className="mt-5 flex flex-wrap items-center gap-3">
-        <button
-          type="button"
-          onClick={() => {
-            if (cookMode && recipe.rating === null) {
-              setAskRating(true);
-              setTimeout(() => ratingRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }), 50);
-            }
-            setCookMode((c) => !c);
-          }}
-          className={`${cookMode ? "btn-ghost" : "btn-secondary"} w-full sm:w-auto`}
-        >
-          {cookMode ? "Done cooking" : "🍳 Start cooking"}
+      {/* The two things people come here to do */}
+      <div className="mt-5 grid grid-cols-2 gap-3 sm:flex">
+        <button type="button" onClick={() => setCookMode(true)} className="btn-primary sm:px-8">
+          🍳 Start cooking
         </button>
-        {cookMode && (
-          <p className="text-xs text-ink-light">
-            {awake === "on" && "Your screen will stay on. "}
-            {awake === "unsupported" && "This browser can't keep the screen on, so give it a tap now and then. "}
-            Tap ingredients and steps to check them off.
-          </p>
-        )}
+        <button type="button" onClick={() => setShowPlan((s) => !s)} aria-expanded={showPlan} className="btn-secondary sm:px-8">
+          {planStatus === "Added to your meal plan." ? "✓ On the plan" : "Add to plan"}
+        </button>
       </div>
 
-      <div className="mt-8 grid grid-cols-1 gap-8 sm:grid-cols-3">
-        <div className="sm:col-span-1">
+      {showPlan && (
+        <form onSubmit={handleAddToPlan} className="card mt-3 p-4">
+          <p className="label">Which day?</p>
+          <div className="chip-row">
+            {planDays.map((d, i) => {
+              const value = format(d, "yyyy-MM-dd");
+              return (
+                <button key={value} type="button" onClick={() => setPlanDate(value)} className={`chip ${planDate === value ? "chip-on" : ""}`}>
+                  {i === 0 ? "Today" : i === 1 ? "Tomorrow" : format(d, "EEE d")}
+                </button>
+              );
+            })}
+          </div>
+          <p className="label mt-4">Which meal?</p>
+          <div className="chip-row">
+            {MEAL_TYPES.map((m) => (
+              <button key={m} type="button" onClick={() => setPlanMealType(m)} className={`chip ${planMealType === m ? "chip-on" : ""}`}>
+                {m}
+              </button>
+            ))}
+          </div>
+          <div className="mt-4 flex flex-wrap items-center gap-3">
+            <button type="submit" className="btn-primary">
+              Add to plan{scale !== 1 ? ` (${scaleLabel})` : ""}
+            </button>
+            {planStatus && (
+              <span className="text-sm text-ink-light" role="status">
+                {planStatus} {planStatus.startsWith("Added") && <Link href="/meal-plan" className="font-semibold text-brick">See plan</Link>}
+              </span>
+            )}
+          </div>
+          {scale !== 1 && (
+            <p className="mt-2 text-xs text-ink-light">Planned at the {scaleLabel} amount you picked under Ingredients.</p>
+          )}
+        </form>
+      )}
+
+      <RecipeNotes recipeId={recipe.id} initialNotes={recipe.notes} />
+
+      <div className="mt-8 grid grid-cols-1 gap-10 sm:grid-cols-5">
+        <div className="sm:col-span-2">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="font-display text-xl text-ink">Ingredients</h2>
-            <div className="flex gap-1">
+            <h2 className="section-title">Ingredients</h2>
+            <div className="flex rounded-full bg-linen-200 p-0.5" role="group" aria-label="Scale the recipe">
               {SCALE_OPTIONS.map((opt) => (
                 <button
                   key={opt}
                   onClick={() => setScale(opt)}
-                  className={`min-w-[40px] rounded-md px-2 py-2 text-sm font-semibold transition-colors sm:min-w-0 sm:py-1 sm:text-xs ${
-                    scale === opt ? "bg-forest text-linen-50" : "bg-linen-100 text-ink-light hover:bg-linen-200"
+                  aria-pressed={scale === opt}
+                  className={`min-h-[34px] min-w-[40px] rounded-full px-2 text-sm font-semibold transition-colors ${
+                    scale === opt ? "bg-white text-ink shadow-sm" : "text-ink-light"
                   }`}
                 >
                   {opt === 0.5 ? "½×" : `${opt}×`}
@@ -352,24 +384,25 @@ export default function RecipeDetailPage() {
               ))}
             </div>
           </div>
-          <ul className={`mt-3 ${listText}`}>
+          <ul className="mt-3 text-base">
             {recipe.ingredients.map((ing, i) => {
               const checked = checkedIngredients.has(i);
               const heading = startsGroup(recipe.ingredients, i);
+              const added = listAdds.get(i);
               return (
                 <Fragment key={i}>
-                {heading && <li className="pb-1 pt-4 font-display text-base text-ink first:pt-0">{heading}</li>}
-                <li className="flex items-start gap-2 border-b border-linen-300">
+                {heading && <li className="pb-1 pt-5 text-sm font-semibold uppercase tracking-wider text-ink-light first:pt-0">{heading}</li>}
+                <li className="flex items-center gap-2 border-b border-linen-300/70">
                   <button
                     type="button"
                     onClick={() => setCheckedIngredients((s) => toggleIn(s, i))}
                     aria-pressed={checked}
-                    className={`flex min-w-0 flex-1 items-start gap-3 py-2 text-left transition-opacity ${checked ? "opacity-50" : ""}`}
+                    className={`flex min-w-0 flex-1 items-start gap-3 py-2.5 text-left transition-opacity ${checked ? "opacity-40" : ""}`}
                   >
                     <span
                       aria-hidden="true"
                       className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${
-                        checked ? "border-forest bg-forest text-linen-50" : "border-linen-400 bg-white"
+                        checked ? "border-forest bg-forest text-white" : "border-linen-400 bg-white"
                       }`}
                     >
                       {checked && <CheckIcon />}
@@ -383,15 +416,14 @@ export default function RecipeDetailPage() {
                   <button
                     type="button"
                     onClick={() => handleAddToList(i, ing)}
-                    disabled={listAdds.get(i) === "adding" || listAdds.get(i) === "added"}
+                    disabled={added === "adding" || added === "added"}
                     aria-label={`Add ${ing.item} to the grocery list`}
-                    className={`mt-1 shrink-0 rounded-md px-2 py-1.5 text-xs font-semibold transition-colors ${
-                      listAdds.get(i) === "added"
-                        ? "bg-linen-100 text-forest"
-                        : "bg-linen-100 text-ink-light hover:bg-linen-200"
+                    title="Add to grocery list"
+                    className={`flex h-9 shrink-0 items-center rounded-full px-3 text-xs font-semibold transition-colors ${
+                      added === "added" ? "bg-forest-50 text-forest" : "bg-linen-200 text-ink-light hover:bg-linen-300 hover:text-ink"
                     }`}
                   >
-                    {listAdds.get(i) === "added" ? "✓ List" : listAdds.get(i) === "adding" ? "…" : "+ List"}
+                    {added === "added" ? "✓ On list" : added === "adding" ? "…" : "+ List"}
                   </button>
                 </li>
                 </Fragment>
@@ -402,19 +434,19 @@ export default function RecipeDetailPage() {
           {listMessage && (
             <p className="mt-2 text-xs text-ink-light" role="status">
               {listMessage}{" "}
-              <Link href="/grocery-list" className="text-forest underline">See list</Link>
+              <Link href="/grocery-list" className="font-semibold text-brick">See list</Link>
             </p>
           )}
           {scale !== 1 && (
             <p className="mt-2 text-xs text-ink-light">
-              Scaled from the original recipe — items without a clear number (like "to taste") are left as-is.
+              Scaled from the original recipe. Items without a clear number (like &ldquo;to taste&rdquo;) are left as they are.
             </p>
           )}
         </div>
 
-        <div className="sm:col-span-2">
-          <h2 className="font-display text-xl text-ink">Instructions</h2>
-          <ol className={`mt-3 space-y-4 ${listText}`}>
+        <div className="sm:col-span-3">
+          <h2 className="section-title">Steps</h2>
+          <ol className="mt-3 space-y-5 text-base leading-relaxed">
             {recipe.instructions.map((step, i) => {
               const done = doneSteps.has(i);
               return (
@@ -425,19 +457,25 @@ export default function RecipeDetailPage() {
                     aria-pressed={done}
                     className={`flex w-full gap-3 text-left transition-opacity ${done ? "opacity-40" : ""}`}
                   >
-                    <span className="w-6 shrink-0 font-display text-brick">{done ? "✓" : `${i + 1}.`}</span>
+                    <span
+                      className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${
+                        done ? "bg-forest text-white" : "bg-linen-200 text-ink"
+                      }`}
+                    >
+                      {done ? "✓" : i + 1}
+                    </span>
                     <span>{step}</span>
                   </button>
                 </li>
               );
             })}
-            {recipe.instructions.length === 0 && <li className="text-ink-light">No instructions listed.</li>}
+            {recipe.instructions.length === 0 && <li className="text-ink-light">No steps listed.</li>}
           </ol>
           {anyChecked && (
             <button
               type="button"
               onClick={() => { setCheckedIngredients(new Set()); setDoneSteps(new Set()); }}
-              className="mt-4 text-sm text-forest underline"
+              className="mt-4 text-sm font-semibold text-brick"
             >
               Clear checkmarks
             </button>
@@ -456,31 +494,6 @@ export default function RecipeDetailPage() {
       />
 
       <ServingSuggestions recipeId={recipe.id} initial={recipe.servingSuggestions} />
-
-      <div className="card mt-6 p-5">
-        <h2 className="font-display text-lg text-ink">Add to meal plan</h2>
-        <form onSubmit={handleAddToPlan} className="mt-3 grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-end">
-          <div>
-            <label className="label">Date</label>
-            <input type="date" className="input" value={planDate} onChange={(e) => setPlanDate(e.target.value)} />
-          </div>
-          <div>
-            <label className="label">Meal</label>
-            <select className="input" value={planMealType} onChange={(e) => setPlanMealType(e.target.value)}>
-              {MEAL_TYPES.map((m) => <option key={m} value={m}>{m}</option>)}
-            </select>
-          </div>
-          <button type="submit" className="btn-secondary col-span-2 sm:col-auto">
-            Add{scale !== 1 ? ` (${scale === 0.5 ? "½×" : `${scale}×`})` : ""}
-          </button>
-          {planStatus && <span className="col-span-2 text-sm text-ink-light sm:col-auto">{planStatus}</span>}
-        </form>
-        {scale !== 1 && (
-          <p className="mt-2 text-xs text-ink-light">
-            Uses the {scale === 0.5 ? "½×" : `${scale}×`} scale selected above — your grocery list will pull scaled quantities for this meal.
-          </p>
-        )}
-      </div>
     </div>
   );
 }
