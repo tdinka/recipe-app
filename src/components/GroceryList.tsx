@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { DEFAULT_STORE, SECTIONS, STORE_IDS, STORE_LABELS, isSection, type StoreId } from "@/lib/grocery";
 import { PantryPanel } from "@/components/PantryPanel";
+import { GroceryImport } from "@/components/GroceryImport";
 
 interface Item {
   id: string;
@@ -44,6 +45,7 @@ export function GroceryList({ token, householdName }: { token: string; household
   const [editingId, setEditingId] = useState<string | null>(null);
   const [pending, setPending] = useState<Item[]>([]); // checked off, still undoable
   const [showPast, setShowPast] = useState(false);
+  const [showImport, setShowImport] = useState(false);
   const [pastItems, setPastItems] = useState<PastItem[]>([]);
   const [pastQuery, setPastQuery] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -344,6 +346,14 @@ export function GroceryList({ token, householdName }: { token: string; household
         </div>
       )}
 
+      <button
+        type="button"
+        onClick={() => setShowImport(true)}
+        className="mt-3 flex w-full items-center justify-center gap-2 rounded-full border border-dashed border-linen-400 px-4 py-2.5 text-sm font-medium text-ink-light hover:border-ink-light hover:text-ink"
+      >
+        💬 Add from a text or screenshot
+      </button>
+
       {error && <p className="mt-3 text-sm text-brick">{error}</p>}
 
       {loaded && isEmpty && (
@@ -425,6 +435,8 @@ export function GroceryList({ token, householdName }: { token: string; household
           </div>
         </div>
       )}
+
+      {showImport && <GroceryImport api={api} onAdd={addItem} onClose={() => setShowImport(false)} />}
 
       {showPast && (
         <div className="fixed inset-0 z-50 bg-black/30" onClick={() => setShowPast(false)}>
