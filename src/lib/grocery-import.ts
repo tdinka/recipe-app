@@ -51,6 +51,7 @@ WHAT COUNTS AS AN ITEM
 - Leave out everything that isn't a product to buy: greetings, thanks, emojis, sender names, timestamps, "Delivered"/"Read" labels, phone status bars, keyboard, and any other app chrome in a screenshot.
 - If a later message changes an earlier one ("actually skip the bread", "make it 3 instead"), return the final version only.
 - Split combined requests into separate items: "milk and eggs" is two items. Keep one item when the words describe a single product: "mac and cheese", "half and half", "salt and vinegar chips", "peanut butter and jelly sandwiches".
+- Only split where the sender separated things: a comma, "and", "plus", a new line, a bullet, or a new message. Words that run together with nothing between them are one product, even when each could be a product by itself: "olive tapenade hummus" is one item (a hummus flavor), and so is "chicken apple sausage". In a screenshot, text wrapping onto the next line inside a message bubble is not a separator.
 - If alternatives are given ("chicken thighs or drumsticks"), return one item whose name keeps the choice ("Chicken thighs or drumsticks").
 - If the request contains no shopping items at all, return an empty list.
 
