@@ -22,8 +22,15 @@ export interface ExtractedRecipe {
 
 export class RecipeExtractionError extends Error {}
 
+// Some sites publish text with HTML codes left in ("It&#x27;s", "salt &amp; pepper").
+// Turns those back into the real characters. Any "<" is kept as plain text.
+function decodeEntities(text: string): string {
+  if (!text.includes("&")) return text;
+  return cheerio.load(text.replace(/</g, "&lt;"), null, false).text();
+}
+
 function textOf(value: unknown): string | null {
-  if (typeof value === "string") return value.trim() || null;
+  if (typeof value === "string") return decodeEntities(value).trim() || null;
   if (Array.isArray(value)) return textOf(value[0]);
   if (value && typeof value === "object") {
     // Common schema.org patterns: { "@value": "..." } or { name: "..." } or { text: "..." }
@@ -134,7 +141,7 @@ function instructionsOf(value: unknown): string[] {
     // Some sites put the whole method as one HTML/plain-text blob; split on line breaks.
     return value
       .split(/\r?\n+/)
-      .map((s) => s.replace(/<[^>]+>/g, "").trim())
+      .map((s) => decodeEntities(s.replace(/<[^>]+>/g, "")).trim())
       .filter(Boolean);
   }
   if (!Array.isArray(value)) return [];
@@ -142,7 +149,7 @@ function instructionsOf(value: unknown): string[] {
   const steps: string[] = [];
   for (const entry of value) {
     if (typeof entry === "string") {
-      steps.push(entry.trim());
+      steps.push(decodeEntities(entry).trim());
       continue;
     }
     if (entry && typeof entry === "object") {
