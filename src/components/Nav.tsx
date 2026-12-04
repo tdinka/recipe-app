@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
+import { DEMO_HOUSEHOLD_ID } from "@/lib/constants";
 
 type IconName = "today" | "recipes" | "plan" | "grocery" | "settings" | "plus";
 
@@ -79,7 +80,7 @@ function Icon({ name, size = 22 }: { name: IconName; size?: number }) {
 }
 
 export function Nav() {
-  const { status } = useSession();
+  const { status, data: session } = useSession();
   const pathname = usePathname() ?? "";
 
   // Hide the phone tab bar while the keyboard is open, so it doesn't cover what you're typing.
@@ -110,6 +111,7 @@ export function Nav() {
   if (pathname === "/login" || pathname === "/register") return null;
 
   const signedIn = status === "authenticated";
+  const inDemo = signedIn && session?.user?.householdId === DEMO_HOUSEHOLD_ID;
   // The family's shared grocery link works without a login. Family members who
   // aren't signed in see just the list; signed-in members keep their tabs.
   if (pathname.startsWith("/list/") && !signedIn) return null;
@@ -160,6 +162,11 @@ export function Nav() {
             </>
           )}
         </div>
+        {inDemo && (
+          <p className="border-t border-mustard/30 bg-mustard-50 px-4 py-1.5 text-center text-xs text-mustard-dark">
+            You're in the public demo. Try anything: changes are wiped every night.
+          </p>
+        )}
       </header>
 
       {signedIn && (

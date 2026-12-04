@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { demoAiBlocked } from "@/lib/demo";
 import { z } from "zod";
 import { requireSession } from "@/lib/require-session";
 import { extractRecipeFromText, VisionExtractionError } from "@/lib/recipe-vision-extractor";
@@ -23,6 +24,9 @@ export async function POST(req: Request) {
   if (parsed.data.text.length > MAX_TEXT_LENGTH) {
     return NextResponse.json({ error: "That's a lot of text — try trimming it down to just the recipe itself." }, { status: 413 });
   }
+
+  const demoLimit = demoAiBlocked(session.user.householdId);
+  if (demoLimit) return NextResponse.json({ error: demoLimit }, { status: 429 });
 
   try {
     const recipe = await extractRecipeFromText(parsed.data.text);

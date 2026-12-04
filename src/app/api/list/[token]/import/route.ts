@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { demoAiBlocked } from "@/lib/demo";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { householdFromToken } from "@/lib/list-auth";
@@ -64,6 +65,9 @@ export async function POST(req: Request, { params }: { params: { token: string }
     seen.add(key);
     return true;
   });
+
+  const demoLimit = demoAiBlocked(household.id);
+  if (demoLimit) return NextResponse.json({ error: demoLimit }, { status: 429 });
 
   try {
     const items = await extractGroceryItems({ text, images, known });

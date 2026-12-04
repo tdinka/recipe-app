@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { demoAiBlocked } from "@/lib/demo";
 import { z } from "zod";
 import { requireSession } from "@/lib/require-session";
 import { extractRecipeFromImage, VisionExtractionError } from "@/lib/recipe-vision-extractor";
@@ -32,6 +33,9 @@ export async function POST(req: Request) {
   if (base64Data.length > MAX_BASE64_LENGTH) {
     return NextResponse.json({ error: "That image is too large. Try a smaller screenshot (under ~6MB)." }, { status: 413 });
   }
+
+  const demoLimit = demoAiBlocked(session.user.householdId);
+  if (demoLimit) return NextResponse.json({ error: demoLimit }, { status: 429 });
 
   try {
     const recipe = await extractRecipeFromImage(mediaType, base64Data);

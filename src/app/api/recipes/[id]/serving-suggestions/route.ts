@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { demoAiBlocked, keepDemoSuggestions } from "@/lib/demo";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { requireSession } from "@/lib/require-session";
@@ -12,9 +13,13 @@ export async function POST(_req: Request, { params }: { params: { id: string } }
   const recipe = await db.recipe.findFirst({ where: { id: params.id, householdId: session.user.householdId } });
   if (!recipe) return NextResponse.json({ error: "Recipe not found." }, { status: 404 });
 
+  const demoLimit = demoAiBlocked(session.user.householdId);
+  if (demoLimit) return NextResponse.json({ error: demoLimit }, { status: 429 });
+
   try {
     const suggestions = await generateServingSuggestions(recipe);
     await db.recipe.update({ where: { id: recipe.id }, data: { servingSuggestionsJson: JSON.stringify(suggestions) } });
+    await keepDemoSuggestions(recipe.id, JSON.stringify(suggestions));
     return NextResponse.json({ suggestions });
   } catch (err) {
     const message = err instanceof ServingSuggestionError ? err.message : "Couldn't come up with suggestions. Try again.";

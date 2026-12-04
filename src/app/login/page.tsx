@@ -66,6 +66,12 @@ export default function LoginPage() {
           Create a household
         </Link>
       </p>
+      <p className="mt-2 text-center text-sm text-ink-light">
+        Just looking?{" "}
+        <a href="/demo" className="font-semibold text-forest hover:underline">
+          Try the demo
+        </a>
+      </p>
     </div>
   );
 }

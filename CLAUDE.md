@@ -28,6 +28,7 @@ Self-hosted household recipe app: recipe management, weekly meal planning, and g
 - Cook mode (`src/components/CookMode.tsx`): full-screen, one step at a time, tap-to-start timers found in the step text, keeps the screen on
 - AI: "What can I make?" ideas, 👍/👎 ratings, favorites filter
 - Grocery import from a text or screenshot ("Add from a text or screenshot" on the list): `src/lib/grocery-import.ts` reads items, quantities and stores with Claude, `GroceryImport.tsx` shows them for review before anything is added
+- Public demo (`/demo`, "Try the demo" on the login page): one click signs anyone in to the "Demo Kitchen" household, no password. `src/lib/demo.ts` holds all of it. A hidden "Demo template" household stores a snapshot of Tsega's content (taken with the "Public demo" card in Settings, which only Tsega's household sees); Demo Kitchen is wiped and re-copied from it once a day (Pacific time) and after each deploy, triggered by the first demo visit or the grocery-alerts cron. Meal plan dates slide forward by whole weeks so the demo always has a current week. AI features in the demo share a limit of 20 uses a day (`DEMO_AI_DAILY_LIMIT`, counted in memory)
 - Design system (Nov 2026 redesign): shared classes in `globals.css` (`.btn-primary` is the one main action per screen, `.btn-secondary`, `.chip`/`.chip-on`, `.card`, `.sheet`, `.page-title`). Brick = actions, ink = selected, forest = checked/done
 
 ## In progress: family grocery list tool
@@ -49,5 +50,7 @@ Self-hosted household recipe app: recipe management, weekly meal planning, and g
 - Back up `.env` and any local database files before doing file-management work; they've been lost before.
 - Double-check Railway env var names exactly (a `NETAUTH_SECRET` typo once caused silent failures).
 - Auth middleware covers routes broadly; new public routes (like `/share`) must be excluded from the NextAuth middleware matcher or they hit a login wall.
+- Demo safety: any new route that calls Claude must check `demoAiBlocked(householdId)` first, and anything that alerts, emails or joins households must exclude the demo (`isDemoHousehold` / `isDemoOrTemplate`). The demo's ids are fixed (`demo-household`, `demo-template`), so no schema change was needed.
+- Push subscriptions belong to a household (`PushSubscription.householdId`): send alerts with `sendPushToHousehold` in `src/lib/push.ts`, never to every saved phone. The grocery-alerts cron sends one alert per household.
 - Next.js 14.2.x: `useSearchParams` + `Suspense` + `force-dynamic` in a Server Component causes a stack overflow. Workaround: parse `window.location.search` directly.
 - `export const dynamic = "force-dynamic"` is silently ignored in Client Components.

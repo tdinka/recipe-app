@@ -1,9 +1,17 @@
 import { NextResponse } from "next/server";
-import { sendPushToAll } from "@/lib/push";
+import { sendPushToHousehold } from "@/lib/push";
+import { requireSession } from "@/lib/require-session";
+import { isDemoHousehold } from "@/lib/demo";
 
-// Sends a test notification. Protected by the login wall.
+// Sends a test notification to the caller's own household's devices. Protected by the login wall.
 export async function POST() {
-  const sent = await sendPushToAll({
+  const session = await requireSession();
+  if (!session) return NextResponse.json({ error: "Not signed in." }, { status: 401 });
+  if (isDemoHousehold(session.user.householdId)) {
+    return NextResponse.json({ error: "Alerts aren't available in the demo." }, { status: 403 });
+  }
+
+  const sent = await sendPushToHousehold(session.user.householdId, {
     title: "Grocery alerts are on 🎉",
     body: "This is a test. Real alerts will list the new items.",
     url: "/",

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { db } from "@/lib/db";
+import { isDemoOrTemplate } from "@/lib/demo";
 
 const schema = z.object({
   name: z.string().min(1, "Name is required").max(80),
@@ -63,7 +64,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Invite code is required." }, { status: 400 });
     }
     const household = await db.household.findUnique({ where: { inviteCode: inviteCode.toUpperCase().trim() } });
-    if (!household) {
+    if (!household || isDemoOrTemplate(household.id)) {
       return NextResponse.json({ error: "That invite code wasn't found." }, { status: 404 });
     }
     await db.user.create({

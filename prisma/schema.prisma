@@ -36,6 +36,7 @@ model Household {
   groceryItems    GroceryItem[]
   archivedItems   ArchivedGroceryItem[]
   pantryItems     PantryItem[]
+  pushSubscriptions PushSubscription[]
 }
 
 model User {
@@ -202,11 +203,17 @@ model PantryItem {
   @@unique([householdId, nameKey])
 }
 
-// Phones signed up for grocery alerts.
+// Phones signed up for grocery alerts. Each phone belongs to one household and only
+// ever gets that household's alerts.
 model PushSubscription {
   id        String   @id @default(cuid())
   endpoint  String   @unique
   p256dh    String
   auth      String
   createdAt DateTime @default(now())
+  // Optional only until the phones saved before this column existed are filled in.
+  householdId String?
+  household   Household? @relation(fields: [householdId], references: [id], onDelete: Cascade)
+
+  @@index([householdId])
 }

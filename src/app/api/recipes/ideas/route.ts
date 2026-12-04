@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { demoAiBlocked } from "@/lib/demo";
 import { z } from "zod";
 import { requireSession } from "@/lib/require-session";
 import { RecipeIdeasError, suggestRecipeIdeas } from "@/lib/recipe-ideas";
@@ -23,6 +24,9 @@ export async function POST(req: Request) {
   const parsed = schema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Something about that request wasn't right." }, { status: 400 });
   const d = parsed.data;
+
+  const demoLimit = demoAiBlocked(session.user.householdId);
+  if (demoLimit) return NextResponse.json({ error: demoLimit }, { status: 429 });
 
   try {
     const result = await suggestRecipeIdeas({

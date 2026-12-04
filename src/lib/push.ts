@@ -16,10 +16,12 @@ function configure() {
 
 export type PushMessage = { title: string; body: string; url?: string };
 
-// Sends a notification to every signed-up device. Returns how many succeeded.
-export async function sendPushToAll(message: PushMessage): Promise<number> {
+// Sends a notification to the devices signed up by one household, and nobody else.
+// Returns how many succeeded.
+export async function sendPushToHousehold(householdId: string, message: PushMessage): Promise<number> {
+  if (!householdId) return 0;
   configure();
-  const subs = await db.pushSubscription.findMany();
+  const subs = await db.pushSubscription.findMany({ where: { householdId } });
   let sent = 0;
   for (const sub of subs) {
     try {

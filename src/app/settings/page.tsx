@@ -7,6 +7,8 @@ import { ListLinkSettings } from "@/components/ListLinkSettings";
 import { RecipeShortcutSettings } from "@/components/RecipeShortcutSettings";
 import { FoodPreferences } from "@/components/FoodPreferences";
 import PushAlertsButton from "./PushAlertsButton";
+import { DemoSettings } from "@/components/DemoSettings";
+import { DEMO_HOUSEHOLD_ID } from "@/lib/constants";
 
 interface BackfillResult {
   checked: number;
@@ -27,6 +29,7 @@ interface CategoryBackfillResult {
 
 export default function SettingsPage() {
   const { data: session } = useSession();
+  const isDemo = session?.user?.householdId === DEMO_HOUSEHOLD_ID;
   const [household, setHousehold] = useState<{ name: string; inviteCode: string } | null>(null);
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -111,6 +114,13 @@ export default function SettingsPage() {
           <p className="label">Household name</p>
           <p className="font-display text-xl text-ink">{household.name}</p>
 
+          {isDemo ? (
+            <p className="mt-3 text-sm text-ink-light">
+              This is the public demo. Try anything you like: whatever you change is wiped every night.
+              Family invites and phone alerts are switched off here.
+            </p>
+          ) : (
+          <>
           <p className="label mt-6">Invite code</p>
           <p className="mt-1 text-sm text-ink-light">
             Share this with family members — they can use it on the register page under "Join with a code" to join your recipe box.
@@ -123,6 +133,8 @@ export default function SettingsPage() {
               {copied ? "Copied!" : "Copy"}
             </button>
           </div>
+          </>
+          )}
         </div>
       )}
 
@@ -138,9 +150,16 @@ export default function SettingsPage() {
       <div className="mt-6">
         <RecipeShortcutSettings />
       </div>
-      <div className="mt-6">
-        <PushAlertsButton />
-      </div>
+      {!isDemo && (
+        <div className="mt-6">
+          <PushAlertsButton />
+        </div>
+      )}
+      {!isDemo && (
+        <div className="mt-6 empty:hidden">
+          <DemoSettings />
+        </div>
+      )}
 
       {/* Rarely needed, so it stays folded away until someone opens it. */}
       <details className="mt-6 rounded-card border border-linen-300/70 bg-white">
@@ -231,7 +250,7 @@ export default function SettingsPage() {
 
       <div className="mt-8 flex items-center justify-between gap-3 border-t border-linen-300/70 pt-6">
         <p className="text-sm text-ink-light">
-          Signed in{session?.user?.email ? ` as ${session.user.email}` : ""}
+          {isDemo ? "Signed in to the public demo" : `Signed in${session?.user?.email ? ` as ${session.user.email}` : ""}`}
         </p>
         <button onClick={() => signOut({ callbackUrl: "/login" })} className="btn-ghost">
           Sign out

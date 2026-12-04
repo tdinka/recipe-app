@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { sendPushToAll } from "@/lib/push";
+import { sendPushToHousehold } from "@/lib/push";
+import { DEMO_HOUSEHOLD_ID } from "@/lib/constants";
+import { DEMO_TEMPLATE_ID, resetDemoIfDue } from "@/lib/demo";
 
 export const dynamic = "force-dynamic";
 
@@ -17,8 +19,16 @@ async function run(req: Request) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
+  // This runs every few minutes, so it doubles as the demo's nightly wipe-and-refill.
+  try {
+    await resetDemoIfDue();
+  } catch (err) {
+    console.error("Demo reset failed", err);
+  }
+
   const pending = await db.groceryItem.findMany({
-    where: { notifiedAt: null },
+    // Items added in the public demo are never announced.
+    where: { notifiedAt: null, householdId: { notIn: [DEMO_HOUSEHOLD_ID, DEMO_TEMPLATE_ID] } },
     orderBy: { createdAt: "asc" },
     include: { household: { select: { listToken: true } } },
   });
@@ -27,33 +37,57 @@ async function run(req: Request) {
     return NextResponse.json({ status: "nothing new" });
   }
 
-  const now = Date.now();
-  const quietFor = (now - pending[pending.length - 1].createdAt.getTime()) / 60000;
-  const waitingFor = (now - pending[0].createdAt.getTime()) / 60000;
-
-  if (quietFor < QUIET_MINUTES && waitingFor < MAX_WAIT_MINUTES) {
-    return NextResponse.json({ status: "waiting", pending: pending.length });
+  // Each household gets its own alert, sent only to its own devices, so one family's
+  // items and secret list link never reach another family's phone.
+  const byHousehold = new Map<string, typeof pending>();
+  for (const item of pending) {
+    const group = byHousehold.get(item.householdId);
+    if (group) group.push(item);
+    else byHousehold.set(item.householdId, [item]);
   }
 
-  const count = pending.length;
-  const names = pending.map((item) => item.name);
-  const shown = names.slice(0, MAX_NAMES).join(", ");
-  const extra = count - MAX_NAMES;
-  const token = pending[0].household.listToken;
+  const now = Date.now();
+  let households = 0;
+  let items = 0;
+  let devices = 0;
+  let waiting = 0;
 
-  const sent = await sendPushToAll({
-    title: `🛒 ${count} new item${count === 1 ? "" : "s"} on the grocery list`,
-    body: extra > 0 ? `${shown}, and ${extra} more` : shown,
-    url: token ? `/list/${token}` : "/",
-  });
+  for (const [householdId, group] of byHousehold) {
+    // The quiet-time rule is judged per household (the group is oldest first).
+    const quietFor = (now - group[group.length - 1].createdAt.getTime()) / 60000;
+    const waitingFor = (now - group[0].createdAt.getTime()) / 60000;
+    if (quietFor < QUIET_MINUTES && waitingFor < MAX_WAIT_MINUTES) {
+      waiting += group.length;
+      continue;
+    }
 
-  // Mark these items as announced so they're never included in another alert.
-  await db.groceryItem.updateMany({
-    where: { id: { in: pending.map((item) => item.id) } },
-    data: { notifiedAt: new Date() },
-  });
+    const count = group.length;
+    const shown = group
+      .slice(0, MAX_NAMES)
+      .map((item) => item.name)
+      .join(", ");
+    const extra = count - MAX_NAMES;
+    const token = group[0].household.listToken;
 
-  return NextResponse.json({ status: "sent", items: count, devices: sent });
+    devices += await sendPushToHousehold(householdId, {
+      title: `🛒 ${count} new item${count === 1 ? "" : "s"} on the grocery list`,
+      body: extra > 0 ? `${shown}, and ${extra} more` : shown,
+      url: token ? `/list/${token}` : "/",
+    });
+
+    // Mark these items as announced so they're never included in another alert.
+    await db.groceryItem.updateMany({
+      where: { id: { in: group.map((item) => item.id) } },
+      data: { notifiedAt: new Date() },
+    });
+    households++;
+    items += count;
+  }
+
+  if (households === 0) {
+    return NextResponse.json({ status: "waiting", pending: waiting });
+  }
+  return NextResponse.json({ status: "sent", households, items, devices, waiting });
 }
 
 export const GET = run;
