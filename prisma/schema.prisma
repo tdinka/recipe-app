@@ -211,9 +211,8 @@ model PushSubscription {
   p256dh    String
   auth      String
   createdAt DateTime @default(now())
-  // Optional only until the phones saved before this column existed are filled in.
-  householdId String?
-  household   Household? @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  householdId String
+  household   Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
 
   @@index([householdId])
 }
