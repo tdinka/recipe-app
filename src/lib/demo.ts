@@ -191,13 +191,13 @@ export async function resetDemo(): Promise<boolean> {
           listToken: randomBytes(18).toString("base64url"),
         },
       });
-      // Only the one shared demo visitor belongs here. It has no usable password:
-      // sign-in for this email is handled separately in lib/auth.ts.
+      // Only the one shared demo visitor belongs here. Sign-in for this email is
+      // handled separately in lib/auth.ts (no code needed).
       await tx.user.deleteMany({ where: { householdId: DEMO_HOUSEHOLD_ID, email: { not: DEMO_EMAIL } } });
       await tx.user.upsert({
         where: { email: DEMO_EMAIL },
         update: { householdId: DEMO_HOUSEHOLD_ID, name: "Demo visitor" },
-        create: { email: DEMO_EMAIL, name: "Demo visitor", passwordHash: "!no-password", householdId: DEMO_HOUSEHOLD_ID },
+        create: { email: DEMO_EMAIL, name: "Demo visitor", householdId: DEMO_HOUSEHOLD_ID },
       });
       await copyContent(tx, DEMO_TEMPLATE_ID, DEMO_HOUSEHOLD_ID, { idPrefix: "demo-", shiftMealPlanMs: weeks * WEEK_MS });
     },

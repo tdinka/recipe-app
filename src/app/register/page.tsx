@@ -1,50 +1,50 @@
 "use client";
 
 import { useState } from "react";
-import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import CodeEntry from "@/components/CodeEntry";
 
 export default function RegisterPage() {
   const router = useRouter();
   const [mode, setMode] = useState<"create" | "join">("create");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
   const [householdName, setHouseholdName] = useState("");
   const [inviteCode, setInviteCode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const [createdCode, setCreatedCode] = useState<string | null>(null);
+  // Step two (typing the emailed code) starts once the form is accepted.
+  const [codeSent, setCodeSent] = useState(false);
+
+  // Sends the form; the server checks it and emails a code. The account itself is only
+  // created once the code is typed in. Returns a message on failure, or null when sent.
+  async function sendCode(): Promise<string | null> {
+    try {
+      const res = await fetch("/api/auth/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, email, mode, householdName, inviteCode }),
+      });
+      if (res.ok) return null;
+      const json = await res.json().catch(() => null);
+      return json?.error ?? "Something went wrong.";
+    } catch {
+      return "Couldn't reach the server. Check your connection and try again.";
+    }
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setLoading(true);
     setError(null);
-
-    const res = await fetch("/api/auth/register", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name, email, password, mode, householdName, inviteCode }),
-    });
-    const json = await res.json();
-
-    if (!res.ok) {
-      setLoading(false);
-      setError(json.error ?? "Something went wrong.");
+    const problem = await sendCode();
+    setLoading(false);
+    if (problem) {
+      setError(problem);
       return;
     }
-
-    if (mode === "create" && json.inviteCode) {
-      setCreatedCode(json.inviteCode);
-    }
-
-    const signInRes = await signIn("credentials", { email, password, redirect: false });
-    setLoading(false);
-    if (signInRes?.ok) {
-      router.push("/today");
-      router.refresh();
-    }
+    setCodeSent(true);
   }
 
   return (
@@ -52,35 +52,35 @@ export default function RegisterPage() {
       <h1 className="font-display text-4xl text-ink">Recipe Box</h1>
       <p className="mt-1 text-sm text-ink-light">Set up your family's shared recipe library.</p>
 
-      <div className="mt-6 flex rounded-card border border-linen-400 bg-white p-1 text-sm font-medium">
-        <button
-          type="button"
-          onClick={() => setMode("create")}
-          className={`flex-1 rounded-md py-1.5 ${mode === "create" ? "bg-ink text-white" : "text-ink-light"}`}
-        >
-          Start a household
-        </button>
-        <button
-          type="button"
-          onClick={() => setMode("join")}
-          className={`flex-1 rounded-md py-1.5 ${mode === "join" ? "bg-ink text-white" : "text-ink-light"}`}
-        >
-          Join with a code
-        </button>
-      </div>
-
-      {createdCode ? (
-        <div className="card mt-6 p-6 text-sm">
-          <p className="font-semibold text-forest-dark">Household created!</p>
-          <p className="mt-2 text-ink-light">
-            Share this invite code with family so they can join your recipe box:
-          </p>
-          <p className="mt-3 rounded-md bg-forest-50 px-4 py-3 text-center font-mono text-lg tracking-widest text-forest-dark">
-            {createdCode}
-          </p>
-          <p className="mt-3 text-xs text-ink-light">Signing you in…</p>
-        </div>
+      {codeSent ? (
+        <CodeEntry
+          email={email}
+          onResend={sendCode}
+          onBack={() => setCodeSent(false)}
+          onSignedIn={() => {
+            router.push("/today");
+            router.refresh();
+          }}
+        />
       ) : (
+        <>
+        <div className="mt-6 flex rounded-card border border-linen-400 bg-white p-1 text-sm font-medium">
+          <button
+            type="button"
+            onClick={() => setMode("create")}
+            className={`flex-1 rounded-md py-1.5 ${mode === "create" ? "bg-ink text-white" : "text-ink-light"}`}
+          >
+            Start a household
+          </button>
+          <button
+            type="button"
+            onClick={() => setMode("join")}
+            className={`flex-1 rounded-md py-1.5 ${mode === "join" ? "bg-ink text-white" : "text-ink-light"}`}
+          >
+            Join with an invite
+          </button>
+        </div>
+
         <form onSubmit={handleSubmit} className="card mt-6 space-y-4 p-6">
           <div>
             <label className="label" htmlFor="name">Your name</label>
@@ -90,10 +90,7 @@ export default function RegisterPage() {
             <label className="label" htmlFor="email">Email</label>
             <input id="email" type="email" required className="input" value={email} onChange={(e) => setEmail(e.target.value)} />
           </div>
-          <div>
-            <label className="label" htmlFor="password">Password</label>
-            <input id="password" type="password" required minLength={8} className="input" value={password} onChange={(e) => setPassword(e.target.value)} />
-          </div>
+          <p className="text-xs text-ink-light">No password needed. We'll email you a code to finish.</p>
 
           {mode === "create" ? (
             <div>
@@ -123,9 +120,10 @@ export default function RegisterPage() {
 
           {error && <p className="text-sm text-brick">{error}</p>}
           <button type="submit" disabled={loading} className="btn-primary w-full">
-            {loading ? "Creating account…" : mode === "create" ? "Create household" : "Join household"}
+            {loading ? "Sending…" : mode === "create" ? "Create household" : "Join household"}
           </button>
         </form>
+        </>
       )}
 
       <p className="mt-4 text-center text-sm text-ink-light">

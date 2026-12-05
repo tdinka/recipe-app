@@ -8,10 +8,10 @@ Self-hosted household recipe app: recipe management, weekly meal planning, and g
 ## Stack
 - Next.js 14 (App Router, TypeScript) + Tailwind CSS
 - PostgreSQL on Railway, managed with Prisma
-- Auth: NextAuth (credentials provider), household-based with invite codes
+- Auth: NextAuth (credentials provider), household-based with invite codes. Sign-in is a 6-digit one-time code sent by email (no passwords, Dec 2026): `src/lib/login-code.ts` holds the rules, `src/lib/email.ts` sends through Resend (`RESEND_API_KEY`, optional `EMAIL_FROM`). Without the key, local dev prints the code in the terminal; production cannot sign anyone in. `User.passwordHash` is unused and kept only for rollback
 - Anthropic API for recipe import (vision + text extraction), model `claude-sonnet-5`
 - Unsplash API for recipe photos (attribution fields are required)
-- Hosting: Railway, live at recipe-app-production-3766.up.railway.app
+- Hosting: Railway, live at https://recipes.tsegadinka.com (main address since Dec 2026; `NEXTAUTH_URL` points here). The original recipe-app-production-3766.up.railway.app still works. DNS for tsegadinka.com is at Squarespace Domains (CNAME `recipes` + TXT `_railway-verify.recipes`)
 - Repo: GitHub `recipe-app`; local folder `~/Projects/recipe-app`
 
 ## Shipped features

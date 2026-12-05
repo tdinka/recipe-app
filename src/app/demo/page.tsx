@@ -13,7 +13,7 @@ export default function DemoPage() {
 
   async function enter() {
     setError(false);
-    const res = await signIn("credentials", { email: DEMO_EMAIL, password: "demo", redirect: false });
+    const res = await signIn("credentials", { email: DEMO_EMAIL, code: "demo", redirect: false });
     if (res?.error) {
       setError(true);
       return;

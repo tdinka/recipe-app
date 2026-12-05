@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import CodeEntry from "@/components/CodeEntry";
 
 // Go back to the page that asked for the login (a shared recipe, say), but only
 // within this site. Parsed directly because of the useSearchParams issue on Next 14.2.
@@ -22,22 +22,41 @@ function pageAfterLogin() {
 export default function LoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+  // Step two (typing the emailed code) starts once a code has been sent.
+  const [codeSent, setCodeSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+
+  // Asks the server to email a code. Returns a message if it couldn't, or null when sent.
+  // With firstAsk, "we just sent one" counts as sent: the code from a minute ago still works,
+  // so someone who closed the page and came back can go straight to typing it.
+  async function sendCode(firstAsk = false): Promise<string | null> {
+    try {
+      const res = await fetch("/api/auth/send-code", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email }),
+      });
+      if (res.ok) return null;
+      const json = await res.json().catch(() => null);
+      if (firstAsk && json?.recent) return null;
+      return json?.error ?? "Something went wrong. Try again.";
+    } catch {
+      return "Couldn't reach the server. Check your connection and try again.";
+    }
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setLoading(true);
     setError(null);
-    const res = await signIn("credentials", { email, password, redirect: false });
+    const problem = await sendCode(true);
     setLoading(false);
-    if (res?.error) {
-      setError("Email or password didn't match. Try again.");
+    if (problem) {
+      setError(problem);
       return;
     }
-    router.push(pageAfterLogin());
-    router.refresh();
+    setCodeSent(true);
   }
 
   return (
@@ -45,20 +64,29 @@ export default function LoginPage() {
       <h1 className="font-display text-4xl text-ink">Recipe Box</h1>
       <p className="mt-1 text-sm text-ink-light">Sign in to your household's kitchen.</p>
 
-      <form onSubmit={handleSubmit} className="card mt-6 space-y-4 p-6">
-        <div>
-          <label className="label" htmlFor="email">Email</label>
-          <input id="email" type="email" required className="input" value={email} onChange={(e) => setEmail(e.target.value)} />
-        </div>
-        <div>
-          <label className="label" htmlFor="password">Password</label>
-          <input id="password" type="password" required className="input" value={password} onChange={(e) => setPassword(e.target.value)} />
-        </div>
-        {error && <p className="text-sm text-brick">{error}</p>}
-        <button type="submit" disabled={loading} className="btn-primary w-full">
-          {loading ? "Signing in…" : "Sign in"}
-        </button>
-      </form>
+      {codeSent ? (
+        <CodeEntry
+          email={email}
+          onResend={() => sendCode()}
+          onBack={() => setCodeSent(false)}
+          onSignedIn={() => {
+            router.push(pageAfterLogin());
+            router.refresh();
+          }}
+        />
+      ) : (
+        <form onSubmit={handleSubmit} className="card mt-6 space-y-4 p-6">
+          <div>
+            <label className="label" htmlFor="email">Email</label>
+            <input id="email" type="email" required autoComplete="email" className="input" value={email} onChange={(e) => setEmail(e.target.value)} />
+          </div>
+          <p className="text-xs text-ink-light">No password needed. We'll email you a code to sign in.</p>
+          {error && <p className="text-sm text-brick">{error}</p>}
+          <button type="submit" disabled={loading} className="btn-primary w-full">
+            {loading ? "Sending…" : "Email me a code"}
+          </button>
+        </form>
+      )}
 
       <p className="mt-4 text-center text-sm text-ink-light">
         New here?{" "}

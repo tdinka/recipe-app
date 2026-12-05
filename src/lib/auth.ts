@@ -1,32 +1,34 @@
 import { type NextAuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
-import bcrypt from "bcryptjs";
 import { db } from "@/lib/db";
 import { DEMO_EMAIL, DEMO_HOUSEHOLD_ID } from "@/lib/constants";
 import { DEMO_NAME, resetDemoIfDue } from "@/lib/demo";
+import { completeSignup, normalizeEmail, redeemLoginCode } from "@/lib/login-code";
 
 export const authOptions: NextAuthOptions = {
   // Passed explicitly rather than relying on NextAuth's automatic env-var
   // detection, which can be unreliable in some hosting environments even
   // when NEXTAUTH_SECRET is genuinely set.
   secret: process.env.NEXTAUTH_SECRET,
-  session: { strategy: "jwt" },
+  // Stay signed in on a device for 90 days before a new code is needed.
+  session: { strategy: "jwt", maxAge: 90 * 24 * 60 * 60 },
   pages: {
     signIn: "/login",
   },
   providers: [
     CredentialsProvider({
-      name: "Email and password",
+      name: "Email and one-time code",
       credentials: {
         email: { label: "Email", type: "email" },
-        password: { label: "Password", type: "password" },
+        code: { label: "Code", type: "text" },
       },
       async authorize(credentials) {
-        if (!credentials?.email || !credentials?.password) return null;
+        if (!credentials?.email || !credentials?.code) return null;
+        const email = normalizeEmail(credentials.email);
 
-        // The public demo: anyone may come in, no password checked. Each arrival also
+        // The public demo: anyone may come in, no code checked. Each arrival also
         // makes sure tonight's wipe-and-refill has happened.
-        if (credentials.email.toLowerCase().trim() === DEMO_EMAIL) {
+        if (email === DEMO_EMAIL) {
           try {
             await resetDemoIfDue();
           } catch (err) {
@@ -37,14 +39,15 @@ export const authOptions: NextAuthOptions = {
           return { id: demo.id, email: demo.email, name: demo.name, householdId: demo.householdId, householdName: DEMO_NAME };
         }
 
-        const user = await db.user.findUnique({
-          where: { email: credentials.email.toLowerCase().trim() },
-          include: { household: true },
-        });
-        if (!user) return null;
+        // The code emailed by /api/auth/send-code (or by the sign-up form) must match.
+        const redeemed = await redeemLoginCode(email, credentials.code);
+        if (!redeemed) return null;
 
-        const valid = await bcrypt.compare(credentials.password, user.passwordHash);
-        if (!valid) return null;
+        // A new account is only created now that the email is proven to be theirs.
+        const user = redeemed.signup
+          ? await completeSignup(email, redeemed.signup)
+          : await db.user.findUnique({ where: { email }, include: { household: true } });
+        if (!user) return null;
 
         return {
           id: user.id,

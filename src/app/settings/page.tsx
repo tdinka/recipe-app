@@ -123,7 +123,7 @@ export default function SettingsPage() {
           <>
           <p className="label mt-6">Invite code</p>
           <p className="mt-1 text-sm text-ink-light">
-            Share this with family members — they can use it on the register page under "Join with a code" to join your recipe box.
+            Share this with family members — they can use it on the register page under "Join with an invite" to join your recipe box.
           </p>
           <div className="mt-3 flex items-center gap-3">
             <p className="rounded-md bg-forest-50 px-4 py-3 font-mono text-lg tracking-widest text-forest-dark">

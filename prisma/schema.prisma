@@ -42,7 +42,9 @@ model Household {
 model User {
   id           String   @id @default(cuid())
   email        String   @unique
-  passwordHash String
+  // No longer used: sign-in is by emailed one-time code. Kept (optional) so old accounts
+  // could go back to passwords if ever needed; safe to drop later.
+  passwordHash String?
   name         String
   createdAt    DateTime @default(now())
 
@@ -215,4 +217,19 @@ model PushSubscription {
   household   Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
 
   @@index([householdId])
+}
+
+// One-time sign-in codes sent by email. Only a scrambled copy of the code is stored.
+model LoginCode {
+  id        String   @id @default(cuid())
+  email     String
+  codeHash  String
+  expiresAt DateTime
+  // Wrong guesses so far; the code stops working after a few.
+  attempts  Int      @default(0)
+  // For a brand-new account: the sign-up form's answers, held until the email is proven.
+  signupJson String?
+  createdAt DateTime @default(now())
+
+  @@index([email])
 }
