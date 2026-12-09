@@ -560,7 +560,7 @@ export default function RecipeDetailPage() {
                       }}
                       aria-label={swap ? `Undo the swap and go back to ${ing.item}` : `I'm out of ${ing.item}: find a swap`}
                       className={`peer flex h-8 w-8 items-center justify-center rounded-full transition-colors ${
-                        swap ? "bg-mustard-50 text-mustard-dark hover:bg-mustard/20" : "text-ink-light hover:bg-linen-200 hover:text-ink"
+                        swap ? "bg-mustard-50 text-mustard-dark hover:bg-mustard/20" : "bg-linen-200 text-ink-light hover:bg-linen-300 hover:text-ink"
                       }`}
                     >
                       {swap ? <UndoIcon /> : <SwapIcon />}
@@ -583,8 +583,8 @@ export default function RecipeDetailPage() {
                         added === "added"
                           ? "bg-forest-50 text-forest"
                           : added === "error"
-                            ? "text-brick hover:bg-linen-200"
-                            : "text-ink-light hover:bg-linen-200 hover:text-ink"
+                            ? "bg-brick-50 text-brick hover:bg-linen-200"
+                            : "bg-linen-200 text-ink-light hover:bg-linen-300 hover:text-ink"
                       } ${added === "adding" ? "animate-pulse" : ""}`}
                     >
                       {added === "added" ? <ListAddedIcon /> : <CartPlusIcon />}
