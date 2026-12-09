@@ -76,6 +76,27 @@ function UndoIcon() {
   );
 }
 
+// A shopping cart with a plus: "add this to the grocery list".
+function CartPlusIcon() {
+  return (
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="9" cy="20" r="1.3" />
+      <circle cx="18" cy="20" r="1.3" />
+      <path d="M2 3h3l2.4 11.2a1.5 1.5 0 0 0 1.5 1.2h8.6a1.5 1.5 0 0 0 1.5-1.2L20 9H10" />
+      <path d="M14.5 2v5M12 4.5h5" />
+    </svg>
+  );
+}
+
+// A tick: "it's on the grocery list".
+function ListAddedIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <polyline points="20 6 9 17 4 12" />
+    </svg>
+  );
+}
+
 function CheckIcon() {
   return (
     <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -552,18 +573,29 @@ export default function RecipeDetailPage() {
                       {swap ? "Undo swap: back to the original" : "Out of this? Find a swap"}
                     </span>
                   </span>
-                  <button
-                    type="button"
-                    onClick={() => handleAddToList(i, ing)}
-                    disabled={added === "adding" || added === "added"}
-                    aria-label={`Add ${ing.item} to the grocery list`}
-                    title="Add to grocery list"
-                    className={`flex h-9 shrink-0 items-center whitespace-nowrap rounded-full px-3 text-xs font-semibold transition-colors ${
-                      added === "added" ? "bg-forest-50 text-forest" : "bg-linen-200 text-ink-light hover:bg-linen-300 hover:text-ink"
-                    }`}
-                  >
-                    {added === "added" ? "✓ On list" : added === "adding" ? "…" : "+ List"}
-                  </button>
+                  <span className="relative shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => handleAddToList(i, ing)}
+                      disabled={added === "adding" || added === "added"}
+                      aria-label={added === "added" ? `${ing.item} is on the grocery list` : `Add ${ing.item} to the grocery list`}
+                      className={`peer flex h-8 w-8 items-center justify-center rounded-full transition-colors ${
+                        added === "added"
+                          ? "bg-forest-50 text-forest"
+                          : added === "error"
+                            ? "text-brick hover:bg-linen-200"
+                            : "text-ink-light hover:bg-linen-200 hover:text-ink"
+                      } ${added === "adding" ? "animate-pulse" : ""}`}
+                    >
+                      {added === "added" ? <ListAddedIcon /> : <CartPlusIcon />}
+                    </button>
+                    <span
+                      role="tooltip"
+                      className="pointer-events-none absolute bottom-full right-0 z-10 mb-1.5 hidden whitespace-nowrap rounded-lg bg-ink px-2.5 py-1.5 text-xs font-medium text-white shadow-float peer-focus-visible:block [@media(hover:hover)]:peer-hover:block"
+                    >
+                      {added === "added" ? "On the grocery list" : added === "error" ? "Couldn't add it. Try again" : "Add to grocery list"}
+                    </span>
+                  </span>
                 </li>
                 </Fragment>
               );
