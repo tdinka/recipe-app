@@ -51,6 +51,7 @@ export function CookMode({
   title,
   ingredients,
   steps,
+  stepNotes,
   checked,
   onToggleIngredient,
   onClose,
@@ -59,6 +60,8 @@ export function CookMode({
   /** Ingredient lines, already scaled and ready to show. */
   ingredients: { text: string; heading: string | null }[];
   steps: string[];
+  /** Reminders to show under a step, e.g. tonight's ingredient swaps. One list per step. */
+  stepNotes?: string[][];
   checked: Set<number>;
   onToggleIngredient: (i: number) => void;
   /** finished is true when the cook tapped "Done cooking" on the last step. */
@@ -253,6 +256,11 @@ export function CookMode({
             Step {step + 1} of {steps.length}
           </p>
           <p className="mt-3 text-[1.6rem] leading-snug text-ink sm:text-3xl sm:leading-snug">{steps[step]}</p>
+          {(stepNotes?.[step] ?? []).map((note) => (
+            <p key={note} className="mt-4 rounded-2xl bg-mustard-50 px-4 py-3 text-lg leading-snug text-ink">
+              <strong>Swap:</strong> {note}
+            </p>
+          ))}
 
           {times.length > 0 && (
             <div className="mt-6 flex flex-wrap gap-2">

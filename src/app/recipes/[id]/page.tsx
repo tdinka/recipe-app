@@ -16,6 +16,8 @@ import { PinButton } from "@/components/PinButton";
 import { RecipeRating, type Rating } from "@/components/RecipeRating";
 import { ServingSuggestions } from "@/components/ServingSuggestions";
 import type { ServingSuggestion } from "@/lib/serving-suggestions";
+import { IngredientSwap } from "@/components/IngredientSwap";
+import { loadSwaps, saveSwaps, type ActiveSwap, type ActiveSwaps, type SwapPart } from "@/lib/recipe-swaps";
 
 interface RecipeDetail {
   id: string;
@@ -89,6 +91,15 @@ export default function RecipeDetailPage() {
   const [listAdds, setListAdds] = useState<Map<number, "adding" | "added" | "error">>(new Map());
   const [listMessage, setListMessage] = useState<string | null>(null);
 
+  // "I'm out" swaps for tonight, by ingredient row. Kept in this browser for a day; the saved recipe never changes.
+  const [swaps, setSwaps] = useState<ActiveSwaps>({});
+  const [swapFor, setSwapFor] = useState<number | null>(null);
+
+  function updateSwaps(next: ActiveSwaps) {
+    setSwaps(next);
+    saveSwaps(params.id, next);
+  }
+
   async function handlePhotoSelected(photo: SelectedPhoto) {
     if (!recipe) return;
     setSavingPhoto(true);
@@ -128,6 +139,7 @@ export default function RecipeDetailPage() {
       if (!res.ok) { setNotFound(true); return; }
       const json = await res.json();
       setRecipe(json.recipe);
+      setSwaps(loadSwaps(json.recipe.id, json.recipe.ingredients));
     });
   }, [params.id]);
 
@@ -198,8 +210,25 @@ export default function RecipeDetailPage() {
       .join(" ");
   const planDays = Array.from({ length: 14 }, (_, i) => addDays(new Date(), i));
 
+  // Swaps: replacement amounts follow the same scale as the rest of the recipe.
+  const partText = (part: SwapPart) =>
+    [part.quantity ? (scale === 1 ? part.quantity : scaleQuantityText(part.quantity, scale)) : null, part.unit, part.item]
+      .filter(Boolean)
+      .join(" ");
+  const swapText = (swap: ActiveSwap) => swap.parts.map(partText).join(" + ");
+  const swapCount = Object.keys(swaps).length;
+  // A reminder on each step that uses a swapped ingredient (or on the first step when we don't know which).
+  const stepNotes: string[][] = recipe.instructions.map(() => []);
+  for (const swap of Object.values(swaps)) {
+    const note = `${swap.parts.length > 0 ? `Use ${swapText(swap)} instead of ${swap.originalItem}.` : `Leaving out ${swap.originalItem}.`} ${swap.how}`.trim();
+    const steps = swap.steps.filter((n) => n < stepNotes.length);
+    for (const n of steps.length > 0 ? steps : [0]) stepNotes[n]?.push(note);
+  }
+
   function finishCooking(finished: boolean) {
     setCookMode(false);
+    // Dinner's made: the recipe goes back to its original ingredients.
+    if (finished) updateSwaps({});
     if (finished && recipe && recipe.rating === null) {
       setAskRating(true);
       setTimeout(() => ratingRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }), 80);
@@ -211,8 +240,17 @@ export default function RecipeDetailPage() {
       {cookMode && (
         <CookMode
           title={recipe.title}
-          ingredients={recipe.ingredients.map((ing, i) => ({ text: ingredientText(ing), heading: startsGroup(recipe.ingredients, i) }))}
+          ingredients={recipe.ingredients.map((ing, i) => {
+            const swap = swaps[i];
+            const text = !swap
+              ? ingredientText(ing)
+              : swap.parts.length > 0
+                ? `${swapText(swap)} (instead of ${swap.originalItem})`
+                : `Leave out: ${ingredientText(ing)}`;
+            return { text, heading: startsGroup(recipe.ingredients, i) };
+          })}
           steps={recipe.instructions}
+          stepNotes={stepNotes}
           checked={checkedIngredients}
           onToggleIngredient={(i) => setCheckedIngredients((s) => toggleIn(s, i))}
           onClose={finishCooking}
@@ -384,9 +422,19 @@ export default function RecipeDetailPage() {
               ))}
             </div>
           </div>
+          {swapCount > 0 && (
+            <div className="mt-3 rounded-2xl bg-mustard-50 px-4 py-3 text-sm text-ink">
+              <strong>Cooking with {swapCount === 1 ? "1 swap" : `${swapCount} swaps`}.</strong> Your saved recipe isn&apos;t changed, and
+              this goes back to the original when you finish cooking.{" "}
+              <button type="button" onClick={() => updateSwaps({})} className="font-semibold text-mustard-dark underline">
+                Back to original now
+              </button>
+            </div>
+          )}
           <ul className="mt-3 text-base">
             {recipe.ingredients.map((ing, i) => {
               const checked = checkedIngredients.has(i);
+              const swap = swaps[i];
               const heading = startsGroup(recipe.ingredients, i);
               const added = listAdds.get(i);
               return (
@@ -407,11 +455,36 @@ export default function RecipeDetailPage() {
                     >
                       {checked && <CheckIcon />}
                     </span>
+                    {swap ? (
+                      <span className={checked ? "line-through" : ""}>
+                        <span className="font-medium">{swap.parts.length > 0 ? swapText(swap) : "Leave out"}</span>
+                        <span className="mt-0.5 block text-xs text-mustard-dark">
+                          {swap.parts.length > 0 ? "Instead of " : ""}
+                          <span className="line-through">{ingredientText(ing)}</span>
+                        </span>
+                      </span>
+                    ) : (
                     <span className={checked ? "line-through" : ""}>
                       {ing.quantity && <span className="measure">{scale === 1 ? ing.quantity : scaleQuantityText(ing.quantity, scale)} </span>}
                       {ing.unit && <span className="measure">{ing.unit} </span>}
                       {ing.item}
                     </span>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!swap) return setSwapFor(i);
+                      const next = { ...swaps };
+                      delete next[i];
+                      updateSwaps(next);
+                    }}
+                    aria-label={swap ? `Undo the swap for ${ing.item}` : `I'm out of ${ing.item}: find a swap`}
+                    className={`flex h-9 shrink-0 items-center whitespace-nowrap rounded-full px-3 text-xs font-semibold transition-colors ${
+                      swap ? "bg-mustard-50 text-mustard-dark hover:bg-mustard/20" : "bg-linen-200 text-ink-light hover:bg-linen-300 hover:text-ink"
+                    }`}
+                  >
+                    {swap ? "Undo" : "I'm out"}
                   </button>
                   <button
                     type="button"
@@ -419,7 +492,7 @@ export default function RecipeDetailPage() {
                     disabled={added === "adding" || added === "added"}
                     aria-label={`Add ${ing.item} to the grocery list`}
                     title="Add to grocery list"
-                    className={`flex h-9 shrink-0 items-center rounded-full px-3 text-xs font-semibold transition-colors ${
+                    className={`flex h-9 shrink-0 items-center whitespace-nowrap rounded-full px-3 text-xs font-semibold transition-colors ${
                       added === "added" ? "bg-forest-50 text-forest" : "bg-linen-200 text-ink-light hover:bg-linen-300 hover:text-ink"
                     }`}
                   >
@@ -464,7 +537,14 @@ export default function RecipeDetailPage() {
                     >
                       {done ? "✓" : i + 1}
                     </span>
-                    <span>{step}</span>
+                    <span>
+                      {step}
+                      {stepNotes[i].map((note) => (
+                        <span key={note} className="mt-2 block rounded-xl bg-mustard-50 px-3 py-2 text-sm leading-snug text-ink">
+                          <strong>Swap:</strong> {note}
+                        </span>
+                      ))}
+                    </span>
                   </button>
                 </li>
               );
@@ -494,6 +574,25 @@ export default function RecipeDetailPage() {
       />
 
       <ServingSuggestions recipeId={recipe.id} initial={recipe.servingSuggestions} />
+
+      {swapFor !== null && recipe.ingredients[swapFor] && (
+        <IngredientSwap
+          recipeId={recipe.id}
+          index={swapFor}
+          ingredient={{
+            raw: recipe.ingredients[swapFor].raw,
+            item: recipe.ingredients[swapFor].item,
+            text: ingredientText(recipe.ingredients[swapFor]),
+          }}
+          alsoOut={Object.values(swaps).map((s) => s.originalItem)}
+          formatPart={partText}
+          onPick={(swap) => {
+            updateSwaps({ ...swaps, [swapFor]: swap });
+            setSwapFor(null);
+          }}
+          onClose={() => setSwapFor(null)}
+        />
+      )}
     </div>
   );
 }
