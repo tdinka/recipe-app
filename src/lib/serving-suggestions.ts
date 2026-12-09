@@ -84,7 +84,9 @@ export async function generateServingSuggestions(recipe: {
           model: "claude-sonnet-5",
           max_tokens: 4000,
           system: SYSTEM_PROMPT,
-          tools: [{ type: "web_search_20260209", name: "web_search", max_uses: MAX_SEARCHES }],
+          // The plain search tool on purpose: the newer "dynamic filtering" one took about
+          // 105 seconds here (past the time limit below) and four times the tokens; this takes about 5.
+          tools: [{ type: "web_search_20250305", name: "web_search", max_uses: MAX_SEARCHES }],
           messages,
         }),
         signal: AbortSignal.timeout(90000),
