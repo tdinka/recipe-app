@@ -76,14 +76,13 @@ function UndoIcon() {
   );
 }
 
-// A shopping cart with a plus: "add this to the grocery list".
-function CartPlusIcon() {
+// A shopping cart: "add this to the grocery list".
+function CartIcon() {
   return (
     <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <circle cx="9" cy="20" r="1.3" />
-      <circle cx="18" cy="20" r="1.3" />
-      <path d="M2 3h3l2.4 11.2a1.5 1.5 0 0 0 1.5 1.2h8.6a1.5 1.5 0 0 0 1.5-1.2L20 9H10" />
-      <path d="M14.5 2v5M12 4.5h5" />
+      <circle cx="8" cy="21" r="1" />
+      <circle cx="19" cy="21" r="1" />
+      <path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12" />
     </svg>
   );
 }
@@ -587,7 +586,7 @@ export default function RecipeDetailPage() {
                             : "bg-linen-200 text-ink-light hover:bg-linen-300 hover:text-ink"
                       } ${added === "adding" ? "animate-pulse" : ""}`}
                     >
-                      {added === "added" ? <ListAddedIcon /> : <CartPlusIcon />}
+                      {added === "added" ? <ListAddedIcon /> : <CartIcon />}
                     </button>
                     <span
                       role="tooltip"
