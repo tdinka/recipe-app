@@ -97,6 +97,12 @@ model Recipe {
   rating  Int?
   ratedAt DateTime?
 
+  // "I'm out" swaps for the current cook: { [ingredient row]: swap }. A temporary overlay,
+  // shared by the household's devices; ingredientsJson is never touched. Ignored once
+  // swapsSavedAt is more than a day old, and cleared by "Done cooking".
+  swapsJson    String?
+  swapsSavedAt DateTime?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 

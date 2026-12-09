@@ -118,6 +118,9 @@ async function copyContent(
         id: newId(r.id),
         householdId: toId,
         servingSuggestionsJson: remapSuggestions(r.servingSuggestionsJson),
+        // Tonight's "I'm out" swaps are not part of the recipe, so they aren't copied.
+        swapsJson: null,
+        swapsSavedAt: null,
       })),
     });
   }

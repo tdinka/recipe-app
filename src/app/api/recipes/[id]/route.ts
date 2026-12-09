@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { requireSession } from "@/lib/require-session";
+import { currentSwaps } from "@/lib/recipe-swaps";
 
 const ingredientSchema = z.object({
   raw: z.string(),
@@ -43,6 +44,7 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
 
   const recipe = await loadOwnedRecipe(params.id, session.user.householdId);
   if (!recipe) return NextResponse.json({ error: "Recipe not found." }, { status: 404 });
+  const ingredients = JSON.parse(recipe.ingredientsJson);
 
   return NextResponse.json({
     recipe: {
@@ -64,8 +66,9 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
       aiGenerated: recipe.aiGenerated,
       rating: recipe.rating,
       servingSuggestions: recipe.servingSuggestionsJson ? JSON.parse(recipe.servingSuggestionsJson) : null,
-      ingredients: JSON.parse(recipe.ingredientsJson),
+      ingredients,
       instructions: JSON.parse(recipe.instructionsJson),
+      swaps: currentSwaps(recipe.swapsJson, recipe.swapsSavedAt, ingredients),
       tags: recipe.tags.map((t) => t.tag.name),
       createdAt: recipe.createdAt,
     },

@@ -1,6 +1,7 @@
 // "I'm out of this" swaps for a recipe. They are a temporary overlay for tonight's
-// cooking: kept in this browser only, never written to the saved recipe, and dropped
-// when the cook taps "Done cooking", undoes them, or a day passes.
+// cooking: saved next to the recipe so every device in the household sees them, but
+// never written into the recipe's own ingredients, and dropped when the cook taps
+// "Done cooking", undoes them, or a day passes.
 
 export interface SwapPart {
   quantity: string | null;
@@ -38,31 +39,19 @@ export interface ActiveSwap {
 export type ActiveSwaps = Record<number, ActiveSwap>;
 
 const KEEP_FOR_MS = 24 * 60 * 60 * 1000;
-const key = (recipeId: string) => `recipeSwaps:v1:${recipeId}`;
 
-// Returns tonight's swaps for a recipe, minus any that no longer match its ingredient list.
-export function loadSwaps(recipeId: string, ingredients: { raw: string }[]): ActiveSwaps {
+// Turns what's stored on the recipe into the swaps that still apply: nothing once a
+// day has passed, and never a swap whose ingredient line has since been edited.
+export function currentSwaps(swapsJson: string | null, savedAt: Date | null, ingredients: { raw: string }[]): ActiveSwaps {
+  if (!swapsJson || !savedAt || Date.now() - savedAt.getTime() > KEEP_FOR_MS) return {};
   try {
-    const saved = JSON.parse(window.localStorage.getItem(key(recipeId)) ?? "null") as { savedAt: number; swaps: ActiveSwaps } | null;
-    if (!saved || Date.now() - saved.savedAt > KEEP_FOR_MS) {
-      window.localStorage.removeItem(key(recipeId));
-      return {};
-    }
+    const saved = JSON.parse(swapsJson) as ActiveSwaps;
     const swaps: ActiveSwaps = {};
-    for (const [index, swap] of Object.entries(saved.swaps)) {
+    for (const [index, swap] of Object.entries(saved)) {
       if (ingredients[Number(index)]?.raw === swap.originalRaw) swaps[Number(index)] = swap;
     }
     return swaps;
   } catch {
     return {};
-  }
-}
-
-export function saveSwaps(recipeId: string, swaps: ActiveSwaps) {
-  try {
-    if (Object.keys(swaps).length === 0) window.localStorage.removeItem(key(recipeId));
-    else window.localStorage.setItem(key(recipeId), JSON.stringify({ savedAt: Date.now(), swaps }));
-  } catch {
-    // Private browsing or full storage: the swap still works until the page is closed.
   }
 }

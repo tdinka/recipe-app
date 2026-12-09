@@ -17,7 +17,7 @@ import { RecipeRating, type Rating } from "@/components/RecipeRating";
 import { ServingSuggestions } from "@/components/ServingSuggestions";
 import type { ServingSuggestion } from "@/lib/serving-suggestions";
 import { IngredientSwap } from "@/components/IngredientSwap";
-import { loadSwaps, saveSwaps, type ActiveSwap, type ActiveSwaps, type SwapPart } from "@/lib/recipe-swaps";
+import type { ActiveSwap, ActiveSwaps, SwapPart } from "@/lib/recipe-swaps";
 
 interface RecipeDetail {
   id: string;
@@ -40,6 +40,7 @@ interface RecipeDetail {
   servingSuggestions: ServingSuggestion[] | null;
   ingredients: ParsedIngredient[];
   instructions: string[];
+  swaps: ActiveSwaps;
   tags: string[];
 }
 
@@ -51,6 +52,28 @@ function toggleIn(set: Set<number>, i: number): Set<number> {
     next.add(i);
   }
   return next;
+}
+
+// Two arrows passing each other: "swap this ingredient for something else".
+function SwapIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M17 3l4 4-4 4" />
+      <path d="M3 7h18" />
+      <path d="M7 21l-4-4 4-4" />
+      <path d="M21 17H3" />
+    </svg>
+  );
+}
+
+// A turning-back arrow: "undo the swap".
+function UndoIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M3 7v6h6" />
+      <path d="M3 13a9 9 0 1 0 3-7.7L3 8" />
+    </svg>
+  );
 }
 
 function CheckIcon() {
@@ -91,14 +114,45 @@ export default function RecipeDetailPage() {
   const [listAdds, setListAdds] = useState<Map<number, "adding" | "added" | "error">>(new Map());
   const [listMessage, setListMessage] = useState<string | null>(null);
 
-  // "I'm out" swaps for tonight, by ingredient row. Kept in this browser for a day; the saved recipe never changes.
+  // "I'm out" swaps for tonight, by ingredient row. Saved with the recipe for a day so every
+  // device in the household shows them; the recipe's own ingredients never change.
   const [swaps, setSwaps] = useState<ActiveSwaps>({});
   const [swapFor, setSwapFor] = useState<number | null>(null);
+  const [swapSaveFailed, setSwapSaveFailed] = useState(false);
+  // Counts saves in flight, so a refresh from the server never overwrites a newer local change.
+  const swapSaves = useRef(0);
 
-  function updateSwaps(next: ActiveSwaps) {
+  async function updateSwaps(next: ActiveSwaps) {
     setSwaps(next);
-    saveSwaps(params.id, next);
+    setSwapSaveFailed(false);
+    swapSaves.current++;
+    try {
+      const res = await fetch(`/api/recipes/${params.id}/swaps`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ swaps: next }),
+      });
+      if (!res.ok) throw new Error("save failed");
+    } catch {
+      setSwapSaveFailed(true);
+    } finally {
+      swapSaves.current--;
+    }
   }
+
+  // Coming back to this page (say, picking up the phone after choosing a swap on the laptop)
+  // checks for swaps made on another device.
+  useEffect(() => {
+    async function refresh() {
+      if (document.visibilityState !== "visible" || swapSaves.current > 0) return;
+      const res = await fetch(`/api/recipes/${params.id}`).catch(() => null);
+      if (!res?.ok) return;
+      const json = await res.json();
+      if (swapSaves.current === 0) setSwaps(json.recipe.swaps ?? {});
+    }
+    document.addEventListener("visibilitychange", refresh);
+    return () => document.removeEventListener("visibilitychange", refresh);
+  }, [params.id]);
 
   async function handlePhotoSelected(photo: SelectedPhoto) {
     if (!recipe) return;
@@ -139,7 +193,7 @@ export default function RecipeDetailPage() {
       if (!res.ok) { setNotFound(true); return; }
       const json = await res.json();
       setRecipe(json.recipe);
-      setSwaps(loadSwaps(json.recipe.id, json.recipe.ingredients));
+      setSwaps(json.recipe.swaps ?? {});
     });
   }, [params.id]);
 
@@ -429,6 +483,9 @@ export default function RecipeDetailPage() {
               <button type="button" onClick={() => updateSwaps({})} className="font-semibold text-mustard-dark underline">
                 Back to original now
               </button>
+              {swapSaveFailed && (
+                <span className="mt-1 block text-brick">Couldn&apos;t save that just now, so it may not show on your other devices.</span>
+              )}
             </div>
           )}
           <ul className="mt-3 text-base">
@@ -471,21 +528,30 @@ export default function RecipeDetailPage() {
                     </span>
                     )}
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (!swap) return setSwapFor(i);
-                      const next = { ...swaps };
-                      delete next[i];
-                      updateSwaps(next);
-                    }}
-                    aria-label={swap ? `Undo the swap for ${ing.item}` : `I'm out of ${ing.item}: find a swap`}
-                    className={`flex h-9 shrink-0 items-center whitespace-nowrap rounded-full px-3 text-xs font-semibold transition-colors ${
-                      swap ? "bg-mustard-50 text-mustard-dark hover:bg-mustard/20" : "bg-linen-200 text-ink-light hover:bg-linen-300 hover:text-ink"
-                    }`}
-                  >
-                    {swap ? "Undo" : "I'm out"}
-                  </button>
+                  <span className="relative shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!swap) return setSwapFor(i);
+                        const next = { ...swaps };
+                        delete next[i];
+                        updateSwaps(next);
+                      }}
+                      aria-label={swap ? `Undo the swap and go back to ${ing.item}` : `I'm out of ${ing.item}: find a swap`}
+                      className={`peer flex h-8 w-8 items-center justify-center rounded-full transition-colors ${
+                        swap ? "bg-mustard-50 text-mustard-dark hover:bg-mustard/20" : "text-ink-light hover:bg-linen-200 hover:text-ink"
+                      }`}
+                    >
+                      {swap ? <UndoIcon /> : <SwapIcon />}
+                    </button>
+                    {/* Tooltip: on hover with a mouse, or when reached with the keyboard. */}
+                    <span
+                      role="tooltip"
+                      className="pointer-events-none absolute bottom-full right-0 z-10 mb-1.5 hidden whitespace-nowrap rounded-lg bg-ink px-2.5 py-1.5 text-xs font-medium text-white shadow-float peer-focus-visible:block [@media(hover:hover)]:peer-hover:block"
+                    >
+                      {swap ? "Undo swap: back to the original" : "Out of this? Find a swap"}
+                    </span>
+                  </span>
                   <button
                     type="button"
                     onClick={() => handleAddToList(i, ing)}
