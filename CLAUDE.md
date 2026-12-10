@@ -18,7 +18,7 @@ Self-hosted household recipe app: recipe management, weekly meal planning, and g
 - Recipe import: URL (schema.org JSON-LD, microdata, plain-text fallbacks), screenshot/photo via vision, and paste-text path for sites that block fetches (Allrecipes, NYT Cooking)
 - Categorization, tagging, search; category/tag parsing handles comma-joined strings
 - Weekly meal plan calendar
-- Grocery list with ingredient aggregation and serving scaling (½×, 1×, 2×, 3×)
+- Grocery list with ingredient aggregation and serving scaling (½×, 1×, 2×; 3× removed Dec 2026 to keep it simple)
 - Public read-only sharing via tokenized links: `/share/[token]`, `/share/[token]/[recipeId]`
 - Image proxy route `/api/image-proxy` (fixes cross-origin image blocking)
 - Settings page: household name, invite code, share-link toggle

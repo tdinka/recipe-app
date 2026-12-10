@@ -35,7 +35,7 @@ export function SharedRecipeView({
   ingredients,
   instructions,
 }: Props) {
-  const SCALE_OPTIONS = [0.5, 1, 2, 3];
+  const SCALE_OPTIONS = [0.5, 1, 2];
   const [scale, setScale] = useState(1);
 
   return (

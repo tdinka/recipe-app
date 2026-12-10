@@ -116,7 +116,7 @@ export default function RecipeDetailPage() {
   const [planMealType, setPlanMealType] = useState<string>("Dinner");
   const [planStatus, setPlanStatus] = useState<string | null>(null);
 
-  const SCALE_OPTIONS = [0.5, 1, 2, 3];
+  const SCALE_OPTIONS = [0.5, 1, 2];
   const [scale, setScale] = useState(1);
 
   const [showPhotoPicker, setShowPhotoPicker] = useState(false);
