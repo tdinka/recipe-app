@@ -198,7 +198,7 @@
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
-				PRODUCT_BUNDLE_IDENTIFIER = com.recipebox.sharetest;
+				PRODUCT_BUNDLE_IDENTIFIER = com.recipeboxtest.vs5esu;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 			};
 			name = Debug;
@@ -210,7 +210,7 @@
 				INFOPLIST_FILE = "Config/ShareExt-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = "Recipe Box Test";
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
-				PRODUCT_BUNDLE_IDENTIFIER = com.recipebox.sharetest.share;
+				PRODUCT_BUNDLE_IDENTIFIER = com.recipeboxtest.vs5esu.share;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
 			};
