@@ -1,0 +1,148 @@
+import Foundation
+import WebKit
+
+/// What came back from reading one post.
+struct PostResult {
+    var caption: String
+    var method: String
+    var notes: [String]
+}
+
+enum ReadState {
+    case idle
+    case loading(String)
+    case done(PostResult)
+    case failed(String)
+}
+
+/// Reads a social post's caption on the phone itself, the way a browser would,
+/// so the request comes from the phone and not from the Recipe Box server.
+@MainActor
+final class PostReader: NSObject, ObservableObject, WKNavigationDelegate {
+    @Published var state: ReadState = .idle
+
+    private var webView: WKWebView?
+
+    private static let safariUA =
+        "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1"
+
+    func read(_ url: URL) {
+        Task { await run(url) }
+    }
+
+    private func run(_ url: URL) async {
+        var notes: [String] = []
+        var best = ""
+        var method = ""
+
+        // 1. The post's normal page: the caption sits in a page tag.
+        state = .loading("Reading the post…")
+        let meta = Self.stripInstagramPrefix(await poll(url, script: Self.metaScript))
+        notes.append("Page tags: \(meta.count) characters")
+        if meta.count > best.count { best = meta; method = "Page tags" }
+        if await js("(location.pathname.indexOf('/accounts/login')===0)?'yes':'no'") == "yes" {
+            notes.append("The page redirected to a login screen")
+        }
+
+        // 2. Fallback: Instagram's "embed" view of the post, which does not ask
+        //    for a login.
+        if best.count < 80, let embed = Self.instagramEmbedURL(for: url) {
+            state = .loading("Trying another way…")
+            let text = await poll(embed, script: Self.embedScript)
+            notes.append("Embed view: \(text.count) characters")
+            if text.count > best.count { best = text; method = "Instagram embed view" }
+        }
+
+        webView?.stopLoading()
+        webView = nil
+        let cleaned = best.trimmingCharacters(in: .whitespacesAndNewlines)
+        if cleaned.isEmpty {
+            state = .failed("Couldn't find a caption on this post.\n" + notes.joined(separator: "\n"))
+        } else {
+            state = .done(PostResult(caption: cleaned, method: method, notes: notes))
+        }
+    }
+
+    // MARK: - Web view plumbing
+
+    private func makeWebView() -> WKWebView {
+        let config = WKWebViewConfiguration()
+        config.websiteDataStore = .nonPersistent()
+        config.mediaTypesRequiringUserActionForPlayback = .all
+        let view = WKWebView(frame: CGRect(x: 0, y: 0, width: 390, height: 844), configuration: config)
+        view.customUserAgent = Self.safariUA
+        view.navigationDelegate = self
+        return view
+    }
+
+    /// Opens the page and keeps asking it for the text, without waiting for the
+    /// whole page (videos and all) to finish. Stops once the same text comes back
+    /// twice, the load fails, or time runs out.
+    private func poll(_ url: URL, script: String) async -> String {
+        let view = makeWebView()
+        webView = view
+        loadEnded = nil
+        view.load(URLRequest(url: url))
+        var last = ""
+        var quietAfterEnd = 0
+        for _ in 0..<30 {
+            try? await Task.sleep(nanoseconds: 600_000_000)
+            let text = await js(script)
+            if !text.isEmpty && text == last { return text }
+            last = text
+            if loadEnded == false { break }
+            if loadEnded == true { quietAfterEnd += 1; if quietAfterEnd > 6 { break } }
+        }
+        return last
+    }
+
+    private var loadEnded: Bool?
+
+    private func js(_ script: String) async -> String {
+        guard let view = webView else { return "" }
+        return await withCheckedContinuation { c in
+            view.evaluateJavaScript(script) { value, _ in
+                c.resume(returning: (value as? String) ?? "")
+            }
+        }
+    }
+
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) { loadEnded = true }
+    func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) { loadEnded = false }
+    func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) { loadEnded = false }
+
+    // MARK: - Helpers
+
+    /// Same idea as the Safari shortcut: the caption moves between tags, so take the longest.
+    private static let metaScript = """
+    (function(){var a='';['meta[property="og:description"]','meta[name="description"]','meta[property="og:title"]'].forEach(function(s){var m=document.querySelector(s);if(m&&m.content&&m.content.length>a.length)a=m.content;});return a;})()
+    """
+
+    private static let embedScript = "(function(){var c=document.querySelector('.Caption');if(!c)return '';var t=c.cloneNode(true);t.querySelectorAll('.CaptionUsername,.CaptionComments').forEach(function(n){n.remove()});return t.innerText||'';})()"
+
+    /// https://www.instagram.com/reel/ABC123/?x=y  ->  https://www.instagram.com/p/ABC123/embed/captioned/
+    static func instagramEmbedURL(for url: URL) -> URL? {
+        guard let host = url.host?.lowercased(), host == "instagram.com" || host.hasSuffix(".instagram.com") else { return nil }
+        let parts = url.path.split(separator: "/").map(String.init)
+        guard let i = parts.firstIndex(where: { ["p", "reel", "reels", "tv"].contains($0) }), i + 1 < parts.count else { return nil }
+        return URL(string: "https://www.instagram.com/p/\(parts[i + 1])/embed/captioned/")
+    }
+
+    /// Page tags read like: someone on May 1, 2026: "caption". (sometimes with like counts in front).
+    static func stripInstagramPrefix(_ text: String) -> String {
+        let pattern = #"^(?:[\d.,KMkm]+ likes?, [\d.,KMkm]+ comments? - )?.{1,120}? on (?:Instagram|[A-Z][a-z]+ \d{1,2}, \d{4}): ""#
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let range = trimmed.range(of: pattern, options: .regularExpression) else { return trimmed }
+        var rest = String(trimmed[range.upperBound...])
+        if rest.hasSuffix("\".") { rest.removeLast(2) } else if rest.hasSuffix("\"") { rest.removeLast() }
+        return rest
+    }
+
+    /// Finds the first web link in shared text.
+    static func firstURL(in text: String) -> URL? {
+        let detector = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue)
+        let match = detector?.firstMatch(in: text, range: NSRange(text.startIndex..., in: text))
+        guard let url = match?.url, let scheme = url.scheme, scheme.hasPrefix("http") else { return nil }
+        return url
+    }
+}

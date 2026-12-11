@@ -40,6 +40,9 @@ Self-hosted household recipe app: recipe management, weekly meal planning, and g
 - Recipe/meal-plan ingredients added manually (only what isn't already in the pantry/fridge)
 - Phone push notifications (home-screen app) to Tsega only when items are added
 
+## Experiment: iPhone share-menu test app
+- `ios-share-test/` is a throwaway native test app (Dec 2026), separate from the website and not deployed. It adds "Recipe Box Test" to the iPhone share menu and reads an Instagram post's caption on the phone itself (`Shared/PostReader.swift`), to find out whether a wrapper app could import from Instagram. It only shows the caption; it does not talk to the Recipe Box server yet. Build with Xcode (`RecipeShareTest.xcodeproj`); tested in the iPhone 18 Pro simulator.
+
 ## Workflow
 - Git: Claude commits and pushes every finished change to `main` (Tsega asked for this on Dec 9, 2026; before that Tsega did it in GitHub Desktop). Only push work that has been tested, fetch first in case another session pushed, and afterwards say in plain language what went live.
 - Deploy: pushing to `main` on GitHub deploys automatically on Railway (takes a few minutes; confirmed Oct 2026). Check the recipe-app service's Deployments list (Railway project "vivacious-gratitude") for "Deployment successful". Environment variable changes on Railway still need "Apply changes".
