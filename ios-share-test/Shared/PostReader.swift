@@ -48,19 +48,35 @@ final class PostReader: NSObject, ObservableObject, WKNavigationDelegate {
         notes.append("Page tags: \(meta.count) characters")
         if meta.count > best.count { best = meta; method = "Page tags" }
         let picture = await js(Self.imageScript)
-        let image = URL(string: picture).flatMap { $0.scheme == "https" ? $0 : nil }
-        notes.append(image == nil ? "Picture: none found" : "Picture: found")
+        var image = URL(string: picture).flatMap { $0.scheme == "https" ? $0 : nil }
         if await js("(location.pathname.indexOf('/accounts/login')===0)?'yes':'no'") == "yes" {
             notes.append("The page redirected to a login screen")
         }
 
-        // 2. Fallback: Instagram's "embed" view of the post, which does not ask
-        //    for a login.
-        if best.count < 80, let embed = Self.instagramEmbedURL(for: url) {
-            state = .loading("Trying another way…")
-            let text = await poll(embed, script: Self.embedScript)
-            notes.append("Embed view: \(text.count) characters")
-            if text.count > best.count { best = text; method = "Instagram embed view" }
+        // 2. Instagram's "embed" view of the post, which does not ask for a login.
+        //    Its picture is full size and has no play button drawn on it, unlike
+        //    the cover in the page tags. It is also the fallback for the caption.
+        if let embed = Self.instagramEmbedURL(for: url) {
+            state = .loading(best.count < 80 ? "Trying another way…" : "Getting the picture…")
+            let clean = await poll(embed, script: Self.embedImageScript)
+            if let found = URL(string: clean), found.scheme == "https" {
+                image = found
+                notes.append("Picture: full size, from the embed view")
+            } else {
+                notes.append(image == nil ? "Picture: none found" : "Picture: cover from the page tags")
+            }
+            if best.count < 80 {
+                var text = ""
+                for _ in 0..<6 {
+                    text = await js(Self.embedScript)
+                    if !text.isEmpty { break }
+                    try? await Task.sleep(nanoseconds: 600_000_000)
+                }
+                notes.append("Embed view: \(text.count) characters")
+                if text.count > best.count { best = text; method = "Instagram embed view" }
+            }
+        } else {
+            notes.append(image == nil ? "Picture: none found" : "Picture: found")
         }
 
         webView?.stopLoading()
@@ -129,6 +145,11 @@ final class PostReader: NSObject, ObservableObject, WKNavigationDelegate {
     """
 
     private static let imageScript = "(function(){var m=document.querySelector('meta[property=\"og:image\"]');return (m&&m.content)||'';})()"
+
+    /// The post's picture in the embed view: the largest uncropped version on offer.
+    private static let embedImageScript = #"""
+    (function(){var i=document.querySelector('img.EmbeddedMediaImage');if(!i)return '';var best='',score=0;(i.getAttribute('srcset')||'').split(',').forEach(function(p){var b=p.trim().split(/\s+/);if(b.length<2)return;var u=b[0],w=parseInt(b[1],10)||0;if(/[?&]stp=c\d/.test(u))return;var sc=w+(/_e35_/.test(u)?100000:0);if(sc>score){score=sc;best=u;}});return best||i.currentSrc||i.src||'';})()
+    """#
 
     private static let embedScript = "(function(){var c=document.querySelector('.Caption');if(!c)return '';var t=c.cloneNode(true);t.querySelectorAll('.CaptionUsername,.CaptionComments').forEach(function(n){n.remove()});return t.innerText||'';})()"
 
