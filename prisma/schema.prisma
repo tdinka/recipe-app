@@ -239,3 +239,13 @@ model LoginCode {
 
   @@index([email])
 }
+
+// Our own copy of a recipe photo whose original address stops working after a
+// few days (Instagram). Looked up by a fingerprint of that address, so
+// Recipe.imageUrl keeps the original link. See src/lib/stored-image.ts.
+model StoredImage {
+  id          String   @id
+  contentType String
+  data        Bytes
+  createdAt   DateTime @default(now())
+}

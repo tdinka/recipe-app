@@ -29,7 +29,7 @@ struct ResultView: View {
                     .foregroundStyle(.secondary)
                 HStack {
                     Button("Open in Recipe Box") {
-                        if let url = PostReader.recipeBoxURL(caption: result.caption, source: reader.source) { open(url) }
+                        if let url = PostReader.recipeBoxURL(caption: result.caption, source: reader.source, image: result.image) { open(url) }
                     }
                     .buttonStyle(.borderedProminent)
                     .accessibilityIdentifier("open")

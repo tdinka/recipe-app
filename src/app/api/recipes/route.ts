@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { requireSession } from "@/lib/require-session";
+import { isDemoHousehold } from "@/lib/demo";
+import { keepImageCopy } from "@/lib/stored-image";
 
 const ingredientSchema = z.object({
   raw: z.string(),
@@ -124,6 +126,9 @@ export async function POST(req: Request) {
       tags: { create: tagRecords.map((t) => ({ tagId: t.id })) },
     },
   });
+
+  // The demo is wiped every night, well before an Instagram picture link expires.
+  if (!isDemoHousehold(householdId)) await keepImageCopy(recipe.imageUrl);
 
   return NextResponse.json({ id: recipe.id }, { status: 201 });
 }

@@ -4,6 +4,8 @@ import WebKit
 /// What came back from reading one post.
 struct PostResult {
     var caption: String
+    /// The post's cover picture, when the page offers one.
+    var image: URL?
     var method: String
     var notes: [String]
 }
@@ -45,6 +47,9 @@ final class PostReader: NSObject, ObservableObject, WKNavigationDelegate {
         let meta = Self.stripInstagramPrefix(await poll(url, script: Self.metaScript))
         notes.append("Page tags: \(meta.count) characters")
         if meta.count > best.count { best = meta; method = "Page tags" }
+        let picture = await js(Self.imageScript)
+        let image = URL(string: picture).flatMap { $0.scheme == "https" ? $0 : nil }
+        notes.append(image == nil ? "Picture: none found" : "Picture: found")
         if await js("(location.pathname.indexOf('/accounts/login')===0)?'yes':'no'") == "yes" {
             notes.append("The page redirected to a login screen")
         }
@@ -64,7 +69,7 @@ final class PostReader: NSObject, ObservableObject, WKNavigationDelegate {
         if cleaned.isEmpty {
             state = .failed("Couldn't find a caption on this post.\n" + notes.joined(separator: "\n"))
         } else {
-            state = .done(PostResult(caption: cleaned, method: method, notes: notes))
+            state = .done(PostResult(caption: cleaned, image: image, method: method, notes: notes))
         }
     }
 
@@ -123,6 +128,8 @@ final class PostReader: NSObject, ObservableObject, WKNavigationDelegate {
     (function(){var a='';['meta[property="og:description"]','meta[name="description"]','meta[property="og:title"]'].forEach(function(s){var m=document.querySelector(s);if(m&&m.content&&m.content.length>a.length)a=m.content;});return a;})()
     """
 
+    private static let imageScript = "(function(){var m=document.querySelector('meta[property=\"og:image\"]');return (m&&m.content)||'';})()"
+
     private static let embedScript = "(function(){var c=document.querySelector('.Caption');if(!c)return '';var t=c.cloneNode(true);t.querySelectorAll('.CaptionUsername,.CaptionComments').forEach(function(n){n.remove()});return t.innerText||'';})()"
 
     /// https://www.instagram.com/reel/ABC123/?x=y  ->  https://www.instagram.com/p/ABC123/embed/captioned/
@@ -163,19 +170,22 @@ final class PostReader: NSObject, ObservableObject, WKNavigationDelegate {
     /// The Add a recipe page with the caption handed over, the same way the Safari
     /// shortcut does it. The caption is trimmed so the address stays short enough
     /// for the server to accept.
-    static func recipeBoxURL(caption: String, source: URL?) -> URL? {
+    static func recipeBoxURL(caption: String, source: URL?, image: URL? = nil) -> URL? {
         var allowed = CharacterSet.alphanumerics
         allowed.insert(charactersIn: "-._~")
+        var address = recipeBoxOrigin + "/recipes/new?"
+        if let source, let link = source.absoluteString.addingPercentEncoding(withAllowedCharacters: allowed) {
+            address += "sharedUrl=" + link + "&"
+        }
+        if let image, let link = image.absoluteString.addingPercentEncoding(withAllowedCharacters: allowed), link.count < 3000 {
+            address += "sharedImage=" + link + "&"
+        }
         var chars = Array(caption)
         var encoded = ""
         repeat {
             encoded = String(chars).addingPercentEncoding(withAllowedCharacters: allowed) ?? ""
             chars = Array(chars.dropLast(200))
-        } while encoded.count > 10000
-        var address = recipeBoxOrigin + "/recipes/new?"
-        if let source, let link = source.absoluteString.addingPercentEncoding(withAllowedCharacters: allowed) {
-            address += "sharedUrl=" + link + "&"
-        }
+        } while address.count + encoded.count > 11000
         return URL(string: address + "sharedText=" + encoded)
     }
 

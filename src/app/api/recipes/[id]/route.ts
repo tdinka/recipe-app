@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { requireSession } from "@/lib/require-session";
+import { isDemoHousehold } from "@/lib/demo";
+import { dropImageCopyIfUnused, keepImageCopy } from "@/lib/stored-image";
 import { currentSwaps } from "@/lib/recipe-swaps";
 
 const ingredientSchema = z.object({
@@ -123,6 +125,12 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
     },
   });
 
+  const newImage = data.imageUrl || null;
+  if (newImage !== existing.imageUrl) {
+    if (!isDemoHousehold(householdId)) await keepImageCopy(newImage);
+    await dropImageCopyIfUnused(existing.imageUrl);
+  }
+
   return NextResponse.json({ ok: true });
 }
 
@@ -134,5 +142,6 @@ export async function DELETE(_req: Request, { params }: { params: { id: string }
   if (!existing) return NextResponse.json({ error: "Recipe not found." }, { status: 404 });
 
   await db.recipe.delete({ where: { id: existing.id } });
+  await dropImageCopyIfUnused(existing.imageUrl);
   return NextResponse.json({ ok: true });
 }

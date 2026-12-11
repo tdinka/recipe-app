@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { loadImageCopy } from "@/lib/stored-image";
 
 export async function GET(req: NextRequest) {
   const url = req.nextUrl.searchParams.get("url");
@@ -14,6 +15,14 @@ export async function GET(req: NextRequest) {
   }
   if (target.protocol !== "https:" && target.protocol !== "http:") {
     return NextResponse.json({ error: "Invalid protocol" }, { status: 400 });
+  }
+
+  // Pictures whose original link expires (Instagram) are served from our own copy.
+  const copy = await loadImageCopy(url).catch(() => null);
+  if (copy) {
+    return new NextResponse(new Uint8Array(copy.data), {
+      headers: { "Content-Type": copy.contentType, "Cache-Control": "public, max-age=86400" },
+    });
   }
 
   const res = await fetch(target.toString(), {

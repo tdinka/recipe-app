@@ -48,6 +48,8 @@ export default function NewRecipePage() {
   const [textError, setTextError] = useState<string | null>(null);
   // The post a recipe came from, when it was sent here by the Add to Recipe Box shortcut.
   const [sharedSource, setSharedSource] = useState<string | null>(null);
+  // The post's picture, when the share-menu app sent one along.
+  const [sharedImage, setSharedImage] = useState<string | null>(null);
   const sharedImportStarted = useRef(false);
 
   const [formValues, setFormValues] = useState<RecipeFormValues | null>(null);
@@ -176,7 +178,7 @@ export default function NewRecipePage() {
   }
 
 
-  async function importText(text: string, sourceUrl: string | null) {
+  async function importText(text: string, sourceUrl: string | null, imageUrl: string | null = null) {
     setTextImporting(true);
     setTextError(null);
     try {
@@ -190,7 +192,7 @@ export default function NewRecipePage() {
         setTextError(json.error ?? "Couldn't read that text.");
         return;
       }
-      populateForm({ ...json.recipe, sourceUrl });
+      populateForm({ ...json.recipe, sourceUrl, imageUrl: json.recipe.imageUrl || imageUrl });
     } catch {
       setTextError("Couldn't read that text. Try again.");
     } finally {
@@ -201,7 +203,7 @@ export default function NewRecipePage() {
   function handleImportText(e: React.FormEvent) {
     e.preventDefault();
     if (!pastedText.trim()) return;
-    importText(pastedText, sharedSource);
+    importText(pastedText, sharedSource, sharedImage);
   }
 
   async function writeIdea(idea: RecipeIdea) {
@@ -267,10 +269,12 @@ export default function NewRecipePage() {
     if (!text) return;
     const source = httpLinkOrNull(params.get("sharedUrl"));
     window.history.replaceState(null, "", "/recipes/new");
+    const image = httpLinkOrNull(params.get("sharedImage"));
     setSharedSource(source);
+    setSharedImage(image);
     setPastedText(text);
     setMode("text");
-    importText(text, source);
+    importText(text, source, image);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
