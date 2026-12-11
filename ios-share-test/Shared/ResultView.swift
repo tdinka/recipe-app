@@ -3,6 +3,8 @@ import SwiftUI
 /// Shows progress, then the caption that was read, with a copy button.
 struct ResultView: View {
     @ObservedObject var reader: PostReader
+    /// Opens a web address; the app and the share menu each do this their own way.
+    var open: (URL) -> Void
     @State private var copied = false
 
     var body: some View {
@@ -25,11 +27,18 @@ struct ResultView: View {
                 Text("How: \(result.method)\n" + result.notes.joined(separator: "\n"))
                     .font(.caption)
                     .foregroundStyle(.secondary)
-                Button(copied ? "Copied" : "Copy caption") {
-                    UIPasteboard.general.string = result.caption
-                    copied = true
+                HStack {
+                    Button("Open in Recipe Box") {
+                        if let url = PostReader.recipeBoxURL(caption: result.caption, source: reader.source) { open(url) }
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .accessibilityIdentifier("open")
+                    Button(copied ? "Copied" : "Copy caption") {
+                        UIPasteboard.general.string = result.caption
+                        copied = true
+                    }
+                    .buttonStyle(.bordered)
                 }
-                .buttonStyle(.bordered)
                 Text(result.caption)
                     .font(.body)
                     .textSelection(.enabled)

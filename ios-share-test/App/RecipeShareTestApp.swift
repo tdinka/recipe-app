@@ -10,6 +10,7 @@ struct RecipeShareTestApp: App {
 struct ContentView: View {
     @StateObject private var reader = PostReader()
     @State private var link = ""
+    @Environment(\.openURL) private var openURL
 
     var body: some View {
         NavigationStack {
@@ -27,12 +28,12 @@ struct ContentView: View {
                         Button("Read this post") {
                             if let url = PostReader.firstURL(in: link) { reader.read(url) }
                         }
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(.bordered)
                         .disabled(PostReader.firstURL(in: link) == nil)
                         Button("Paste") { link = UIPasteboard.general.string ?? "" }
                             .buttonStyle(.bordered)
                     }
-                    ResultView(reader: reader)
+                    ResultView(reader: reader) { openURL($0) }
                 }
                 .padding()
             }

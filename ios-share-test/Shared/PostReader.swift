@@ -26,8 +26,13 @@ final class PostReader: NSObject, ObservableObject, WKNavigationDelegate {
     private static let safariUA =
         "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1"
 
+    /// The post that was last read, without tracking tags.
+    private(set) var source: URL?
+
     func read(_ url: URL) {
-        Task { await run(url) }
+        let clean = Self.withoutTracking(url)
+        source = clean
+        Task { await run(clean) }
     }
 
     private func run(_ url: URL) async {
@@ -136,6 +141,42 @@ final class PostReader: NSObject, ObservableObject, WKNavigationDelegate {
         var rest = String(trimmed[range.upperBound...])
         if rest.hasSuffix("\".") { rest.removeLast(2) } else if rest.hasSuffix("\"") { rest.removeLast() }
         return rest
+    }
+
+    /// Share links carry a tag (?igsh=…, ?cnvx=…) that identifies who shared them.
+    /// The post loads without it, so drop it before going anywhere.
+    static func withoutTracking(_ url: URL) -> URL {
+        guard let host = url.host?.lowercased(),
+              host == "instagram.com" || host.hasSuffix(".instagram.com") || host.hasSuffix("tiktok.com"),
+              var parts = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return url }
+        parts.query = nil
+        parts.fragment = nil
+        return parts.url ?? url
+    }
+
+    /// Where Recipe Box lives. Set per build (RECIPE_BOX_ORIGIN); the live site by default.
+    static var recipeBoxOrigin: String {
+        let value = (Bundle.main.object(forInfoDictionaryKey: "RecipeBoxOrigin") as? String) ?? ""
+        return value.isEmpty ? "https://recipes.tsegadinka.com" : value
+    }
+
+    /// The Add a recipe page with the caption handed over, the same way the Safari
+    /// shortcut does it. The caption is trimmed so the address stays short enough
+    /// for the server to accept.
+    static func recipeBoxURL(caption: String, source: URL?) -> URL? {
+        var allowed = CharacterSet.alphanumerics
+        allowed.insert(charactersIn: "-._~")
+        var chars = Array(caption)
+        var encoded = ""
+        repeat {
+            encoded = String(chars).addingPercentEncoding(withAllowedCharacters: allowed) ?? ""
+            chars = Array(chars.dropLast(200))
+        } while encoded.count > 10000
+        var address = recipeBoxOrigin + "/recipes/new?"
+        if let source, let link = source.absoluteString.addingPercentEncoding(withAllowedCharacters: allowed) {
+            address += "sharedUrl=" + link + "&"
+        }
+        return URL(string: address + "sharedText=" + encoded)
     }
 
     /// Finds the first web link in shared text.

@@ -1,3 +1,4 @@
+import Combine
 import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
@@ -5,17 +6,28 @@ import UniformTypeIdentifiers
 /// The screen that appears when "Recipe Box Test" is picked in the share menu.
 final class ShareViewController: UIViewController {
     private let reader = PostReader()
+    private var watching: AnyCancellable?
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        let host = UIHostingController(rootView: ShareView(reader: reader) { [weak self] in
-            self?.extensionContext?.completeRequest(returningItems: nil)
-        })
+        let host = UIHostingController(rootView: ShareView(
+            reader: reader,
+            open: { [weak self] url in self?.openRecipeBox(url) },
+            onDone: { [weak self] in self?.extensionContext?.completeRequest(returningItems: nil) }
+        ))
         addChild(host)
         host.view.frame = view.bounds
         host.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         view.addSubview(host.view)
         host.didMove(toParent: self)
+
+        // As soon as the caption is in, go straight to Recipe Box's review screen.
+        watching = reader.$state.sink { [weak self] state in
+            guard let self, case .done(let result) = state,
+                  let url = PostReader.recipeBoxURL(caption: result.caption, source: self.reader.source) else { return }
+            self.watching = nil
+            self.openRecipeBox(url)
+        }
 
         Task { @MainActor in
             if let url = await sharedURL() {
@@ -23,6 +35,28 @@ final class ShareViewController: UIViewController {
             } else {
                 reader.state = .failed("Nothing with a web link was shared.")
             }
+        }
+    }
+
+    /// A share menu screen can't open links the normal way, so ask the app that is
+    /// showing it to do so, then close. If that fails the caption stays on screen
+    /// with its buttons.
+    private func openRecipeBox(_ url: URL) {
+        var responder: UIResponder? = self
+        while let current = responder {
+            if let app = current as? UIApplication {
+                // Share menu code isn't allowed to call "open" directly, so the call
+                // is made by name.
+                let selector = NSSelectorFromString("openURL:options:completionHandler:")
+                guard app.responds(to: selector) else { return }
+                typealias Open = @convention(c) (AnyObject, Selector, NSURL, NSDictionary, (@convention(block) (Bool) -> Void)?) -> Void
+                let call = unsafeBitCast(app.method(for: selector), to: Open.self)
+                call(app, selector, url as NSURL, NSDictionary(), { [weak self] opened in
+                    if opened { self?.extensionContext?.completeRequest(returningItems: nil) }
+                })
+                return
+            }
+            responder = current.next
         }
     }
 
@@ -47,11 +81,12 @@ final class ShareViewController: UIViewController {
 
 struct ShareView: View {
     @ObservedObject var reader: PostReader
+    var open: (URL) -> Void
     var onDone: () -> Void
 
     var body: some View {
         NavigationStack {
-            ScrollView { ResultView(reader: reader).padding() }
+            ScrollView { ResultView(reader: reader, open: open).padding() }
                 .navigationTitle("Recipe Box Test")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done", action: onDone) } }
