@@ -49,6 +49,16 @@ final class PostReader: NSObject, ObservableObject, WKNavigationDelegate {
         if meta.count > best.count { best = meta; method = "Page tags" }
         let picture = await js(Self.imageScript)
         var image = URL(string: picture).flatMap { $0.scheme == "https" ? $0 : nil }
+        // The same picture also sits on the page as a small square with no play
+        // button on it. It shows up a moment after the tags, so ask a few times.
+        var square: URL?
+        if image != nil {
+            for _ in 0..<6 {
+                let found = await js(Self.squareImageScript)
+                if let link = URL(string: found), link.scheme == "https" { square = link; break }
+                try? await Task.sleep(nanoseconds: 500_000_000)
+            }
+        }
         if await js("(location.pathname.indexOf('/accounts/login')===0)?'yes':'no'") == "yes" {
             notes.append("The page redirected to a login screen")
         }
@@ -62,6 +72,11 @@ final class PostReader: NSObject, ObservableObject, WKNavigationDelegate {
             if let found = URL(string: clean), found.scheme == "https" {
                 image = found
                 notes.append("Picture: full size, from the embed view")
+            } else if let square {
+                // Many posts have no embed view. The small square is soft but clean,
+                // which beats the cover with a play button drawn on it.
+                image = square
+                notes.append("Picture: small square from the page (no embed view for this post)")
             } else {
                 notes.append(image == nil ? "Picture: none found" : "Picture: cover from the page tags")
             }
@@ -145,6 +160,12 @@ final class PostReader: NSObject, ObservableObject, WKNavigationDelegate {
     """
 
     private static let imageScript = "(function(){var m=document.querySelector('meta[property=\"og:image\"]');return (m&&m.content)||'';})()"
+
+    /// The cover's file shown elsewhere on the page without the play button
+    /// (Instagram marks the play-button version with "cmp1" in the link).
+    private static let squareImageScript = #"""
+    (function(){var m=document.querySelector('meta[property="og:image"]');if(!m||!m.content)return '';var f=m.content.split('?')[0].split('/').pop();if(!f)return '';var best='',w=0;Array.prototype.forEach.call(document.images,function(i){var u=i.currentSrc||i.src||'';if(u.indexOf('https://')!==0||u.indexOf(f)<0||/cmp1/.test(u))return;var n=i.naturalWidth||1;if(n>w){w=n;best=u;}});return best;})()
+    """#
 
     /// The post's picture in the embed view: the largest uncropped version on offer.
     private static let embedImageScript = #"""
