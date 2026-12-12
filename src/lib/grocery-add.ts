@@ -13,12 +13,21 @@ interface NewItem {
 }
 
 // Adds an item to the family list. If it's already there for the same store,
-// the quantities are combined instead of adding a second line.
+// the quantities are combined instead of adding a second line. When no store
+// is given (the "All" tab, Siri), an item already listed at any store counts,
+// so "milk" doesn't end up on both the Vons and Costco lists by accident.
 export async function addGroceryItem(householdId: string, input: NewItem) {
-  const { name, quantity = null, store = DEFAULT_STORE, section, source = "manual", skipAlert = false } = input;
+  const { name, quantity = null, section, source = "manual", skipAlert = false } = input;
+  const store = input.store ?? DEFAULT_STORE;
 
   const existing = await db.groceryItem.findFirst({
-    where: { householdId, checked: false, store, name: { equals: name, mode: "insensitive" } },
+    where: {
+      householdId,
+      checked: false,
+      name: { equals: name, mode: "insensitive" },
+      ...(input.store ? { store: input.store } : {}),
+    },
+    orderBy: { createdAt: "asc" },
   });
   if (existing) {
     const item = await db.groceryItem.update({

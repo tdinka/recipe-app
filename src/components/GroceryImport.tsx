@@ -52,7 +52,7 @@ export function GroceryImport({
   onClose,
 }: {
   api: string;
-  onAdd: (payload: AddPayload) => Promise<void>;
+  onAdd: (payload: AddPayload) => Promise<unknown>;
   onClose: () => void;
 }) {
   const [text, setText] = useState("");

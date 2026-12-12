@@ -15,7 +15,7 @@ interface Item {
 interface PastItem extends Item {
   timesBought: number;
 }
-type ItemChanges = Partial<Pick<Item, "quantity" | "store" | "section">>;
+type ItemChanges = Partial<Pick<Item, "name" | "quantity" | "store" | "section">>;
 type View = StoreId | "all";
 type Mode = "list" | "pantry";
 
@@ -70,13 +70,19 @@ export function GroceryList({ token, householdName }: { token: string; household
   }, [api]);
 
   const sendPurchase = useCallback(
-    async (id: string) => {
+    async (item: Item) => {
+      const id = item.id;
       timers.current.delete(id);
       setPending((p) => p.filter((i) => i.id !== id));
       setItems((prev) => prev.filter((i) => i.id !== id));
       busy.current++;
       try {
-        await fetch(`${api}/items/${id}/purchase`, { method: "POST" });
+        const res = await fetch(`${api}/items/${id}/purchase`, { method: "POST" });
+        if (!res.ok) throw new Error("purchase failed");
+      } catch {
+        // Put it back and say so, rather than letting it quietly reappear later.
+        setItems((prev) => (prev.some((i) => i.id === id) ? prev : [...prev, item]));
+        setError(`"${item.name}" wasn't checked off. Check your connection and try again.`);
       } finally {
         busy.current--;
       }
@@ -131,28 +137,44 @@ export function GroceryList({ token, householdName }: { token: string; household
     }
   }
 
-  async function addItem(payload: { name: string; quantity: string | null; store: string; section?: string }) {
+  // Returns false when the item didn't save. Leaving out the store means "wherever
+  // this is already listed, otherwise the default store".
+  async function addItem(payload: { name: string; quantity: string | null; store?: string; section?: string }) {
     const res = await save(() =>
       fetch(api, { method: "POST", headers: JSON_HEADERS, body: JSON.stringify(payload) })
     );
-    if (!res) return;
+    if (!res) return false;
     const { item } = await res.json();
     setItems((prev) =>
       prev.some((i) => i.id === item.id) ? prev.map((i) => (i.id === item.id ? item : i)) : [...prev, item]
     );
+    return true;
   }
 
   // In the "All" view, new items go to the default store (Vons).
   const addStore: StoreId = view === "all" ? DEFAULT_STORE : view;
 
-  function handleAdd(e: React.FormEvent) {
+  async function handleAdd(e: React.FormEvent) {
     e.preventDefault();
     const trimmed = name.trim();
     if (!trimmed) return;
-    addItem({ name: trimmed, quantity: qty.trim() || null, store: addStore });
+    const typedName = name;
+    const typedQty = qty;
     setName("");
     setQty("");
     nameInput.current?.focus();
+    // On the "All" tab no store was picked, so an item already listed at another
+    // store gets its amount added there instead of appearing twice.
+    const ok = await addItem({
+      name: trimmed,
+      quantity: typedQty.trim() || null,
+      ...(view === "all" ? {} : { store: view }),
+    });
+    // If it didn't save, put the words back so nothing typed is lost.
+    if (!ok) {
+      setName((current) => current || typedName);
+      setQty((current) => current || typedQty);
+    }
   }
 
   function updateItem(id: string, changes: ItemChanges) {
@@ -171,13 +193,21 @@ export function GroceryList({ token, householdName }: { token: string; household
   function buy(item: Item) {
     setEditingId(null);
     setPending((p) => [...p, item]);
-    timers.current.set(item.id, setTimeout(() => sendPurchase(item.id), UNDO_MS));
+    timers.current.set(item.id, setTimeout(() => sendPurchase(item), UNDO_MS));
   }
 
   function undo(item: Item) {
     const timer = timers.current.get(item.id);
     if (timer) clearTimeout(timer);
     timers.current.delete(item.id);
+    // The other checked-off items get a fresh few seconds, so Undo can be
+    // tapped again to step back through them.
+    pending.forEach((other) => {
+      if (other.id === item.id) return;
+      const running = timers.current.get(other.id);
+      if (running) clearTimeout(running);
+      timers.current.set(other.id, setTimeout(() => sendPurchase(other), UNDO_MS));
+    });
     setPending((p) => p.filter((i) => i.id !== item.id));
   }
 
@@ -520,14 +550,32 @@ function ItemEditor({
   onClose: () => void;
 }) {
   const [qty, setQty] = useState(item.quantity ?? "");
+  const [itemName, setItemName] = useState(item.name);
 
   function saveQty() {
     const next = qty.trim() || null;
     if (next !== item.quantity) onChange({ quantity: next });
   }
 
+  function saveName() {
+    const next = itemName.trim();
+    if (!next) setItemName(item.name);
+    else if (next !== item.name) onChange({ name: next });
+  }
+
   return (
     <div className="mb-3 grid grid-cols-2 gap-3 rounded-lg bg-linen-100 p-3 text-sm">
+      <label className="col-span-2">
+        <span className="label">Name</span>
+        <input
+          className="input"
+          value={itemName}
+          onChange={(e) => setItemName(e.target.value)}
+          onBlur={saveName}
+          maxLength={120}
+          autoComplete="off"
+        />
+      </label>
       <label className="col-span-2">
         <span className="label">Quantity</span>
         <input
@@ -568,6 +616,7 @@ function ItemEditor({
         </button>
         <button
           onClick={() => {
+            saveName();
             saveQty();
             onClose();
           }}
