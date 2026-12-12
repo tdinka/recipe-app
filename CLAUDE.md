@@ -20,7 +20,7 @@ Self-hosted household recipe app: recipe management, weekly meal planning, and g
 - Weekly meal plan calendar
 - Grocery list with ingredient aggregation and serving scaling (½×, 1×, 2×; 3× removed Dec 2026 to keep it simple)
 - Public read-only sharing via tokenized links: `/share/[token]`, `/share/[token]/[recipeId]`
-- Image proxy route `/api/image-proxy` (fixes cross-origin image blocking)
+- Image proxy route `/api/image-proxy` (fixes cross-origin image blocking). It is outside the login wall and checks for itself: signed-out visitors only get pictures of recipes in a household with sharing on (so share links show pictures)
 - Settings page: household name, invite code, share-link toggle
 - Backfill routes for cooking times and messy category data
 - Mobile: bottom tab bar (Today, Recipes, + Add, Plan, Groceries; Settings is the gear in the header), home-screen install (Recipe Box + family Groceries list link)
