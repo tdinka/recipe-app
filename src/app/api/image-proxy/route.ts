@@ -1,4 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
+import { db } from "@/lib/db";
 import { loadImageCopy } from "@/lib/stored-image";
 
 export async function GET(req: NextRequest) {
@@ -15,6 +18,20 @@ export async function GET(req: NextRequest) {
   }
   if (target.protocol !== "https:" && target.protocol !== "http:") {
     return NextResponse.json({ error: "Invalid protocol" }, { status: 400 });
+  }
+
+  // This route is open to signed-out visitors so public share links can show
+  // pictures. A signed-out visitor only gets pictures that belong to a recipe
+  // in a household with sharing turned on; anything else needs a sign-in.
+  const session = await getServerSession(authOptions);
+  if (!session) {
+    const shared = await db.recipe.findFirst({
+      where: { imageUrl: url, household: { shareEnabled: true } },
+      select: { id: true },
+    });
+    if (!shared) {
+      return NextResponse.json({ error: "Not signed in" }, { status: 401 });
+    }
   }
 
   // Pictures whose original link expires (Instagram) are served from our own copy.
