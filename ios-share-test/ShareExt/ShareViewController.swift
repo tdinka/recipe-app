@@ -3,7 +3,7 @@ import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
 
-/// The screen that appears when "Recipe Box Test" is picked in the share menu.
+/// The screen that appears when "Recipe Box" is picked in the share menu.
 final class ShareViewController: UIViewController {
     private let reader = PostReader()
     private var watching: AnyCancellable?
@@ -87,7 +87,7 @@ struct ShareView: View {
     var body: some View {
         NavigationStack {
             ScrollView { ResultView(reader: reader, open: open).padding() }
-                .navigationTitle("Recipe Box Test")
+                .navigationTitle("Recipe Box")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done", action: onDone) } }
         }

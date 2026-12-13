@@ -98,7 +98,7 @@ final class PostReader: NSObject, ObservableObject, WKNavigationDelegate {
         webView = nil
         let cleaned = best.trimmingCharacters(in: .whitespacesAndNewlines)
         if cleaned.isEmpty {
-            state = .failed("Couldn't find a caption on this post.\n" + notes.joined(separator: "\n"))
+            state = .failed("Couldn't find any text on this post. It may be private, or the recipe may only be spoken in the video.\n" + notes.joined(separator: "\n"))
         } else {
             state = .done(PostResult(caption: cleaned, image: image, method: method, notes: notes))
         }

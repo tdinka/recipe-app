@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Shows progress, then the caption that was read, with a copy button.
+/// Shows progress, then what was read from the post, with buttons to carry on.
 struct ResultView: View {
     @ObservedObject var reader: PostReader
     /// Opens a web address; the app and the share menu each do this their own way.
@@ -22,11 +22,9 @@ struct ResultView: View {
                 .accessibilityIdentifier("failed")
         case .done(let result):
             VStack(alignment: .leading, spacing: 10) {
-                Text("Caption found (\(result.caption.count) characters)")
+                Text("Post read. Opening Recipe Box…")
                     .font(.headline)
-                Text("How: \(result.method)\n" + result.notes.joined(separator: "\n"))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("done")
                 HStack {
                     Button("Open in Recipe Box") {
                         if let url = PostReader.recipeBoxURL(caption: result.caption, source: reader.source, image: result.image) { open(url) }
@@ -46,6 +44,15 @@ struct ResultView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 12))
                     .accessibilityIdentifier("caption")
+                // How the post was read, for when something looks wrong.
+                DisclosureGroup("Details") {
+                    Text("Caption: \(result.caption.count) characters, from \(result.method)\n" + result.notes.joined(separator: "\n"))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .font(.caption)
+                .accessibilityIdentifier("details")
             }
         }
     }

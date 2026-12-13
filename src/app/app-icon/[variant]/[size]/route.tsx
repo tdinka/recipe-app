@@ -1,6 +1,6 @@
 import { renderAppIcon } from "@/lib/app-icon";
 
-const SIZES = [180, 192, 512];
+const SIZES = [180, 192, 512, 1024];
 
 export function GET(_req: Request, { params }: { params: { variant: string; size: string } }) {
   const requested = Number(params.size);
