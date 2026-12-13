@@ -8,6 +8,7 @@ import { addDays, format } from "date-fns";
 import { MEAL_TYPES } from "@/lib/constants";
 import { CookMode } from "@/components/CookMode";
 import { scaleQuantityText, formatScaledNumber } from "@/lib/scale-quantity";
+import { convertMeasure, convertTemperatures, reparsed, UNIT_SYSTEMS, type UnitSystem } from "@/lib/units";
 import { startsGroup, type ParsedIngredient } from "@/lib/ingredient-parser";
 import { PhotoPicker, type SelectedPhoto } from "@/components/PhotoPicker";
 import { proxiedImageUrl } from "@/lib/image-proxy";
@@ -104,6 +105,8 @@ function CheckIcon() {
   );
 }
 
+const UNITS_KEY = "recipe-box-units";
+
 export default function RecipeDetailPage() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
@@ -118,6 +121,16 @@ export default function RecipeDetailPage() {
 
   const SCALE_OPTIONS = [0.5, 1, 2];
   const [scale, setScale] = useState(1);
+  // Metric or US amounts. Remembered on this device; the saved recipe isn't changed.
+  const [units, setUnits] = useState<UnitSystem>("original");
+  useEffect(() => {
+    const saved = window.localStorage.getItem(UNITS_KEY);
+    if (saved === "metric" || saved === "us") setUnits(saved);
+  }, []);
+  function chooseUnits(next: UnitSystem) {
+    setUnits(next);
+    window.localStorage.setItem(UNITS_KEY, next);
+  }
 
   const [showPhotoPicker, setShowPhotoPicker] = useState(false);
   const [savingPhoto, setSavingPhoto] = useState(false);
@@ -278,17 +291,25 @@ export default function RecipeDetailPage() {
     recipe.servings ? `Serves ${formatScaledNumber(recipe.servings * scale)}` : null,
     displayTotal ? `${displayTotal} min` : null,
   ].filter(Boolean);
-  const ingredientText = (ing: ParsedIngredient) =>
-    [ing.quantity ? (scale === 1 ? ing.quantity : scaleQuantityText(ing.quantity, scale)) : null, ing.unit, ing.item]
-      .filter(Boolean)
-      .join(" ");
+  // An amount as shown: scaled, and in the chosen units when it can be converted.
+  const measure = (quantity: string | null, unit: string | null) =>
+    convertMeasure(quantity, unit, units, scale) ?? {
+      quantity: quantity ? (scale === 1 ? quantity : scaleQuantityText(quantity, scale)) : null,
+      unit,
+    };
+  const ingredientText = (ing: ParsedIngredient) => {
+    const shown = reparsed(ing);
+    const m = measure(shown.quantity, shown.unit);
+    return [m.quantity, m.unit, shown.item].filter(Boolean).join(" ");
+  };
+  const stepText = (step: string) => convertTemperatures(step, units);
   const planDays = Array.from({ length: 14 }, (_, i) => addDays(new Date(), i));
 
   // Swaps: replacement amounts follow the same scale as the rest of the recipe.
-  const partText = (part: SwapPart) =>
-    [part.quantity ? (scale === 1 ? part.quantity : scaleQuantityText(part.quantity, scale)) : null, part.unit, part.item]
-      .filter(Boolean)
-      .join(" ");
+  const partText = (part: SwapPart) => {
+    const m = measure(part.quantity, part.unit);
+    return [m.quantity, m.unit, part.item].filter(Boolean).join(" ");
+  };
   const swapText = (swap: ActiveSwap) => swap.parts.map(partText).join(" + ");
   const swapCount = Object.keys(swaps).length;
   // A reminder on each step that uses a swapped ingredient (or on the first step when we don't know which).
@@ -323,7 +344,7 @@ export default function RecipeDetailPage() {
                 : `Leave out: ${ingredientText(ing)}`;
             return { text, heading: startsGroup(recipe.ingredients, i) };
           })}
-          steps={recipe.instructions}
+          steps={recipe.instructions.map(stepText)}
           stepNotes={stepNotes}
           checked={checkedIngredients}
           onToggleIngredient={(i) => setCheckedIngredients((s) => toggleIn(s, i))}
@@ -496,6 +517,19 @@ export default function RecipeDetailPage() {
               ))}
             </div>
           </div>
+          <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="Units">
+            {UNIT_SYSTEMS.map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => chooseUnits(opt.id)}
+                aria-pressed={units === opt.id}
+                className={units === opt.id ? "chip chip-on" : "chip"}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
           {swapCount > 0 && (
             <div className="mt-3 rounded-2xl bg-mustard-50 px-4 py-3 text-sm text-ink">
               <strong>Cooking with {swapCount === 1 ? "1 swap" : `${swapCount} swaps`}.</strong> Your saved recipe isn&apos;t changed, and
@@ -514,6 +548,8 @@ export default function RecipeDetailPage() {
               const swap = swaps[i];
               const heading = startsGroup(recipe.ingredients, i);
               const added = listAdds.get(i);
+              const shown = reparsed(ing);
+              const shownMeasure = measure(shown.quantity, shown.unit);
               return (
                 <Fragment key={i}>
                 {heading && <li className="pb-1 pt-5 text-sm font-semibold uppercase tracking-wider text-ink-light first:pt-0">{heading}</li>}
@@ -542,9 +578,9 @@ export default function RecipeDetailPage() {
                       </span>
                     ) : (
                     <span className={checked ? "line-through" : ""}>
-                      {ing.quantity && <span className="measure">{scale === 1 ? ing.quantity : scaleQuantityText(ing.quantity, scale)} </span>}
-                      {ing.unit && <span className="measure">{ing.unit} </span>}
-                      {ing.item}
+                      {shownMeasure.quantity && <span className="measure">{shownMeasure.quantity} </span>}
+                      {shownMeasure.unit && <span className="measure">{shownMeasure.unit} </span>}
+                      {shown.item}
                     </span>
                     )}
                   </button>
@@ -607,6 +643,12 @@ export default function RecipeDetailPage() {
               <Link href="/grocery-list" className="font-semibold text-brick">See list</Link>
             </p>
           )}
+          {units !== "original" && (
+            <p className="mt-2 text-xs text-ink-light">
+              Converted and rounded for the kitchen. Weights stay weights ({units === "us" ? "grams become ounces, not cups" : "ounces become grams"}),
+              and spoon measures are left as they are.
+            </p>
+          )}
           {scale !== 1 && (
             <p className="mt-2 text-xs text-ink-light">
               Scaled from the original recipe. Items without a clear number (like &ldquo;to taste&rdquo;) are left as they are.
@@ -635,7 +677,7 @@ export default function RecipeDetailPage() {
                       {done ? "✓" : i + 1}
                     </span>
                     <span>
-                      {step}
+                      {stepText(step)}
                       {stepNotes[i].map((note) => (
                         <span key={note} className="mt-2 block rounded-xl bg-mustard-50 px-3 py-2 text-sm leading-snug text-ink">
                           <strong>Swap:</strong> {note}

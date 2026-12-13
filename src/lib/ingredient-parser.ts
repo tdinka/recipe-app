@@ -25,10 +25,14 @@ const UNICODE_FRACTIONS: Record<string, string> = {
 function normalizeFractions(text: string): string {
   let out = text;
   for (const [glyph, ascii] of Object.entries(UNICODE_FRACTIONS)) {
-    out = out.split(glyph).join(ascii);
+    // "1½" is one and a half: keep a space so it doesn't turn into "11/2".
+    out = out.replace(new RegExp(`(\\d)\\s*${glyph}`, "g"), `$1 ${ascii}`).split(glyph).join(ascii);
   }
   return out;
 }
+
+// Units that recipes write straight after the number: "120g", "60ml", "1.5kg", "8oz".
+const ATTACHED_UNIT = /^(\d+(?:[.,]\d+)?(?:\/\d+)?)(g|kg|mg|ml|cl|dl|l|oz|lb|lbs|tsp|tbsp)\b\.?\s*(.*)$/i;
 
 // Splits a raw ingredient line like "2 1/2 cups all-purpose flour, sifted"
 // into quantity ("2 1/2"), unit ("cups"), and item ("all-purpose flour, sifted").
@@ -37,6 +41,11 @@ function normalizeFractions(text: string): string {
 export function parseIngredientLine(rawInput: string): ParsedIngredient {
   const raw = rawInput.trim().replace(/\s+/g, " ");
   const normalized = normalizeFractions(raw);
+
+  const attached = normalized.match(ATTACHED_UNIT);
+  if (attached) {
+    return { raw, quantity: attached[1].replace(",", "."), unit: attached[2], item: attached[3].trim() };
+  }
 
   const qtyMatch = normalized.match(
     /^([\d]+(?:\/\d+)?(?:\s+\d+\/\d+)?(?:\.\d+)?(?:\s*-\s*\d+(?:\/\d+)?)?)\s+(.*)$/

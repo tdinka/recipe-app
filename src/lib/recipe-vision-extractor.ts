@@ -19,13 +19,24 @@ export interface ExtractedRecipeFromImage {
 
 export class VisionExtractionError extends Error {}
 
+// A number, or text that starts with one ("8", "8 slices"); anything else counts as missing
+// rather than throwing the whole recipe away.
+const looseNumber = z.preprocess((v) => {
+  if (typeof v === "number") return v;
+  if (typeof v === "string") {
+    const n = parseFloat(v);
+    return Number.isFinite(n) ? n : null;
+  }
+  return null;
+}, z.number().nullable());
+
 const modelOutputSchema = z.object({
   title: z.string().nullable().optional(),
   description: z.string().nullable().optional(),
-  servings: z.number().nullable().optional(),
-  prepMinutes: z.number().nullable().optional(),
-  cookMinutes: z.number().nullable().optional(),
-  totalMinutes: z.number().nullable().optional(),
+  servings: looseNumber,
+  prepMinutes: looseNumber,
+  cookMinutes: looseNumber,
+  totalMinutes: looseNumber,
   category: z.string().nullable().optional(),
   cuisine: z.string().nullable().optional(),
   ingredients: z.array(z.string()).optional(),
@@ -157,7 +168,9 @@ Respond with ONLY a single JSON object — no markdown code fences, no commentar
   "instructions": array of strings, each one a single step, in order
 }
 
-Only include information actually present in the text. Do not invent or guess ingredient amounts, steps, or times that aren't shown. If the text doesn't contain a recognizable recipe at all, set "title" to null and leave arrays empty.`;
+Only include information actually present in the text. Do not invent or guess ingredient amounts, steps, or times that aren't shown. Keep amounts in the units they are written in (grams stay grams, cups stay cups).
+
+Social media captions often list ingredients without naming the dish or writing out the steps. That is still a recipe: give it a short, plain title that describes the dish from its ingredients and any hints in the text (e.g. "Lemon Poppy Seed Loaf"), and leave "instructions" empty if no steps are written. Only if the text has no ingredients and no steps at all, set "title" to null and leave arrays empty.`;
 
 export async function extractRecipeFromText(rawText: string): Promise<ExtractedRecipeFromImage> {
   const apiKey = process.env.ANTHROPIC_API_KEY;
@@ -221,13 +234,15 @@ export async function extractRecipeFromText(rawText: string): Promise<ExtractedR
   }
 
   const parsed = modelOutputSchema.safeParse(parsedJson);
-  if (!parsed.success || !parsed.data.title) {
+  const hasContent = parsed.success && ((parsed.data.ingredients?.length ?? 0) > 0 || (parsed.data.instructions?.length ?? 0) > 0);
+  if (!parsed.success || (!parsed.data.title && !hasContent)) {
     throw new VisionExtractionError("Didn't find a recognizable recipe in that text. Try pasting more of the page, or enter it manually.");
   }
   const data = parsed.data;
 
   return {
-    title: data.title!,
+    // Ingredients with no name (common in captions): import them and let the cook name it.
+    title: data.title || "Untitled recipe",
     sourceUrl: null,
     imageUrl: null,
     description: data.description ?? null,

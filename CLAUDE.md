@@ -19,6 +19,8 @@ Self-hosted household recipe app: recipe management, weekly meal planning, and g
 - Categorization, tagging, search; category/tag parsing handles comma-joined strings
 - Weekly meal plan calendar
 - Grocery list with ingredient aggregation and serving scaling (½×, 1×, 2×; 3× removed Dec 2026 to keep it simple)
+- Metric / US switch on the recipe page ("As written", "Metric", "US" chips under Ingredients; `src/lib/units.ts`): display only, remembered per device in `localStorage`, nothing saved changes. Weights stay weights (grams <-> ounces, never grams -> cups, which would need each ingredient's density), volumes convert (ml <-> cups/tbsp/tsp), spoon measures are left alone, and oven temperatures in the steps convert too. Also applies in cook mode. The ingredient reader understands amounts written without a space ("120g flour"); recipes saved before that are re-read on display (`reparsed`)
+- Captions that list ingredients with no dish name or steps still import (the reader names the dish; "Untitled recipe" as a last resort)
 - Public read-only sharing via tokenized links: `/share/[token]`, `/share/[token]/[recipeId]`
 - Image proxy route `/api/image-proxy` (fixes cross-origin image blocking). It is outside the login wall and checks for itself: signed-out visitors only get pictures of recipes in a household with sharing on (so share links show pictures)
 - Settings page: household name, invite code, share-link toggle
