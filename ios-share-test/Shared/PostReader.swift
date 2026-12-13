@@ -212,10 +212,13 @@ final class PostReader: NSObject, ObservableObject, WKNavigationDelegate {
     /// The Add a recipe page with the caption handed over, the same way the Safari
     /// shortcut does it. The caption is trimmed so the address stays short enough
     /// for the server to accept.
-    static func recipeBoxURL(caption: String, source: URL?, image: URL? = nil) -> URL? {
+    ///
+    /// With `inApp`, the address is a recipebox:// link instead, which opens the
+    /// Recipe Box app on that same page (used by the share menu).
+    static func recipeBoxURL(caption: String, source: URL?, image: URL? = nil, inApp: Bool = false) -> URL? {
         var allowed = CharacterSet.alphanumerics
         allowed.insert(charactersIn: "-._~")
-        var address = recipeBoxOrigin + "/recipes/new?"
+        var address = inApp ? "recipebox://add?" : recipeBoxOrigin + "/recipes/new?"
         if let source, let link = source.absoluteString.addingPercentEncoding(withAllowedCharacters: allowed) {
             address += "sharedUrl=" + link + "&"
         }

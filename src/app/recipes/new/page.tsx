@@ -28,6 +28,24 @@ function httpLinkOrNull(link: string | null): string | null {
   }
 }
 
+function isSocialLink(link: string) {
+  try {
+    return /(^|\.)(instagram\.com|tiktok\.com)$/i.test(new URL(link).hostname);
+  } catch {
+    return false;
+  }
+}
+
+/** True when the page is inside the Recipe Box iPhone app and the app took the link. */
+function askAppToReadPost(link: string) {
+  const bridge = (window as unknown as {
+    webkit?: { messageHandlers?: { recipeBox?: { postMessage: (message: unknown) => void } } };
+  }).webkit?.messageHandlers?.recipeBox;
+  if (!bridge) return false;
+  bridge.postMessage({ type: "readPost", url: link });
+  return true;
+}
+
 export default function NewRecipePage() {
   const router = useRouter();
   const [mode, setMode] = useState<Mode>("choose");
@@ -121,6 +139,13 @@ export default function NewRecipePage() {
   async function importUrl(url: string) {
     setUrlImporting(true);
     setUrlError(null);
+    // Inside the iPhone app, Instagram and TikTok links are read by the phone
+    // (the server is refused). The app then reopens this page with the caption.
+    if (isSocialLink(url) && askAppToReadPost(url)) {
+      // The app shows its own progress; clear ours in case it gives up.
+      setTimeout(() => setUrlImporting(false), 4000);
+      return;
+    }
     try {
       const res = await fetch("/api/recipes/extract", {
         method: "POST",

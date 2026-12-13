@@ -2,61 +2,63 @@ import SwiftUI
 
 @main
 struct RecipeShareTestApp: App {
+    @StateObject private var browser = Browser()
+
     var body: some Scene {
-        WindowGroup { ContentView() }
+        WindowGroup {
+            RootView(browser: browser)
+                // The share menu hands a post over with a recipebox:// link.
+                .onOpenURL { browser.open(appLink: $0) }
+        }
     }
 }
 
-/// The app's one screen: paste a post's link, and the recipe opens in Recipe Box.
-/// Most of the time the app is used from the share menu instead (see ShareExt).
-struct ContentView: View {
-    @StateObject private var reader = PostReader()
-    @State private var link = ""
-    @Environment(\.openURL) private var openURL
+/// The whole app: the Recipe Box website, full screen, with a few native helpers on top.
+struct RootView: View {
+    @ObservedObject var browser: Browser
 
+    private static let paper = Color(red: 0xFC / 255, green: 0xFC / 255, blue: 0xFA / 255)
     private static let brick = Color(red: 0xC8 / 255, green: 0x40 / 255, blue: 0x2A / 255)
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    Text("Save a recipe from Instagram")
-                        .font(.title2.bold())
-                    Text("In Instagram, tap the share arrow, then **Share to…**, then **Recipe Box**. Or copy the post's link and paste it here.")
-                        .foregroundStyle(.secondary)
-                    TextField("https://www.instagram.com/reel/…", text: $link, axis: .vertical)
-                        .textFieldStyle(.roundedBorder)
-                        .keyboardType(.URL)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                        .accessibilityIdentifier("link")
-                    HStack {
-                        Button("Paste") { link = UIPasteboard.general.string ?? "" }
-                            .buttonStyle(.bordered)
-                        Button("Get recipe") {
-                            if let url = PostReader.firstURL(in: link) { reader.read(url) }
-                        }
-                        .buttonStyle(.borderedProminent)
-                        .disabled(PostReader.firstURL(in: link) == nil)
-                        .accessibilityIdentifier("read")
-                    }
-                    ResultView(reader: reader) { openURL($0) }
-                    Divider().padding(.top, 8)
-                    Button("Open Recipe Box") {
-                        if let url = URL(string: PostReader.recipeBoxOrigin) { openURL(url) }
-                    }
+        ZStack {
+            Self.paper.ignoresSafeArea()
+            // The site draws its own bottom bar down to the screen edge, so only the
+            // top (clock and battery) is kept clear.
+            WebViewHost(webView: browser.webView)
+                .ignoresSafeArea(.container, edges: .bottom)
+                .ignoresSafeArea(.keyboard)
+
+            if let problem = browser.loadProblem {
+                VStack(spacing: 12) {
+                    Text("Can't reach Recipe Box").font(.headline)
+                    Text(problem).font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                    Button("Try again") { browser.retry() }.buttonStyle(.borderedProminent)
                 }
-                .padding()
+                .padding(24)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(Self.paper)
+                .accessibilityIdentifier("offline")
             }
-            .navigationTitle("Recipe Box")
-            .navigationBarTitleDisplayMode(.inline)
-            .tint(Self.brick)
-            // As soon as the post is read, go straight to Recipe Box's review screen.
-            .onReceive(reader.$state) { state in
-                guard case .done(let result) = state,
-                      let url = PostReader.recipeBoxURL(caption: result.caption, source: reader.source, image: result.image) else { return }
-                openURL(url)
+
+            if let message = browser.readingMessage {
+                VStack(spacing: 12) {
+                    ProgressView()
+                    Text(message).foregroundStyle(.secondary)
+                }
+                .padding(24)
+                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
+                .accessibilityIdentifier("reading")
             }
+        }
+        .tint(Self.brick)
+        .alert("Couldn't read that post", isPresented: Binding(
+            get: { browser.readProblem != nil },
+            set: { if !$0 { browser.readProblem = nil } }
+        )) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(browser.readProblem ?? "")
         }
     }
 }

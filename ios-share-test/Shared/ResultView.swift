@@ -3,7 +3,7 @@ import SwiftUI
 /// Shows progress, then what was read from the post, with buttons to carry on.
 struct ResultView: View {
     @ObservedObject var reader: PostReader
-    /// Opens a web address; the app and the share menu each do this their own way.
+    /// Opens the Recipe Box app (the share menu has its own way of doing this).
     var open: (URL) -> Void
     @State private var copied = false
 
@@ -27,7 +27,7 @@ struct ResultView: View {
                     .accessibilityIdentifier("done")
                 HStack {
                     Button("Open in Recipe Box") {
-                        if let url = PostReader.recipeBoxURL(caption: result.caption, source: reader.source, image: result.image) { open(url) }
+                        if let url = PostReader.recipeBoxURL(caption: result.caption, source: reader.source, image: result.image, inApp: true) { open(url) }
                     }
                     .buttonStyle(.borderedProminent)
                     .accessibilityIdentifier("open")

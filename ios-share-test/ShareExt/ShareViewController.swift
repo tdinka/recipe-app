@@ -21,10 +21,10 @@ final class ShareViewController: UIViewController {
         view.addSubview(host.view)
         host.didMove(toParent: self)
 
-        // As soon as the caption is in, go straight to Recipe Box's review screen.
+        // As soon as the caption is in, open the Recipe Box app on its review screen.
         watching = reader.$state.sink { [weak self] state in
             guard let self, case .done(let result) = state,
-                  let url = PostReader.recipeBoxURL(caption: result.caption, source: self.reader.source, image: result.image) else { return }
+                  let url = PostReader.recipeBoxURL(caption: result.caption, source: self.reader.source, image: result.image, inApp: true) else { return }
             self.watching = nil
             self.openRecipeBox(url)
         }

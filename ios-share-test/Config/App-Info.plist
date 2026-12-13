@@ -4,5 +4,23 @@
 <dict>
 	<key>RecipeBoxOrigin</key>
 	<string>$(RECIPE_BOX_ORIGIN)</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.tsegadinka.recipebox</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>recipebox</string>
+			</array>
+		</dict>
+	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>Take a photo of a recipe to add it to Recipe Box.</string>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
 </dict>
 </plist>
