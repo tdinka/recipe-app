@@ -72,10 +72,25 @@ export function RecipeForm({
       setError("A title is required.");
       return;
     }
+    // The link to the original recipe is optional; "site.com/page" is accepted too.
+    let sourceUrl = values.sourceUrl?.trim() || null;
+    if (sourceUrl) {
+      if (!/^https?:\/\//i.test(sourceUrl)) sourceUrl = `https://${sourceUrl}`;
+      let ok = false;
+      try {
+        ok = new URL(sourceUrl).hostname.includes(".") && !/\s/.test(sourceUrl);
+      } catch {
+        ok = false;
+      }
+      if (!ok) {
+        setError("The link to the original recipe doesn't look like a web address. Fix it or clear the box.");
+        return;
+      }
+    }
     setSaving(true);
     setError(null);
     try {
-      await onSubmit(values);
+      await onSubmit({ ...values, sourceUrl });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong saving this recipe.");
     } finally {
@@ -122,6 +137,22 @@ export function RecipeForm({
           onClose={() => setShowPhotoPicker(false)}
         />
       )}
+
+      <div>
+        <label className="label" htmlFor="sourceUrl">Link to the original recipe (optional)</label>
+        <input
+          id="sourceUrl"
+          className="input"
+          type="text"
+          inputMode="url"
+          autoCapitalize="none"
+          autoCorrect="off"
+          placeholder="https://…"
+          value={values.sourceUrl ?? ""}
+          onChange={(e) => set("sourceUrl", e.target.value || null)}
+        />
+        <p className="mt-1 text-xs text-ink-light">Shows as &ldquo;View original&rdquo; on the recipe.</p>
+      </div>
 
       <div>
         <label className="label">Description</label>
