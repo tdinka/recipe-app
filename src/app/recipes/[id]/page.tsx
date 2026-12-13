@@ -515,12 +515,14 @@ export default function RecipeDetailPage() {
 
       <div className="mt-8 grid grid-cols-1 gap-10 sm:grid-cols-5">
         <div className="sm:col-span-2">
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="section-title">Ingredients</h2>
+          <h2 className="section-title">Ingredients</h2>
+          {/* Amount and units: two matching switches on one line. */}
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
             <div className="flex rounded-full bg-linen-200 p-0.5" role="group" aria-label="Scale the recipe">
               {SCALE_OPTIONS.map((opt) => (
                 <button
                   key={opt}
+                  type="button"
                   onClick={() => setScale(opt)}
                   aria-pressed={scale === opt}
                   className={`min-h-[34px] min-w-[40px] rounded-full px-2 text-sm font-semibold transition-colors ${
@@ -531,19 +533,21 @@ export default function RecipeDetailPage() {
                 </button>
               ))}
             </div>
-          </div>
-          <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="Units">
-            {UNIT_SYSTEMS.map((opt) => (
-              <button
-                key={opt.id}
-                type="button"
-                onClick={() => chooseUnits(opt.id)}
-                aria-pressed={units === opt.id}
-                className={units === opt.id ? "chip chip-on" : "chip"}
-              >
-                {opt.label}
-              </button>
-            ))}
+            <div className="flex rounded-full bg-linen-200 p-0.5" role="group" aria-label="Units">
+              {UNIT_SYSTEMS.map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => chooseUnits(opt.id)}
+                  aria-pressed={units === opt.id}
+                  className={`min-h-[34px] whitespace-nowrap rounded-full px-3 text-sm font-semibold transition-colors ${
+                    units === opt.id ? "bg-white text-ink shadow-sm" : "text-ink-light"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
           </div>
           {swapCount > 0 && (
             <div className="mt-3 rounded-2xl bg-mustard-50 px-4 py-3 text-sm text-ink">
