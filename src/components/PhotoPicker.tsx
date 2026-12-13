@@ -24,9 +24,10 @@ export function PhotoPicker({
   const [error, setError] = useState<string | null>(null);
   const [results, setResults] = useState<UnsplashPhoto[] | null>(null);
 
-  async function handleSearch(e: React.FormEvent) {
-    e.preventDefault();
-    if (!query.trim()) return;
+  // Not a <form>: this picker sits inside the recipe form, and a form inside a
+  // form makes Search save the whole recipe instead of searching.
+  async function handleSearch() {
+    if (!query.trim() || loading) return;
     setLoading(true);
     setError(null);
     try {
@@ -69,17 +70,24 @@ export function PhotoPicker({
         <p className="label">Find a photo on Unsplash</p>
         <button type="button" onClick={onClose} className="text-xs text-ink-light hover:underline">Close</button>
       </div>
-      <form onSubmit={handleSearch} className="mt-2 flex gap-2">
+      <div className="mt-2 flex gap-2">
         <input
           className="input"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="e.g. spaghetti carbonara"
+          enterKeyHint="search"
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              handleSearch();
+            }
+          }}
         />
-        <button type="submit" disabled={loading} className="btn-secondary shrink-0">
+        <button type="button" onClick={handleSearch} disabled={loading} className="btn-secondary shrink-0">
           {loading ? "Searching…" : "Search"}
         </button>
-      </form>
+      </div>
 
       {error && <p className="mt-2 text-sm text-brick">{error}</p>}
 

@@ -372,6 +372,11 @@ export default function RecipeDetailPage() {
               <button type="button" aria-label="Close menu" className="fixed inset-0 z-10 cursor-default" onClick={() => setMenuOpen(false)} />
               <div className="absolute right-0 top-11 z-20 w-48 overflow-hidden rounded-2xl border border-linen-300/70 bg-white py-1 text-sm shadow-float">
                 <Link href={`/recipes/${recipe.id}/edit`} className="block px-4 py-3 hover:bg-linen-100">Edit recipe</Link>
+                {recipe.imageUrl && (
+                  <button type="button" onClick={() => { setMenuOpen(false); setShowPhotoPicker(true); }} className="block w-full px-4 py-3 text-left hover:bg-linen-100">
+                    Change photo
+                  </button>
+                )}
                 {recipe.sourceUrl && (
                   <a href={recipe.sourceUrl} target="_blank" rel="noreferrer" className="block px-4 py-3 hover:bg-linen-100">
                     View original ↗
@@ -399,6 +404,16 @@ export default function RecipeDetailPage() {
               </a>{" "}
               on Unsplash
             </p>
+          )}
+          {showPhotoPicker && (
+            <div className="relative">
+              <PhotoPicker
+                initialQuery={recipe.title}
+                onSelect={handlePhotoSelected}
+                onClose={() => setShowPhotoPicker(false)}
+              />
+              {savingPhoto && <p className="mt-1 text-xs text-ink-light">Saving…</p>}
+            </div>
           )}
         </div>
       ) : (
