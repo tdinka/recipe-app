@@ -1,13 +1,43 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Image from "next/image";
 import type { UnsplashPhoto } from "@/lib/unsplash";
 
 export interface SelectedPhoto {
   url: string;
-  attributionName: string;
-  attributionUrl: string;
+  // Only Unsplash photos carry a credit; an uploaded photo has none.
+  attributionName: string | null;
+  attributionUrl: string | null;
+}
+
+// Phone photos are huge. Shrink to a sensible size in the browser before
+// sending, which also turns iPhone HEIC photos into ordinary JPEGs.
+async function shrinkPhoto(file: File): Promise<Blob> {
+  const src = URL.createObjectURL(file);
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const el = new window.Image();
+      el.onload = () => resolve(el);
+      el.onerror = () => reject(new Error("unreadable"));
+      el.src = src;
+    });
+    const scale = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+    canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("unreadable");
+    // A white backdrop, so see-through PNGs don't turn black as JPEGs.
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.85));
+    if (!blob) throw new Error("unreadable");
+    return blob;
+  } finally {
+    URL.revokeObjectURL(src);
+  }
 }
 
 export function PhotoPicker({
@@ -23,6 +53,38 @@ export function PhotoPicker({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [results, setResults] = useState<UnsplashPhoto[] | null>(null);
+
+  const [uploading, setUploading] = useState(false);
+  const fileInput = useRef<HTMLInputElement>(null);
+
+  async function handleUpload(file: File | undefined) {
+    if (!file || uploading) return;
+    setUploading(true);
+    setError(null);
+    try {
+      let photo: Blob;
+      try {
+        photo = await shrinkPhoto(file);
+      } catch {
+        setError("That file couldn't be read as a photo. Try a different one.");
+        return;
+      }
+      const body = new FormData();
+      body.append("file", photo, "photo.jpg");
+      const res = await fetch("/api/images/upload", { method: "POST", body });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json.url) {
+        setError(json.error ?? "Couldn't upload that photo. Try again.");
+        return;
+      }
+      onSelect({ url: json.url, attributionName: null, attributionUrl: null });
+    } catch {
+      setError("Couldn't upload that photo. Try again.");
+    } finally {
+      setUploading(false);
+      if (fileInput.current) fileInput.current.value = "";
+    }
+  }
 
   // Not a <form>: this picker sits inside the recipe form, and a form inside a
   // form makes Search save the whole recipe instead of searching.
@@ -67,10 +129,27 @@ export function PhotoPicker({
   return (
     <div className="card mt-3 p-4">
       <div className="flex items-center justify-between">
-        <p className="label">Find a photo on Unsplash</p>
+        <p className="label">Choose a photo</p>
         <button type="button" onClick={onClose} className="text-xs text-ink-light hover:underline">Close</button>
       </div>
-      <div className="mt-2 flex gap-2">
+      <input
+        ref={fileInput}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        aria-label="Upload a photo"
+        onChange={(e) => handleUpload(e.target.files?.[0])}
+      />
+      <button
+        type="button"
+        onClick={() => fileInput.current?.click()}
+        disabled={uploading}
+        className="btn-secondary mt-2 w-full"
+      >
+        {uploading ? "Uploading…" : "Upload your own photo"}
+      </button>
+      <p className="mt-3 text-xs text-ink-light">Or find one on Unsplash:</p>
+      <div className="mt-1 flex gap-2">
         <input
           className="input"
           value={query}

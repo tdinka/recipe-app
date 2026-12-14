@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { CATEGORIES } from "@/lib/constants";
 import { parseIngredientLines } from "@/lib/ingredient-parser";
+import { proxiedImageUrl } from "@/lib/image-proxy";
 import { PhotoPicker, type SelectedPhoto } from "@/components/PhotoPicker";
 
 export interface RecipeFormValues {
@@ -98,6 +99,8 @@ export function RecipeForm({
     }
   }
 
+  const uploadedPhoto = !!values.imageUrl && values.imageUrl.startsWith("https://uploads.recipebox.invalid/");
+
   const ingredientPreview = parseIngredientLines(values.ingredientsText);
   const groupCount = new Set(ingredientPreview.map((p) => p.group).filter(Boolean)).size;
 
@@ -109,14 +112,26 @@ export function RecipeForm({
           <input className="input" value={values.title} onChange={(e) => set("title", e.target.value)} required />
         </div>
         <div>
-          <label className="label">Image URL</label>
-          <input className="input" value={values.imageUrl ?? ""} onChange={(e) => { set("imageUrl", e.target.value || null); set("imageAttributionName", null); set("imageAttributionUrl", null); }} />
+          <label className="label">{uploadedPhoto ? "Photo" : "Image URL"}</label>
+          {uploadedPhoto ? (
+            // An uploaded photo has no real web address to show or edit.
+            <div className="flex items-center gap-3">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={proxiedImageUrl(values.imageUrl!)} alt="" className="h-11 w-11 rounded-lg object-cover" />
+              <span className="text-sm text-ink-light">Your uploaded photo</span>
+              <button type="button" onClick={() => set("imageUrl", null)} className="ml-auto text-xs text-ink-light hover:underline">
+                Remove
+              </button>
+            </div>
+          ) : (
+            <input className="input" value={values.imageUrl ?? ""} onChange={(e) => { set("imageUrl", e.target.value || null); set("imageAttributionName", null); set("imageAttributionUrl", null); }} />
+          )}
           <button
             type="button"
             onClick={() => setShowPhotoPicker((v) => !v)}
             className="mt-1 text-xs font-medium text-forest hover:underline"
           >
-            {values.imageUrl ? "Choose a different photo" : "Find a photo"}
+            {values.imageUrl ? "Choose a different photo" : "Find or upload a photo"}
           </button>
           {values.imageAttributionName && values.imageAttributionUrl && (
             <p className="mt-1 text-[10px] text-ink-light">

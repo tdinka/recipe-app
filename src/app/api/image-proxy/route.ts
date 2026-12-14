@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { loadImageCopy } from "@/lib/stored-image";
+import { isUploadedImageUrl, loadImageCopy } from "@/lib/stored-image";
 
 export async function GET(req: NextRequest) {
   const url = req.nextUrl.searchParams.get("url");
@@ -40,6 +40,11 @@ export async function GET(req: NextRequest) {
     return new NextResponse(new Uint8Array(copy.data), {
       headers: { "Content-Type": copy.contentType, "Cache-Control": "public, max-age=86400" },
     });
+  }
+
+  // An uploaded photo only exists as our copy; there is nowhere else to fetch it.
+  if (isUploadedImageUrl(url)) {
+    return NextResponse.json({ error: "Image not found" }, { status: 404 });
   }
 
   const res = await fetch(target.toString(), {
