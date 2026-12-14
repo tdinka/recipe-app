@@ -99,6 +99,38 @@ function usVolume(ml: number, plain = false): { quantity: string; unit: string }
   return { quantity: `${base.quantity} ${base.unit} + ${formatScaledNumber(spoons)}`, unit: "tbsp" };
 }
 
+// Grams in one US cup, for the Metric view: with a kitchen scale, "1/2 cup flour"
+// is more use as "about 60 g" than as "120 ml". Standard baking figures, so approximate.
+// First match wins; anything not listed stays a volume.
+const NOT_A_STAPLE = /\b(cooked|vinegar|noodles?|paper|wine|milk|cakes?|krispies|peanut butter|almond butter|cashew butter|nut butter|apple butter|cocoa butter|butter (beans?|lettuce|extract))\b/i;
+const CUP_GRAMS: [RegExp, number][] = [
+  [/\balmond flour\b/i, 96],
+  [/\bcoconut flour\b/i, 128],
+  [/\b(whole[- ]wheat|wholemeal) flour\b/i, 113],
+  [/\bself[- ]rai?sing flour\b/i, 113],
+  [/\b(all[- ]purpose|plain|bread|cake|pastry|white) flour\b|^flour\b/i, 120],
+  [/\b(powdered|confectioners'?|icing) sugar\b/i, 113],
+  [/\bbrown sugar\b/i, 213],
+  [/\b(granulated|caster|castor|superfine|white|cane) sugar\b|^sugar\b/i, 200],
+  [/\bcocoa( powder)?\b/i, 85],
+  [/\b(rolled|old[- ]fashioned|quick) oats\b|^oats\b/i, 90],
+  [/\bhoney\b/i, 340],
+  [/\b(unsalted |salted )?butter\b/i, 227],
+  [/\b(white|basmati|jasmine|long[- ]grain|short[- ]grain|arborio|brown|uncooked) rice\b|^rice\b/i, 185],
+];
+const CUP_PARTS: Record<string, number> = { cup: 1, tbsp: 1 / 16, tablespoon: 1 / 16, tablespoons: 1 / 16 };
+
+function stapleGrams(amount: number, unit: string, item: string): number | null {
+  const part = CUP_PARTS[unitKey(unit)];
+  // "2 cups (192 g) almond flour": the recipe already gives the weight.
+  if (!part || NOT_A_STAPLE.test(item) || /^\(\s*\d+(\.\d+)?\s*(g|grams?|kg)\b/i.test(item)) return null;
+  const found = CUP_GRAMS.find(([pattern]) => pattern.test(item));
+  if (!found) return null;
+  const grams = amount * part * found[1];
+  // A spoonful of flour isn't worth weighing.
+  return grams >= 15 ? grams : null;
+}
+
 /**
  * One amount in the chosen system, or null when it should be shown as written
  * (already in that system, a spoon measure, "a pinch").
@@ -108,14 +140,22 @@ export function convertMeasure(
   quantity: string | null,
   unit: string | null,
   system: UnitSystem,
-  scale = 1
+  scale = 1,
+  item = ""
 ): { quantity: string; unit: string } | null {
   if (system === "original" || !quantity || !unit) return null;
   const from = UNITS[unitKey(unit)];
-  if (!from || from.system === system) return null;
   const one = (text: string, plain = false) => {
     const value = parseQuantityToNumber(text.trim());
     if (value === null) return null;
+    if (system === "metric" && item) {
+      const grams = stapleGrams(value * scale, unit, item);
+      if (grams !== null) {
+        const weight = metricText(grams, "g", "kg");
+        return { quantity: plain ? weight.quantity : `about ${weight.quantity}`, unit: weight.unit };
+      }
+    }
+    if (!from || from.system === system) return null;
     const amount = value * scale * from.size;
     if (system === "metric") {
       return from.kind === "weight" ? metricText(amount, "g", "kg") : metricText(amount, "ml", "l");
@@ -128,6 +168,7 @@ export function convertMeasure(
     const low = one(range[1], true);
     const high = one(range[2], true);
     if (!low || !high) return null;
+    if (low.unit === "g" && unitKey(unit) !== "g") low.quantity = `about ${low.quantity}`;
     if (low.quantity === high.quantity && low.unit === high.unit) return high;
     const sameUnit = low.unit.replace(/s$/, "") === high.unit.replace(/s$/, "");
     return { quantity: sameUnit ? `${low.quantity}-${high.quantity}` : `${low.quantity} ${low.unit} - ${high.quantity}`, unit: high.unit };

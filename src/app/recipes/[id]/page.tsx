@@ -292,14 +292,14 @@ export default function RecipeDetailPage() {
     displayTotal ? `${displayTotal} min` : null,
   ].filter(Boolean);
   // An amount as shown: scaled, and in the chosen units when it can be converted.
-  const measure = (quantity: string | null, unit: string | null) =>
-    convertMeasure(quantity, unit, units, scale) ?? {
+  const measure = (quantity: string | null, unit: string | null, item = "") =>
+    convertMeasure(quantity, unit, units, scale, item) ?? {
       quantity: quantity ? (scale === 1 ? quantity : scaleQuantityText(quantity, scale)) : null,
       unit,
     };
   const ingredientText = (ing: ParsedIngredient) => {
     const shown = reparsed(ing);
-    const m = measure(shown.quantity, shown.unit);
+    const m = measure(shown.quantity, shown.unit, shown.item);
     return [m.quantity, m.unit, shown.item].filter(Boolean).join(" ");
   };
   const stepText = (step: string) => convertTemperatures(step, units);
@@ -307,7 +307,7 @@ export default function RecipeDetailPage() {
 
   // Swaps: replacement amounts follow the same scale as the rest of the recipe.
   const partText = (part: SwapPart) => {
-    const m = measure(part.quantity, part.unit);
+    const m = measure(part.quantity, part.unit, part.item);
     return [m.quantity, m.unit, part.item].filter(Boolean).join(" ");
   };
   const swapText = (swap: ActiveSwap) => swap.parts.map(partText).join(" + ");
@@ -515,9 +515,10 @@ export default function RecipeDetailPage() {
 
       <div className="mt-8 grid grid-cols-1 gap-10 sm:grid-cols-5">
         <div className="sm:col-span-2">
-          <h2 className="section-title">Ingredients</h2>
-          {/* Amount and units: two matching switches on one line. */}
-          <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+          {/* Phone: heading, then both switches on one line. Wider screens, where this
+              column is narrow: heading with the amount switch, units full width below. */}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="section-title w-full sm:w-auto">Ingredients</h2>
             <div className="flex rounded-full bg-linen-200 p-0.5" role="group" aria-label="Scale the recipe">
               {SCALE_OPTIONS.map((opt) => (
                 <button
@@ -533,14 +534,14 @@ export default function RecipeDetailPage() {
                 </button>
               ))}
             </div>
-            <div className="flex rounded-full bg-linen-200 p-0.5" role="group" aria-label="Units">
+            <div className="flex rounded-full bg-linen-200 p-0.5 sm:w-full" role="group" aria-label="Units">
               {UNIT_SYSTEMS.map((opt) => (
                 <button
                   key={opt.id}
                   type="button"
                   onClick={() => chooseUnits(opt.id)}
                   aria-pressed={units === opt.id}
-                  className={`min-h-[34px] whitespace-nowrap rounded-full px-3 text-sm font-semibold transition-colors ${
+                  className={`min-h-[34px] whitespace-nowrap rounded-full px-3 text-sm font-semibold transition-colors sm:flex-1 ${
                     units === opt.id ? "bg-white text-ink shadow-sm" : "text-ink-light"
                   }`}
                 >
@@ -568,7 +569,7 @@ export default function RecipeDetailPage() {
               const heading = startsGroup(recipe.ingredients, i);
               const added = listAdds.get(i);
               const shown = reparsed(ing);
-              const shownMeasure = measure(shown.quantity, shown.unit);
+              const shownMeasure = measure(shown.quantity, shown.unit, shown.item);
               return (
                 <Fragment key={i}>
                 {heading && <li className="pb-1 pt-5 text-sm font-semibold uppercase tracking-wider text-ink-light first:pt-0">{heading}</li>}
@@ -666,6 +667,7 @@ export default function RecipeDetailPage() {
             <p className="mt-2 text-xs text-ink-light">
               Converted and rounded for the kitchen. Weights stay weights ({units === "us" ? "grams become ounces, not cups" : "ounces become grams"}),
               and spoon measures are left as they are.
+              {units === "metric" && " Cups of baking staples like flour, sugar and butter are shown as an approximate weight for a kitchen scale."}
             </p>
           )}
           {scale !== 1 && (
