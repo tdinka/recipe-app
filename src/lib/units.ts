@@ -74,15 +74,29 @@ function usWeight(grams: number): { quantity: string; unit: string } {
   return { quantity: ounces < 1 ? String(rounded || 0.1) : formatScaledNumber(rounded), unit: "oz" };
 }
 
-function usVolume(ml: number): { quantity: string; unit: string } {
+const CUP_STEPS = [0.25, 1 / 3, 0.5, 2 / 3, 0.75];
+
+// `plain` keeps it to one measure (used for ranges, where "a + b - c + d" would be unreadable).
+function usVolume(ml: number, plain = false): { quantity: string; unit: string } {
   if (ml < 14) {
     return { quantity: formatScaledNumber(Math.max(nearestOf(ml / 4.929, [0.25, 0.5, 0.75]), 0.25)), unit: "tsp" };
   }
   if (ml < 55) {
     return { quantity: formatScaledNumber(nearestOf(ml / 14.787, [0.5])), unit: "tbsp" };
   }
-  const cups = nearestOf(ml / UNITS.cup.size, [0.25, 1 / 3, 0.5, 2 / 3, 0.75]);
-  return { quantity: formatScaledNumber(cups), unit: cups > 1 ? "cups" : "cup" };
+  const cups = nearestOf(ml / UNITS.cup.size, CUP_STEPS);
+  const cupText = (n: number) => ({ quantity: formatScaledNumber(n), unit: n > 1 ? "cups" : "cup" });
+  // Close enough to a measuring cup (within half a tablespoon, or 6%).
+  const off = Math.abs(cups * UNITS.cup.size - ml);
+  if (plain || off <= Math.max(7.5, ml * 0.06)) return cupText(cups);
+  // In between two cup sizes: the cup below, plus tablespoons ("3/4 cup + 1 1/2 tbsp").
+  const exact = ml / UNITS.cup.size;
+  const whole = Math.floor(exact);
+  const below = whole + Math.max(0, ...CUP_STEPS.filter((step) => whole + step <= exact));
+  const spoons = Math.round(((ml - below * UNITS.cup.size) / 14.787) * 2) / 2;
+  if (below === 0 || spoons === 0) return cupText(cups);
+  const base = cupText(below);
+  return { quantity: `${base.quantity} ${base.unit} + ${formatScaledNumber(spoons)}`, unit: "tbsp" };
 }
 
 /**
@@ -99,20 +113,20 @@ export function convertMeasure(
   if (system === "original" || !quantity || !unit) return null;
   const from = UNITS[unitKey(unit)];
   if (!from || from.system === system) return null;
-  const one = (text: string) => {
+  const one = (text: string, plain = false) => {
     const value = parseQuantityToNumber(text.trim());
     if (value === null) return null;
     const amount = value * scale * from.size;
     if (system === "metric") {
       return from.kind === "weight" ? metricText(amount, "g", "kg") : metricText(amount, "ml", "l");
     }
-    return from.kind === "weight" ? usWeight(amount) : usVolume(amount);
+    return from.kind === "weight" ? usWeight(amount) : usVolume(amount, plain);
   };
   // A range like "60-80" (ml): convert both ends.
   const range = quantity.match(/^(.+?)\s*[-–]\s*(.+)$/);
   if (range) {
-    const low = one(range[1]);
-    const high = one(range[2]);
+    const low = one(range[1], true);
+    const high = one(range[2], true);
     if (!low || !high) return null;
     if (low.quantity === high.quantity && low.unit === high.unit) return high;
     const sameUnit = low.unit.replace(/s$/, "") === high.unit.replace(/s$/, "");
