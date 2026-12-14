@@ -10,8 +10,9 @@ export interface ParsedIngredient {
 
 const UNIT_WORDS = [
   "cup", "cups", "tablespoon", "tablespoons", "tbsp", "teaspoon", "teaspoons", "tsp",
-  "ounce", "ounces", "oz", "pound", "pounds", "lb", "lbs", "gram", "grams", "g", "kg",
-  "kilogram", "kilograms", "ml", "milliliter", "milliliters", "liter", "liters", "l",
+  "ounce", "ounces", "oz", "pound", "pounds", "lb", "lbs", "gram", "grams", "g", "gm", "gms", "gr", "kg", "kgs",
+  "kilogram", "kilograms", "ml", "milliliter", "milliliters", "millilitre", "millilitres",
+  "liter", "liters", "litre", "litres", "l",
   "pinch", "pinches", "dash", "clove", "cloves", "can", "cans", "package", "packages",
   "pkg", "slice", "slices", "stick", "sticks", "bunch", "bunches", "head", "heads",
   "quart", "quarts", "pint", "pints", "gallon", "gallons",
@@ -23,7 +24,8 @@ const UNICODE_FRACTIONS: Record<string, string> = {
 };
 
 function normalizeFractions(text: string): string {
-  let out = text;
+  // "60–80 ml" and "60 to 80 ml" are ranges, the same as "60-80 ml".
+  let out = text.replace(/(\d)\s*[–—]\s*(\d)/g, "$1-$2").replace(/^(\d+(?:\/\d+)?)\s+to\s+(\d)/i, "$1-$2");
   for (const [glyph, ascii] of Object.entries(UNICODE_FRACTIONS)) {
     // "1½" is one and a half: keep a space so it doesn't turn into "11/2".
     out = out.replace(new RegExp(`(\\d)\\s*${glyph}`, "g"), `$1 ${ascii}`).split(glyph).join(ascii);
@@ -31,8 +33,13 @@ function normalizeFractions(text: string): string {
   return out;
 }
 
+// "60 ml of orange juice": the "of" belongs to neither the amount nor the item.
+function withoutOf(item: string): string {
+  return item.trim().replace(/^of\s+/i, "");
+}
+
 // Units that recipes write straight after the number: "120g", "60ml", "1.5kg", "8oz".
-const ATTACHED_UNIT = /^(\d+(?:[.,]\d+)?(?:\/\d+)?)(g|kg|mg|ml|cl|dl|l|oz|lb|lbs|tsp|tbsp)\b\.?\s*(.*)$/i;
+const ATTACHED_UNIT = /^(\d+(?:[.,]\d+)?(?:\/\d+)?)(grams?|gms?|gr|g|kgs?|mg|ml|cl|dl|l|oz|lbs?|tsp|tbsp)\b\.?\s*(.*)$/i;
 
 // Splits a raw ingredient line like "2 1/2 cups all-purpose flour, sifted"
 // into quantity ("2 1/2"), unit ("cups"), and item ("all-purpose flour, sifted").
@@ -44,7 +51,7 @@ export function parseIngredientLine(rawInput: string): ParsedIngredient {
 
   const attached = normalized.match(ATTACHED_UNIT);
   if (attached) {
-    return { raw, quantity: attached[1].replace(",", "."), unit: attached[2], item: attached[3].trim() };
+    return { raw, quantity: attached[1].replace(",", "."), unit: attached[2], item: withoutOf(attached[3]) };
   }
 
   const qtyMatch = normalized.match(
@@ -66,7 +73,7 @@ export function parseIngredientLine(rawInput: string): ParsedIngredient {
       raw,
       quantity,
       unit: restWords[0].replace(/[.,]/g, ""),
-      item: restWords.slice(1).join(" "),
+      item: withoutOf(restWords.slice(1).join(" ")),
     };
   }
 

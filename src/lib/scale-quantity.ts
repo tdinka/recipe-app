@@ -84,6 +84,12 @@ export function formatScaledNumber(value: number): string {
 // unchanged if it isn't a recognizable number (e.g. "to taste", "a pinch").
 export function scaleQuantityText(raw: string, scale: number): string {
   const value = parseQuantityToNumber(raw);
-  if (value === null) return raw;
-  return formatScaledNumber(value * scale);
+  if (value !== null) return formatScaledNumber(value * scale);
+  // A range like "60-80": scale both ends.
+  const range = raw.match(/^(.+?)\s*[-–]\s*(.+)$/);
+  if (!range) return raw;
+  const low = parseQuantityToNumber(range[1]);
+  const high = parseQuantityToNumber(range[2]);
+  if (low === null || high === null) return raw;
+  return `${formatScaledNumber(low * scale)}-${formatScaledNumber(high * scale)}`;
 }

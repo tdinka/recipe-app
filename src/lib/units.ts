@@ -30,7 +30,7 @@ const UNITS: Record<string, { kind: Kind; system: "metric" | "us"; size: number 
 };
 
 const ALIASES: Record<string, string> = {
-  gram: "g", grams: "g", kilogram: "kg", kilograms: "kg", kgs: "kg",
+  gram: "g", grams: "g", gm: "g", gms: "g", gr: "g", kilogram: "kg", kilograms: "kg", kgs: "kg",
   ounce: "oz", ounces: "oz", pound: "lb", pounds: "lb", lbs: "lb",
   milliliter: "ml", milliliters: "ml", millilitre: "ml", millilitres: "ml",
   liter: "l", liters: "l", litre: "l", litres: "l",
@@ -87,7 +87,7 @@ function usVolume(ml: number): { quantity: string; unit: string } {
 
 /**
  * One amount in the chosen system, or null when it should be shown as written
- * (already in that system, a spoon measure, "a pinch", a range like "2-3").
+ * (already in that system, a spoon measure, "a pinch").
  * `scale` is the recipe's ½×/1×/2× setting.
  */
 export function convertMeasure(
@@ -99,20 +99,38 @@ export function convertMeasure(
   if (system === "original" || !quantity || !unit) return null;
   const from = UNITS[unitKey(unit)];
   if (!from || from.system === system) return null;
-  const value = parseQuantityToNumber(quantity);
-  if (value === null) return null;
-  const amount = value * scale * from.size;
-  if (system === "metric") {
-    return from.kind === "weight" ? metricText(amount, "g", "kg") : metricText(amount, "ml", "l");
+  const one = (text: string) => {
+    const value = parseQuantityToNumber(text.trim());
+    if (value === null) return null;
+    const amount = value * scale * from.size;
+    if (system === "metric") {
+      return from.kind === "weight" ? metricText(amount, "g", "kg") : metricText(amount, "ml", "l");
+    }
+    return from.kind === "weight" ? usWeight(amount) : usVolume(amount);
+  };
+  // A range like "60-80" (ml): convert both ends.
+  const range = quantity.match(/^(.+?)\s*[-–]\s*(.+)$/);
+  if (range) {
+    const low = one(range[1]);
+    const high = one(range[2]);
+    if (!low || !high) return null;
+    if (low.quantity === high.quantity && low.unit === high.unit) return high;
+    const sameUnit = low.unit.replace(/s$/, "") === high.unit.replace(/s$/, "");
+    return { quantity: sameUnit ? `${low.quantity}-${high.quantity}` : `${low.quantity} ${low.unit} - ${high.quantity}`, unit: high.unit };
   }
-  return from.kind === "weight" ? usWeight(amount) : usVolume(amount);
+  return one(quantity);
 }
 
-/** Older recipes were saved before "120g flour" was understood; read those lines again. */
+/** Recipes saved before a way of writing amounts was understood are read again for display. */
 export function reparsed<T extends { raw?: string; quantity: string | null; unit: string | null; item: string }>(ing: T): T {
-  if (ing.quantity || !ing.raw) return ing;
+  if (!ing.raw) return ing;
   const again: ParsedIngredient = parseIngredientLine(ing.raw);
-  return again.quantity && again.unit ? { ...ing, quantity: again.quantity, unit: again.unit, item: again.item } : ing;
+  // No amount or unit was found when it was saved ("220gm sugar", "190 gm flour").
+  if ((!ing.quantity || !ing.unit) && again.quantity && again.unit) {
+    return { ...ing, quantity: again.quantity, unit: again.unit, item: again.item };
+  }
+  // "60 ml of orange juice" was saved with the "of" still on the item.
+  return ing.unit && /^of\s/i.test(ing.item) ? { ...ing, item: ing.item.replace(/^of\s+/i, "") } : ing;
 }
 
 const TEMPERATURE = /(\d{2,3})\s*(?:°\s*|º\s*|degrees?\s+|deg\.?\s+)(c|f|celsius|centigrade|fahrenheit)\b|\b(\d{3})\s?([CF])\b/gi;
