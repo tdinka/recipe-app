@@ -129,7 +129,7 @@ const PREP_WORDS = [
   "fresh", "freshly", "chopped", "diced", "minced", "sliced", "grated", "shredded",
   "crushed", "peeled", "cubed", "halved", "quartered", "trimmed", "rinsed", "drained",
   "softened", "melted", "beaten", "cooked", "packed", "sifted", "toasted",
-  "finely", "roughly", "coarsely", "thinly", "thickly", "lightly",
+  "squeezed", "warmed", "steamed", "very", "finely", "roughly", "coarsely", "thinly", "thickly", "lightly",
   "large", "medium", "small", "extra-large", "jumbo",
   "all-purpose", "extra-virgin", "extra virgin", "unsalted", "salted",
   "boneless", "skinless", "room temperature", "cold", "warm", "divided", "optional",
@@ -139,8 +139,16 @@ const PREP_PATTERN = new RegExp(
   "g"
 );
 // Amounts written as words, e.g. "a pinch of salt" or "1 (14 oz) can tomatoes".
-const LEADING_AMOUNT =
-  /^((a|an|some|few|handful|pinch|pinches|dash|splash|can|cans|jar|jars|package|packages|pkg|bag|bags|box|boxes|bottle|bottles|bunch|bunches|head|heads|clove|cloves|stick|sticks|cup|cups|tbsp|tsp|oz|lb|lbs)\s+)+(of\s+)?/;
+const LEADING_AMOUNT = new RegExp(
+  "^(?:(?:a|an|some|few|handfuls?|pinch(?:es)?|dash(?:es)?|splash|cans?|jars?|packages?|pkg|bags?|box|boxes|bottles?|" +
+    "bunch(?:es)?|heads?|cloves?|sticks?|stalks?|ribs?|sprigs?|pods?|pieces?|c|cups?|tbsps?|tablespoons?|tsps?|teaspoons?|" +
+    "oz|ounces?|lbs?|pounds?|g|gm|grams?|kg|ml|liters?|litres?)\\.?(?:\\s+|$))+(?:of\\s+)?"
+);
+// Left over when a recipe offers two versions ("full-fat or low-fat yogurt"): not a product by itself.
+const NOT_A_PRODUCT = /^(full-fat|low-fat|reduced-fat|nonfat|store-bought|homemade|freshly ground|ground|dry|ripe|light|dark)$/;
+// "corn or flour tortillas" is corn tortillas, not corn; "vegetable or canola oil" is vegetable oil.
+const SHARED_NOUN =
+  /\b(corn|flour|vegetable|canola|avocado|olive|peanut|grapeseed|coconut|sunflower|chicken|beef|rainbow|red|white|green|black|brown|dark|light|oat|almond)\s+or\s+(?:[\w-]+\s+){1,2}(oil|tortillas?|broth|stock|chard|vinegar|milk|beans?|rice|wine|sugar|lentils?|onions?)\b/;
 
 // Things sold in a container, where the full product name and size matter:
 // "1 (14 oz) can diced tomatoes" → "Can of diced tomatoes (14 oz)".
@@ -179,10 +187,14 @@ function containerName(text: string): string | null {
 
 function cleanPart(part: string): string {
   let name = part.replace(/^[\d\s/.½¼¾⅓⅔⅛-]+/, " ").trim();
+  name = name.replace(/^to\s+[\d\s/.½¼¾⅓⅔⅛-]+/, ""); // the rest of "1 to 1 1/2 pounds"
   name = name.replace(LEADING_AMOUNT, "");
   name = name.replace(/^(juice|zest) of\s+(\d+\s+|an?\s+)?/, ""); // "juice of 1 lemon" → "lemon"
-  name = name.replace(PREP_PATTERN, " ");
-  return name.replace(/[^a-z0-9'&\s-]/g, " ").replace(/\s+/g, " ").replace(/^[\s-]+|[\s-]+$/g, "");
+  name = name.replace(PREP_PATTERN, " ").trim();
+  name = name.replace(LEADING_AMOUNT, ""); // again, for "large cloves garlic"
+  name = name.replace(/^garlic cloves?$/, "garlic");
+  name = name.replace(/[^\p{L}\p{N}'&\s-]/gu, " ").replace(/\s+/g, " ").replace(/^[\s-]+|[\s-]+$/g, "");
+  return NOT_A_PRODUCT.test(name) ? "" : name;
 }
 
 // Turns a recipe ingredient into a plain grocery item name:
@@ -195,7 +207,8 @@ export function genericIngredientName(ingredient: string): string {
   // Use the first part that names a food: "salted, roasted peanuts" skips "salted".
   const parts = lower
     .replace(/\([^)]*\)/g, " ") // "(14 oz)", "(about 2 cups)"
-    .split(/,|;|\bor\b|\bfor\b|\bto taste\b|\bplus\b/); // "…, chopped", "… or water"
+    .replace(SHARED_NOUN, "$1 $2")
+    .split(/,|;|\bor\b|\bfor\b|\bto taste\b|\bat the table\b|\bplus\b/); // "…, chopped", "… or water"
   const name = parts.map(cleanPart).find(Boolean) ?? "";
 
   const fallback = ingredient.split(",")[0].trim();

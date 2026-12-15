@@ -7,6 +7,7 @@ import { ListLinkSettings } from "@/components/ListLinkSettings";
 import { StoreSettings } from "@/components/StoreSettings";
 import { RecipeShortcutSettings } from "@/components/RecipeShortcutSettings";
 import { FoodPreferences } from "@/components/FoodPreferences";
+import { DownloadRecipes } from "@/components/DownloadRecipes";
 import PushAlertsButton from "./PushAlertsButton";
 import { DemoSettings } from "@/components/DemoSettings";
 import { DEMO_HOUSEHOLD_ID } from "@/lib/constants";
@@ -153,6 +154,9 @@ export default function SettingsPage() {
       </div>
       <div className="mt-6">
         <RecipeShortcutSettings />
+      </div>
+      <div className="mt-6">
+        <DownloadRecipes />
       </div>
       {!isDemo && (
         <div className="mt-6">

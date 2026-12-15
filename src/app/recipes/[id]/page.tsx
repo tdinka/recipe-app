@@ -7,6 +7,7 @@ import { useParams, useRouter } from "next/navigation";
 import { addDays, format } from "date-fns";
 import { MEAL_TYPES } from "@/lib/constants";
 import { CookMode } from "@/components/CookMode";
+import { GroceryChecklist } from "@/components/GroceryChecklist";
 import { scaleQuantityText, formatScaledNumber } from "@/lib/scale-quantity";
 import { convertMeasure, convertTemperatures, reparsed, UNIT_SYSTEMS, type UnitSystem } from "@/lib/units";
 import { startsGroup, type ParsedIngredient } from "@/lib/ingredient-parser";
@@ -132,6 +133,7 @@ export default function RecipeDetailPage() {
     window.localStorage.setItem(UNITS_KEY, next);
   }
 
+  const [showChecklist, setShowChecklist] = useState(false);
   const [showPhotoPicker, setShowPhotoPicker] = useState(false);
   const [savingPhoto, setSavingPhoto] = useState(false);
 
@@ -550,6 +552,18 @@ export default function RecipeDetailPage() {
               ))}
             </div>
           </div>
+          {recipe.ingredients.length > 0 && (
+            <button type="button" onClick={() => setShowChecklist(true)} className="btn-secondary mt-3 w-full">
+              <CartIcon /> Add all to groceries
+            </button>
+          )}
+          {showChecklist && (
+            <GroceryChecklist
+              title={`${recipe.title}${scale !== 1 ? ` (${scaleLabel})` : ""}`}
+              query={`recipeId=${recipe.id}&scale=${scale}`}
+              onClose={() => setShowChecklist(false)}
+            />
+          )}
           {swapCount > 0 && (
             <div className="mt-3 rounded-2xl bg-mustard-50 px-4 py-3 text-sm text-ink">
               <strong>Cooking with {swapCount === 1 ? "1 swap" : `${swapCount} swaps`}.</strong> Your saved recipe isn&apos;t changed, and

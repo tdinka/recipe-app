@@ -6,6 +6,7 @@ import Image from "next/image";
 import { addDays, startOfWeek, format } from "date-fns";
 import { MEAL_TYPES } from "@/lib/constants";
 import { proxiedImageUrl } from "@/lib/image-proxy";
+import { GroceryChecklist } from "@/components/GroceryChecklist";
 
 interface PlanEntry {
   id: string;
@@ -39,6 +40,7 @@ export default function MealPlanPage() {
   const [pickerDate, setPickerDate] = useState<Date | null>(null);
   const [pickerMeal, setPickerMeal] = useState<string>("Dinner");
   const [pickerSearch, setPickerSearch] = useState("");
+  const [showChecklist, setShowChecklist] = useState(false);
   // Set in the browser only, so the server's clock/time zone can't disagree with the phone's.
   const [todayStr, setTodayStr] = useState<string | null>(null);
 
@@ -89,6 +91,9 @@ export default function MealPlanPage() {
   }
 
   const filteredRecipes = recipes.filter((r) => r.title.toLowerCase().includes(pickerSearch.toLowerCase()));
+  // Days that have already passed don't need shopping for.
+  const shopFrom = todayStr && todayStr > start ? todayStr : start;
+  const mealsToShop = entries.filter((e) => e.date >= shopFrom && e.date <= end).length;
   const plannedDinners = new Set(entries.filter((e) => e.mealType === "Dinner").map((e) => e.date)).size;
 
   return (
@@ -124,6 +129,20 @@ export default function MealPlanPage() {
           </button>
         </div>
       </div>
+
+      {mealsToShop > 0 && (
+        <button type="button" onClick={() => setShowChecklist(true)} className="btn-secondary mt-4 w-full sm:w-auto">
+          {isThisWeek ? "Add this week to groceries" : "Add the week to groceries"}
+        </button>
+      )}
+      {showChecklist && (
+        <GroceryChecklist
+          title={`${mealsToShop} planned ${mealsToShop === 1 ? "meal" : "meals"}, ${format(new Date(`${shopFrom}T00:00:00`), "EEE MMM d")} to ${format(days[6], "EEE MMM d")}`}
+          query={`start=${shopFrom}&end=${end}`}
+          showRecipes
+          onClose={() => setShowChecklist(false)}
+        />
+      )}
 
       <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {days.map((day) => {
@@ -189,10 +208,6 @@ export default function MealPlanPage() {
           );
         })}
       </div>
-
-      <p className="mt-5 text-sm text-ink-light">
-        Need ingredients? Open a recipe and tap <span className="font-semibold text-ink">+ List</span> next to anything you&apos;re out of.
-      </p>
 
       {pickerDate && (
         <div className="sheet-backdrop" onClick={() => setPickerDate(null)}>
