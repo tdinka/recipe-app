@@ -22,6 +22,8 @@ export interface ExtractedRecipe {
 }
 
 export class RecipeExtractionError extends Error {}
+/** The page exists, but its site won't let the app read it. */
+export class SiteRefusedError extends RecipeExtractionError {}
 
 // Some sites publish text with HTML codes left in ("It&#x27;s", "salt &amp; pepper").
 // Turns those back into the real characters. Any "<" is kept as plain text.
@@ -244,11 +246,10 @@ export async function extractRecipeFromUrl(url: string): Promise<ExtractedRecipe
       signal: AbortSignal.timeout(15000),
     });
     if (!res.ok) {
-      throw new RecipeExtractionError(
-        res.status === 404 || res.status === 410
-          ? "That page doesn't exist any more. Check the link, or paste the recipe's text below."
-          : "This site doesn't let other apps read its recipes, but you can still save it."
-      );
+      if (res.status === 404 || res.status === 410) {
+        throw new RecipeExtractionError("That page doesn't exist any more. Check the link, or paste the recipe's text below.");
+      }
+      throw new SiteRefusedError("This site doesn't let other apps read its recipes, but you can still save it.");
     }
     html = await res.text();
   } catch (err) {

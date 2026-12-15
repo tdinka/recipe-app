@@ -4,6 +4,8 @@ import WebKit
 /// What came back from reading one post.
 struct PostResult {
     var caption: String
+    /// The creator's handle, when the page says who posted it. Helps find the written recipe.
+    var creator: String?
     /// The post's cover picture, when the page offers one.
     var image: URL?
     var method: String
@@ -44,7 +46,9 @@ final class PostReader: NSObject, ObservableObject, WKNavigationDelegate {
 
         // 1. The post's normal page: the caption sits in a page tag.
         state = .loading("Reading the post…")
-        let meta = Self.stripInstagramPrefix(await poll(url, script: Self.metaScript))
+        let tags = await poll(url, script: Self.metaScript)
+        let creator = Self.creator(in: tags, url: url)
+        let meta = Self.stripInstagramPrefix(tags)
         notes.append("Page tags: \(meta.count) characters")
         if meta.count > best.count { best = meta; method = "Page tags" }
         let picture = await js(Self.imageScript)
@@ -100,7 +104,7 @@ final class PostReader: NSObject, ObservableObject, WKNavigationDelegate {
         if cleaned.isEmpty {
             state = .failed("Couldn't find any text on this post. It may be private, or the recipe may only be spoken in the video.\n" + notes.joined(separator: "\n"))
         } else {
-            state = .done(PostResult(caption: cleaned, image: image, method: method, notes: notes))
+            state = .done(PostResult(caption: cleaned, creator: creator, image: image, method: method, notes: notes))
         }
     }
 
@@ -182,6 +186,18 @@ final class PostReader: NSObject, ObservableObject, WKNavigationDelegate {
         return URL(string: "https://www.instagram.com/p/\(parts[i + 1])/embed/captioned/")
     }
 
+    /// Who posted it: the handle in a TikTok link, or the name in front of Instagram's
+    /// page tag ("12 likes, 3 comments - someone on May 1, 2026: ...").
+    static func creator(in text: String, url: URL) -> String? {
+        if let handle = url.path.split(separator: "/").first(where: { $0.hasPrefix("@") }) { return String(handle.dropFirst()) }
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let pattern = #"^(?:[\d.,KMkm]+ likes?, [\d.,KMkm]+ comments? - )?(.{1,80}?) on (?:Instagram|[A-Z][a-z]+ \d{1,2}, \d{4}): ""#
+        guard let regex = try? NSRegularExpression(pattern: pattern),
+              let match = regex.firstMatch(in: trimmed, range: NSRange(trimmed.startIndex..., in: trimmed)),
+              let range = Range(match.range(at: 1), in: trimmed) else { return nil }
+        return String(trimmed[range])
+    }
+
     /// Page tags read like: someone on May 1, 2026: "caption". (sometimes with like counts in front).
     static func stripInstagramPrefix(_ text: String) -> String {
         let pattern = #"^(?:[\d.,KMkm]+ likes?, [\d.,KMkm]+ comments? - )?.{1,120}? on (?:Instagram|[A-Z][a-z]+ \d{1,2}, \d{4}): ""#
@@ -215,7 +231,7 @@ final class PostReader: NSObject, ObservableObject, WKNavigationDelegate {
     ///
     /// With `inApp`, the address is a recipebox:// link instead, which opens the
     /// Recipe Box app on that same page (used by the share menu).
-    static func recipeBoxURL(caption: String, source: URL?, image: URL? = nil, inApp: Bool = false) -> URL? {
+    static func recipeBoxURL(caption: String, source: URL?, image: URL? = nil, creator: String? = nil, inApp: Bool = false) -> URL? {
         var allowed = CharacterSet.alphanumerics
         allowed.insert(charactersIn: "-._~")
         var address = inApp ? "recipebox://add?" : recipeBoxOrigin + "/recipes/new?"
@@ -224,6 +240,9 @@ final class PostReader: NSObject, ObservableObject, WKNavigationDelegate {
         }
         if let image, let link = image.absoluteString.addingPercentEncoding(withAllowedCharacters: allowed), link.count < 3000 {
             address += "sharedImage=" + link + "&"
+        }
+        if let creator, let name = creator.addingPercentEncoding(withAllowedCharacters: allowed) {
+            address += "sharedBy=" + name + "&"
         }
         var chars = Array(caption)
         var encoded = ""

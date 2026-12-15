@@ -62,7 +62,7 @@ final class Browser: NSObject, ObservableObject, WKNavigationDelegate, WKUIDeleg
                 self.readProblem = message.components(separatedBy: "\n").first ?? message
             case .done(let result):
                 self.readingMessage = nil
-                if let url = PostReader.recipeBoxURL(caption: result.caption, source: self.reader.source, image: result.image) {
+                if let url = PostReader.recipeBoxURL(caption: result.caption, source: self.reader.source, image: result.image, creator: result.creator) {
                     self.load(url)
                 }
             }

@@ -18,6 +18,8 @@ export interface ExtractedRecipeFromImage {
 }
 
 export class VisionExtractionError extends Error {}
+/** The text was read fine, but there is no recipe in it (e.g. a caption that says "recipe on my blog"). */
+export class NoRecipeInTextError extends VisionExtractionError {}
 
 // A number, or text that starts with one ("8", "8 slices"); anything else counts as missing
 // rather than throwing the whole recipe away.
@@ -235,8 +237,8 @@ export async function extractRecipeFromText(rawText: string): Promise<ExtractedR
 
   const parsed = modelOutputSchema.safeParse(parsedJson);
   const hasContent = parsed.success && ((parsed.data.ingredients?.length ?? 0) > 0 || (parsed.data.instructions?.length ?? 0) > 0);
-  if (!parsed.success || (!parsed.data.title && !hasContent)) {
-    throw new VisionExtractionError("Didn't find a recognizable recipe in that text. Try pasting more of the page, or enter it manually.");
+  if (!parsed.success || !hasContent) {
+    throw new NoRecipeInTextError("There's no recipe written in that text.");
   }
   const data = parsed.data;
 

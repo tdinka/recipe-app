@@ -142,7 +142,7 @@ interface ContentBlock {
 
 // Sends one request to Claude (resuming if web search pauses the turn) and returns
 // the final text plus every URL web search actually returned.
-async function askClaude(body: Record<string, unknown>, timeoutMs: number) {
+export async function askClaude(body: Record<string, unknown>, timeoutMs: number) {
   const apiKey = process.env.ANTHROPIC_API_KEY;
   if (!apiKey) throw new RecipeIdeasError("Recipe ideas need ANTHROPIC_API_KEY to be set.");
 
@@ -193,7 +193,7 @@ async function askClaude(body: Record<string, unknown>, timeoutMs: number) {
 }
 
 // The model is told to return bare JSON; take just the {...} part defensively.
-function parseJsonObject(text: string): unknown {
+export function parseJsonObject(text: string): unknown {
   const start = text.indexOf("{");
   const end = text.lastIndexOf("}");
   if (start < 0 || end < start) return null;

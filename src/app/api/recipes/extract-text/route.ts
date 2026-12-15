@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { demoAiBlocked } from "@/lib/demo";
 import { z } from "zod";
 import { requireSession } from "@/lib/require-session";
-import { extractRecipeFromText, VisionExtractionError } from "@/lib/recipe-vision-extractor";
+import { extractRecipeFromText, NoRecipeInTextError, VisionExtractionError } from "@/lib/recipe-vision-extractor";
 
 const schema = z.object({
   text: z.string().min(1),
@@ -33,7 +33,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ recipe });
   } catch (err) {
     if (err instanceof VisionExtractionError) {
-      return NextResponse.json({ error: err.message }, { status: 422 });
+      return NextResponse.json({ error: err.message, noRecipe: err instanceof NoRecipeInTextError }, { status: 422 });
     }
     console.error(err);
     return NextResponse.json({ error: "Unexpected error while reading that text." }, { status: 500 });

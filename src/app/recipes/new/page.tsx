@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { RecipeForm, RECIPE_FORM_ID, emptyRecipeForm, type RecipeFormValues } from "@/components/RecipeForm";
+import { FindOriginal } from "@/components/FindOriginal";
+import type { OriginalMatch } from "@/lib/find-original";
 import type { ExtractedRecipe } from "@/lib/recipe-extractor";
 import { ingredientsToText, parseIngredientLines } from "@/lib/ingredient-parser";
 import { IDEA_DRAFT_KEY } from "@/lib/constants";
@@ -35,6 +37,11 @@ function isSocialLink(link: string) {
   } catch {
     return false;
   }
+}
+
+/** TikTok links name the creator ("tiktok.com/@someone/video/1"); Instagram's don't. */
+function creatorInLink(link: string | null) {
+  return link?.match(/tiktok\.com\/@([\w.]+)/i)?.[1] ?? "";
 }
 
 /** True when the page is inside the Recipe Box iPhone app and the app took the link. */
@@ -106,6 +113,10 @@ export default function NewRecipePage() {
   // The post's picture, when the share-menu app sent one along.
   const [sharedImage, setSharedImage] = useState<string | null>(null);
   const sharedImportStarted = useRef(false);
+  // A caption with no recipe in it (or no steps), so the written version can be looked up.
+  const [lookup, setLookup] = useState<{ caption: string; creator: string; image: string | null; hasRecipe: boolean } | null>(null);
+  // Changes when a different recipe replaces the one in the review form.
+  const [formKey, setFormKey] = useState(0);
 
   const [formValues, setFormValues] = useState<RecipeFormValues | null>(null);
 
@@ -248,9 +259,10 @@ export default function NewRecipePage() {
   }
 
 
-  async function importText(text: string, sourceUrl: string | null, imageUrl: string | null = null) {
+  async function importText(text: string, sourceUrl: string | null, imageUrl: string | null = null, creator = creatorInLink(sourceUrl)) {
     setTextImporting(true);
     setTextError(null);
+    setLookup(null);
     try {
       const res = await fetch("/api/recipes/extract-text", {
         method: "POST",
@@ -259,8 +271,12 @@ export default function NewRecipePage() {
       });
       const json = await res.json();
       if (!res.ok) {
-        setTextError(json.error ?? "Couldn't read that text.");
+        if (json.noRecipe) setLookup({ caption: text, creator, image: imageUrl, hasRecipe: false });
+        else setTextError(json.error ?? "Couldn't read that text.");
         return;
+      }
+      if (sourceUrl && isSocialLink(sourceUrl) && json.recipe.instructions.length === 0) {
+        setLookup({ caption: text, creator, image: imageUrl, hasRecipe: true });
       }
       populateForm({ ...json.recipe, sourceUrl, imageUrl: json.recipe.imageUrl || imageUrl });
     } catch {
@@ -268,6 +284,22 @@ export default function NewRecipePage() {
     } finally {
       setTextImporting(false);
     }
+  }
+
+  // The person picked one of the pages that were found.
+  function pickOriginal(match: OriginalMatch) {
+    setUrl(match.url);
+    if (match.recipe) {
+      populateForm({ ...match.recipe, imageUrl: match.recipe.imageUrl || (lookup?.image ?? null) });
+      setFormKey((k) => k + 1);
+    } else {
+      // The site refuses the app: the paste box takes over, with the link kept.
+      setPastedText("");
+      setPartial(null);
+      setUrlError("This site doesn't let other apps read its recipes, but you can still save it.");
+      setMode("url");
+    }
+    setLookup(null);
   }
 
   function handleImportText(e: React.FormEvent) {
@@ -344,7 +376,7 @@ export default function NewRecipePage() {
     setSharedImage(image);
     setPastedText(text);
     setMode("text");
-    importText(text, source, image);
+    importText(text, source, image, params.get("sharedBy")?.trim() || creatorInLink(source));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -383,6 +415,7 @@ export default function NewRecipePage() {
     if (draftKey) setDraft(readDraft(draftKey));
     setFormValues(null);
     setPartial(null);
+    setLookup(null);
     setSharedImage(null);
     setSmart("");
     setSmartHint(null);
@@ -406,6 +439,15 @@ export default function NewRecipePage() {
     ? `${count(parseIngredientLines(formValues.ingredientsText).length, "ingredient")}, ${count(formValues.instructionsText.split("\n").filter((l) => l.trim()).length, "step")}`
     : "";
   const social = isSocialLink(url);
+  const findOriginal = lookup && (
+    <FindOriginal
+      key={lookup.caption}
+      caption={lookup.caption}
+      creator={lookup.creator}
+      hasRecipe={lookup.hasRecipe}
+      onPick={pickOriginal}
+    />
+  );
 
   return (
     <div className="mx-auto max-w-3xl">
@@ -515,6 +557,7 @@ export default function NewRecipePage() {
               >
                 {textImporting ? "Reading it…" : "Add recipe"}
               </button>
+              {findOriginal}
               <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
                 <button type="button" onClick={() => setMode("image")} className="py-1 font-semibold text-brick">
                   Use a screenshot instead
@@ -603,15 +646,17 @@ export default function NewRecipePage() {
           </p>
           <textarea
             id="pastedText"
-            className="input min-h-[240px] font-mono text-xs"
+            rows={lookup ? 5 : 12}
+            className="input resize-y"
             placeholder="Paste the recipe text here…"
             value={pastedText}
             onChange={(e) => setPastedText(e.target.value)}
           />
           {textError && <p className="text-sm text-brick">{textError}</p>}
-          <button type="submit" disabled={!pastedText.trim() || textImporting} className="btn-primary">
+          <button type="submit" disabled={!pastedText.trim() || textImporting} className={lookup ? "btn-secondary" : "btn-primary"}>
             {textImporting ? "Reading text…" : "Extract recipe"}
           </button>
+          {findOriginal}
         </form>
       )}
 
@@ -654,7 +699,8 @@ export default function NewRecipePage() {
             <button type="submit" form={RECIPE_FORM_ID} className="btn-primary shrink-0">Save</button>
           </div>
           <button type="button" className="mb-3 text-sm font-medium text-ink-light hover:text-ink" onClick={() => { dropDraft(); startOver(); }}>← Start over</button>
-          <RecipeForm initial={formValues} onSubmit={handleSave} onChange={keepDraft} submitLabel="Save recipe" />
+          {findOriginal && <div className="mb-4">{findOriginal}</div>}
+          <RecipeForm key={formKey} initial={formValues} onSubmit={handleSave} onChange={keepDraft} submitLabel="Save recipe" />
         </div>
       )}
     </div>
