@@ -37,6 +37,7 @@ export default function MealPlanPage() {
   const [weekStart, setWeekStart] = useState(() => startOfWeek(new Date(), { weekStartsOn: 1 }));
   const [entries, setEntries] = useState<PlanEntry[]>([]);
   const [recipes, setRecipes] = useState<RecipeOption[]>([]);
+  const [recipesLoaded, setRecipesLoaded] = useState(false);
   const [pickerDate, setPickerDate] = useState<Date | null>(null);
   const [pickerMeal, setPickerMeal] = useState<string>("Dinner");
   const [pickerSearch, setPickerSearch] = useState("");
@@ -60,11 +61,13 @@ export default function MealPlanPage() {
   useEffect(() => { loadEntries(); }, [loadEntries]);
 
   useEffect(() => {
-    fetch("/api/recipes").then((r) => r.json()).then((json) =>
+    fetch("/api/recipes").then((r) => r.json()).then((json) => {
+      if (!json.recipes) return;
       setRecipes(
-        (json.recipes ?? []).map((r: RecipeOption) => ({ id: r.id, title: r.title, imageUrl: r.imageUrl, rating: r.rating }))
-      )
-    );
+        json.recipes.map((r: RecipeOption) => ({ id: r.id, title: r.title, imageUrl: r.imageUrl, rating: r.rating }))
+      );
+      setRecipesLoaded(true);
+    });
   }, []);
 
   async function addEntry(recipeId: string) {
@@ -241,7 +244,13 @@ export default function MealPlanPage() {
               ))}
               {filteredRecipes.length === 0 && (
                 <li className="py-8 text-center text-sm text-ink-light">
-                  {recipes.length === 0 ? "Your recipe box is empty." : "No recipes match."}
+                  {!recipesLoaded ? "Loading…" : recipes.length > 0 ? "No recipes match." : (
+                    <>
+                      <span className="block font-display text-xl text-ink">Add a recipe first</span>
+                      <span className="mt-1 block">Then you can put it on any day.</span>
+                      <Link href="/recipes/new" className="btn-primary mt-4 inline-flex">Add a recipe</Link>
+                    </>
+                  )}
                 </li>
               )}
             </ul>

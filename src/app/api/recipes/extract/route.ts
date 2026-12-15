@@ -25,7 +25,7 @@ export async function POST(req: Request) {
     return NextResponse.json(
       {
         error:
-          "Instagram and TikTok links can't be imported directly. Open the post in Safari and use the Add to Recipe Box shortcut (set it up in Settings), or copy the caption and use Paste the text.",
+          "Instagram and TikTok don't let other apps read their posts, but you can still save this one.",
       },
       { status: 422 }
     );

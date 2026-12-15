@@ -9,7 +9,16 @@ const OPTIONS = [
 ] as const;
 
 // The two ways in, side by side with equal weight, at the top of both pages.
-export function AuthTabs({ current }: { current: "/login" | "/register" }) {
+const EMAIL_KEY = "recipe-box-auth-email";
+
+/** The email typed on the other tab, so switching doesn't mean typing it again. */
+export function takeTypedEmail(): string {
+  const email = window.sessionStorage.getItem(EMAIL_KEY) ?? "";
+  window.sessionStorage.removeItem(EMAIL_KEY);
+  return email;
+}
+
+export function AuthTabs({ current, email }: { current: "/login" | "/register"; email: string }) {
   // Keep "?callbackUrl=…" when switching, so signing in still returns to the page
   // that asked for it. Read directly because of the useSearchParams issue on Next 14.2.
   const [search, setSearch] = useState("");
@@ -24,6 +33,7 @@ export function AuthTabs({ current }: { current: "/login" | "/register" }) {
             key={href}
             href={href + search}
             replace
+            onClick={() => { if (email && !active) window.sessionStorage.setItem(EMAIL_KEY, email); }}
             aria-current={active ? "page" : undefined}
             className={`rounded-xl px-2 py-2.5 text-center ${active ? "bg-white shadow-sm" : "hover:bg-white/50"}`}
           >

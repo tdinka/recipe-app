@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { RecipeForm, emptyRecipeForm, type RecipeFormValues } from "@/components/RecipeForm";
+import { useSession } from "next-auth/react";
+import { RecipeForm, RECIPE_FORM_ID, emptyRecipeForm, type RecipeFormValues } from "@/components/RecipeForm";
 import type { ExtractedRecipe } from "@/lib/recipe-extractor";
 import { ingredientsToText, parseIngredientLines } from "@/lib/ingredient-parser";
 import { IDEA_DRAFT_KEY } from "@/lib/constants";
@@ -46,8 +47,42 @@ function askAppToReadPost(link: string) {
   return true;
 }
 
+// A recipe that was typed or imported but not saved yet, kept on this device for a week.
+interface Draft { values: RecipeFormValues; aiGenerated: boolean; mode: "manual" | "review"; savedAt: number }
+const DRAFT_DAYS = 7;
+
+function readDraft(key: string): Draft | null {
+  try {
+    const draft: Draft | null = JSON.parse(window.localStorage.getItem(key) ?? "null");
+    return draft && Date.now() - draft.savedAt < DRAFT_DAYS * 86_400_000 ? draft : null;
+  } catch {
+    return null;
+  }
+}
+
 export default function NewRecipePage() {
   const router = useRouter();
+  // Per household, so another account on the same device never sees it.
+  const { data: session } = useSession();
+  const draftKey = session?.user?.householdId ? `recipe-box-draft:${session.user.householdId}` : null;
+  const [draft, setDraft] = useState<Draft | null>(null);
+  useEffect(() => { if (draftKey) setDraft(readDraft(draftKey)); }, [draftKey]);
+
+  function keepDraft(values: RecipeFormValues) {
+    if (!draftKey || (mode !== "manual" && mode !== "review")) return;
+    if (!values.title.trim() && !values.ingredientsText.trim() && !values.instructionsText.trim()) return;
+    try {
+      const next: Draft = { values, aiGenerated, mode, savedAt: Date.now() };
+      window.localStorage.setItem(draftKey, JSON.stringify(next));
+    } catch {
+      // Storage full or switched off: the form still works, it just isn't kept.
+    }
+  }
+  function dropDraft() {
+    if (draftKey) window.localStorage.removeItem(draftKey);
+    setDraft(null);
+  }
+
   const [mode, setMode] = useState<Mode>("choose");
 
   const [smart, setSmart] = useState("");
@@ -55,6 +90,8 @@ export default function NewRecipePage() {
   const [url, setUrl] = useState("");
   const [urlImporting, setUrlImporting] = useState(false);
   const [urlError, setUrlError] = useState<string | null>(null);
+  // What a page without a readable recipe did give us (its title and picture).
+  const [partial, setPartial] = useState<ExtractedRecipe | null>(null);
 
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [imageImporting, setImageImporting] = useState(false);
@@ -139,6 +176,7 @@ export default function NewRecipePage() {
   async function importUrl(url: string) {
     setUrlImporting(true);
     setUrlError(null);
+    setPartial(null);
     // Inside the iPhone app, Instagram and TikTok links are read by the phone
     // (the server is refused). The app then reopens this page with the caption.
     if (isSocialLink(url) && askAppToReadPost(url)) {
@@ -157,7 +195,13 @@ export default function NewRecipePage() {
         setUrlError(json.error ?? "Couldn't import that recipe.");
         return;
       }
-      populateForm(json.recipe as ExtractedRecipe);
+      const recipe = json.recipe as ExtractedRecipe;
+      if (recipe.ingredients.length === 0 && recipe.instructions.length === 0) {
+        setPartial(recipe);
+        setUrlError("We couldn't find a recipe on that page, but you can still save it.");
+        return;
+      }
+      populateForm(recipe);
     } catch {
       setUrlError("Couldn't import that recipe. Check the link and try again.");
     } finally {
@@ -194,7 +238,8 @@ export default function NewRecipePage() {
         setImageError(json.error ?? "Couldn't read that image.");
         return;
       }
-      populateForm(json.recipe);
+      // A screenshot taken because the site's link was refused still came from that link.
+      populateForm({ ...json.recipe, sourceUrl: json.recipe.sourceUrl ?? httpLinkOrNull(url) });
     } catch {
       setImageError("Couldn't read that image. Try again.");
     } finally {
@@ -330,11 +375,15 @@ export default function NewRecipePage() {
     });
     const json = await res.json();
     if (!res.ok) throw new Error(json.error ?? "Couldn't save this recipe.");
-    router.push(`/recipes/${json.id}`);
+    dropDraft();
+    router.push(`/recipes/${json.id}?saved=1`);
   }
 
   function startOver() {
+    if (draftKey) setDraft(readDraft(draftKey));
     setFormValues(null);
+    setPartial(null);
+    setSharedImage(null);
     setSmart("");
     setSmartHint(null);
     setUrl("");
@@ -352,12 +401,33 @@ export default function NewRecipePage() {
     setMode("choose");
   }
 
+  const count = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
+  const importedCount = formValues
+    ? `${count(parseIngredientLines(formValues.ingredientsText).length, "ingredient")}, ${count(formValues.instructionsText.split("\n").filter((l) => l.trim()).length, "step")}`
+    : "";
+  const social = isSocialLink(url);
+
   return (
     <div className="mx-auto max-w-3xl">
       <h1 className="page-title">Add a recipe</h1>
 
       {mode === "choose" && (
         <div className="mt-5">
+          {draft && (
+            <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl bg-mustard-50 px-4 py-3 text-sm text-ink">
+              <span className="min-w-0 flex-1">
+                You didn&apos;t finish saving <strong>{draft.values.title.trim() || "a recipe"}</strong>.
+              </span>
+              <button type="button" onClick={dropDraft} className="py-1 font-semibold text-ink-light">Discard</button>
+              <button
+                type="button"
+                onClick={() => { setAiGenerated(draft.aiGenerated); setFormValues(draft.values); setMode(draft.mode); }}
+                className="py-1 font-semibold text-brick"
+              >
+                Continue
+              </button>
+            </div>
+          )}
           <form onSubmit={handleSmartSubmit} className="card p-4 sm:p-5">
             <label className="label" htmlFor="smart">Paste a link or the recipe itself</label>
             <textarea
@@ -390,7 +460,7 @@ export default function NewRecipePage() {
                 onChange={(e) => { handleImageSelected(e); setMode("image"); }}
               />
             </label>
-            <button onClick={() => setMode("manual")} className="card flex flex-col gap-1 p-4 text-left hover:border-linen-400">
+            <button onClick={() => { setFormValues(null); setMode("manual"); }} className="card flex flex-col gap-1 p-4 text-left hover:border-linen-400">
               <span className="text-xl" aria-hidden>✏️</span>
               <span className="font-display text-lg leading-tight text-ink">Type it in</span>
               <span className="text-xs text-ink-light">Write the recipe yourself</span>
@@ -413,11 +483,57 @@ export default function NewRecipePage() {
             </button>
           </div>
           {urlError && (
-            <div className="text-sm text-brick">
-              {urlError}{" "}
-              <button type="button" onClick={() => setMode("image")} className="font-semibold underline">
-                Try a screenshot instead?
+            <div className="space-y-3 border-t border-linen-300/70 pt-4">
+              <p className="font-medium text-ink">{urlError}</p>
+              <p className="text-sm text-ink-light">
+                {httpLinkOrNull(url) ? (
+                  <a href={url} target="_blank" rel="noopener noreferrer" className="font-semibold text-brick">
+                    Open the {social ? "post" : "page"} ↗
+                  </a>
+                ) : (
+                  "Open the page"
+                )}
+                {social
+                  ? ", copy its caption, and paste it here."
+                  : ", copy the ingredients and steps, and paste them here. Extra text is fine."}
+              </p>
+              <textarea
+                id="rescueText"
+                aria-label={social ? "The post's caption" : "The recipe's text"}
+                rows={5}
+                className="input min-h-[120px] resize-y"
+                placeholder={social ? "Paste the caption" : "Paste the recipe"}
+                value={pastedText}
+                onChange={(e) => setPastedText(e.target.value)}
+              />
+              {textError && <p className="text-sm text-brick">{textError}</p>}
+              <button
+                type="button"
+                disabled={!pastedText.trim() || textImporting}
+                onClick={() => importText(pastedText, httpLinkOrNull(url), partial?.imageUrl ?? null)}
+                className="btn-primary w-full sm:w-auto"
+              >
+                {textImporting ? "Reading it…" : "Add recipe"}
               </button>
+              <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
+                <button type="button" onClick={() => setMode("image")} className="py-1 font-semibold text-brick">
+                  Use a screenshot instead
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    populateForm({
+                      title: "", imageUrl: null, description: null, servings: null, prepMinutes: null, cookMinutes: null,
+                      totalMinutes: null, category: null, cuisine: null, ingredients: [], instructions: [],
+                      ...partial,
+                      sourceUrl: httpLinkOrNull(url),
+                    })
+                  }
+                  className="py-1 font-semibold text-brick"
+                >
+                  Type it in
+                </button>
+              </div>
             </div>
           )}
           {urlError && webIdea && webIdea.url === url && (
@@ -445,10 +561,6 @@ export default function NewRecipePage() {
               </div>
             </div>
           )}
-          <p className="text-xs text-ink-light">
-            Works best on sites that publish structured recipe data (most food blogs and recipe sites do).
-            For Instagram and TikTok, use the shortcut in Settings or paste the caption.
-          </p>
         </form>
       )}
 
@@ -506,7 +618,7 @@ export default function NewRecipePage() {
       {mode === "manual" && (
         <div className="mt-6">
           <button type="button" onClick={startOver} className="mb-3 text-sm font-medium text-ink-light hover:text-ink">← Back</button>
-          <RecipeForm initial={emptyRecipeForm} onSubmit={handleSave} submitLabel="Save recipe" />
+          <RecipeForm initial={formValues ?? emptyRecipeForm} onSubmit={handleSave} onChange={keepDraft} submitLabel="Save recipe" />
         </div>
       )}
 
@@ -537,11 +649,12 @@ export default function NewRecipePage() {
             <span>
               {aiGenerated
                 ? "Written by Claude. Review it and save it to your box. It's marked “AI-generated” until you've cooked it."
-                : "Imported! Review and edit anything before saving."}
+                : `Got it: ${importedCount}. Check it over, or save it now and edit later.`}
             </span>
-            <button className="font-semibold hover:underline" onClick={startOver}>Start over</button>
+            <button type="submit" form={RECIPE_FORM_ID} className="btn-primary shrink-0">Save</button>
           </div>
-          <RecipeForm initial={formValues} onSubmit={handleSave} submitLabel="Save recipe" />
+          <button type="button" className="mb-3 text-sm font-medium text-ink-light hover:text-ink" onClick={() => { dropDraft(); startOver(); }}>← Start over</button>
+          <RecipeForm initial={formValues} onSubmit={handleSave} onChange={keepDraft} submitLabel="Save recipe" />
         </div>
       )}
     </div>

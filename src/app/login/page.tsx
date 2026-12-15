@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { AuthTabs } from "@/components/AuthTabs";
+import { AuthTabs, takeTypedEmail } from "@/components/AuthTabs";
 import CodeEntry from "@/components/CodeEntry";
 
 // Go back to the page that asked for the login (a shared recipe, say), but only
@@ -24,6 +24,10 @@ export default function LoginPage() {
   const [email, setEmail] = useState("");
   // Step two (typing the emailed code) starts once a code has been sent.
   const [codeSent, setCodeSent] = useState(false);
+  useEffect(() => {
+    const typed = takeTypedEmail();
+    if (typed) setEmail(typed);
+  }, []);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -76,7 +80,7 @@ export default function LoginPage() {
         />
       ) : (
         <>
-        <AuthTabs current="/login" />
+        <AuthTabs current="/login" email={email} />
         <form onSubmit={handleSubmit} className="card mt-4 space-y-4 p-6">
           <div>
             <label className="label" htmlFor="email">Email</label>

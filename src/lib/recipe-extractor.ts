@@ -47,6 +47,15 @@ function textOf(value: unknown): string | null {
 // Main Course, Poultry"), sometimes an actual array. This splits everything
 // into individual terms, matches the first one found in our fixed CATEGORIES
 // list to use as the real category, and returns any leftover terms as tags.
+const CATEGORY_WORDS: [RegExp, (typeof CATEGORIES)[number]][] = [
+  [/^(mains?|main (course|dish)(es)?|entr[ée]es?|supper)$/i, "Dinner"],
+  [/^brunch$/i, "Breakfast"],
+  [/^desserts|^(cakes?|cookies|baked treats|sweets)$/i, "Dessert"],
+  [/^snacks|^(appetizers?|starters?)$/i, "Snack"],
+  [/^(drinks|beverages?|cocktails?)$/i, "Drink"],
+  [/^(sides|side dish(es)?)$/i, "Side"],
+  [/^(sauces?|condiments?|dressings?)$/i, "Sauce/Base"],
+];
 export function categoryAndTagsOf(value: unknown): { category: string | null; tags: string[] } {  let terms: string[] = [];
   if (typeof value === "string") {
     terms = value.split(",").map((t) => t.trim()).filter(Boolean);
@@ -65,6 +74,17 @@ export function categoryAndTagsOf(value: unknown): { category: string | null; ta
       category = match;
     } else {
       leftoverTags.push(term);
+    }
+  }
+
+  // No exact match: go by the words sites commonly use instead. They stay on as tags.
+  if (!category) {
+    for (const term of terms) {
+      const match = CATEGORY_WORDS.find(([pattern]) => pattern.test(term));
+      if (match) {
+        category = match[1];
+        break;
+      }
     }
   }
 
@@ -224,7 +244,11 @@ export async function extractRecipeFromUrl(url: string): Promise<ExtractedRecipe
       signal: AbortSignal.timeout(15000),
     });
     if (!res.ok) {
-      throw new RecipeExtractionError(`The page returned an error (HTTP ${res.status}).`);
+      throw new RecipeExtractionError(
+        res.status === 404 || res.status === 410
+          ? "That page doesn't exist any more. Check the link, or paste the recipe's text below."
+          : "This site doesn't let other apps read its recipes, but you can still save it."
+      );
     }
     html = await res.text();
   } catch (err) {

@@ -1,6 +1,6 @@
 import { combineQuantities, genericIngredientName, guessSection, type Section } from "@/lib/grocery";
 import type { ParsedIngredient } from "@/lib/ingredient-parser";
-import { formatScaledNumber, parseQuantityToNumber, scaleQuantityText } from "@/lib/scale-quantity";
+import { formatScaledNumber, parseQuantityToNumber, scaleQuantityText, splitSecondAmount } from "@/lib/scale-quantity";
 import { reparsed } from "@/lib/units";
 
 // Turns the ingredients of one recipe, or of a week of planned meals, into a
@@ -154,7 +154,8 @@ export function buildChecklist(
 
   for (const recipe of recipes) {
     for (const raw of recipe.ingredients) {
-      const ing = reparsed(raw);
+      const read = reparsed(raw);
+      const ing = { ...read, item: splitSecondAmount(read.item, read.unit).rest.trim() };
       const { quantity, unit } = amountOf(ing);
       const container = CONTAINER_UNIT.test(unit);
       // Keep containers in the name: "cans" + "black beans" is "Can of black beans".

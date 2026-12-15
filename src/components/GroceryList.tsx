@@ -400,6 +400,11 @@ export function GroceryList({ token, householdName }: { token: string; household
       {loaded && isEmpty && (
         <p className="py-10 text-center text-ink-light">
           {activeView === "all" ? "The list is empty 🎉" : `Nothing on the ${storeLabel(activeView)} list 🎉`}
+          {activeView === "all" && (
+            <span className="mx-auto mt-1 block max-w-xs text-sm">
+              Type what you need above. To shop for a recipe, open it and tap “Add all to groceries”.
+            </span>
+          )}
         </p>
       )}
 

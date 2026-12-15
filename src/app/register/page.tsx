@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { AuthTabs } from "@/components/AuthTabs";
+import { AuthTabs, takeTypedEmail } from "@/components/AuthTabs";
 import CodeEntry from "@/components/CodeEntry";
 
 export default function RegisterPage() {
@@ -16,6 +16,10 @@ export default function RegisterPage() {
   const [loading, setLoading] = useState(false);
   // Step two (typing the emailed code) starts once the form is accepted.
   const [codeSent, setCodeSent] = useState(false);
+  useEffect(() => {
+    const typed = takeTypedEmail();
+    if (typed) setEmail(typed);
+  }, []);
 
   // Sends the form; the server checks it and emails a code. The account itself is only
   // created once the code is typed in. Returns a message on failure, or null when sent.
@@ -64,7 +68,7 @@ export default function RegisterPage() {
         />
       ) : (
         <>
-        <AuthTabs current="/register" />
+        <AuthTabs current="/register" email={email} />
         <form onSubmit={handleSubmit} className="card mt-4 space-y-4 p-6">
           <div role="group" aria-label="New or existing household" className="grid grid-cols-2 gap-2">
             {([["create", "Start a household"], ["join", "Join with an invite"]] as const).map(([id, label]) => (
@@ -100,6 +104,7 @@ export default function RegisterPage() {
                 value={householdName}
                 onChange={(e) => setHouseholdName(e.target.value)}
               />
+              <p className="mt-1 text-xs text-ink-light">Everyone at home can share the same recipes, plan and grocery list.</p>
             </div>
           ) : (
             <div>

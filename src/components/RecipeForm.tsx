@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CATEGORIES } from "@/lib/constants";
 import { parseIngredientLines } from "@/lib/ingredient-parser";
 import { proxiedImageUrl } from "@/lib/image-proxy";
@@ -24,6 +24,9 @@ export interface RecipeFormValues {
   tagsText: string; // comma separated
 }
 
+/** So a Save button can sit outside the form, at the top of the page. */
+export const RECIPE_FORM_ID = "recipe-form";
+
 export const emptyRecipeForm: RecipeFormValues = {
   title: "",
   sourceUrl: null,
@@ -45,13 +48,19 @@ export const emptyRecipeForm: RecipeFormValues = {
 export function RecipeForm({
   initial,
   onSubmit,
+  onChange,
   submitLabel,
 }: {
   initial: RecipeFormValues;
   onSubmit: (values: RecipeFormValues) => Promise<void>;
+  /** Called as things are typed, so an unsaved recipe can be kept. */
+  onChange?: (values: RecipeFormValues) => void;
   submitLabel: string;
 }) {
   const [values, setValues] = useState<RecipeFormValues>(initial);
+  const latestOnChange = useRef(onChange);
+  latestOnChange.current = onChange;
+  useEffect(() => latestOnChange.current?.(values), [values]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showPhotoPicker, setShowPhotoPicker] = useState(false);
@@ -99,50 +108,89 @@ export function RecipeForm({
     }
   }
 
-  const uploadedPhoto = !!values.imageUrl && values.imageUrl.startsWith("https://uploads.recipebox.invalid/");
-
   const ingredientPreview = parseIngredientLines(values.ingredientsText);
   const groupCount = new Set(ingredientPreview.map((p) => p.group).filter(Boolean)).size;
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div className="sm:col-span-2">
-          <label className="label">Title</label>
-          <input className="input" value={values.title} onChange={(e) => set("title", e.target.value)} required />
+    <form id={RECIPE_FORM_ID} onSubmit={handleSubmit} className="space-y-6">
+      <div>
+        <label className="label" htmlFor="title">Title</label>
+        <input id="title" className="input scroll-mt-32" placeholder="e.g. Grandma's pancakes" value={values.title} onChange={(e) => set("title", e.target.value)} required />
+      </div>
+
+      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+        <div>
+          <label className="label">Ingredients, one per line</label>
+          <textarea
+            className="input text-base"
+            rows={12}
+            placeholder={"2 cups flour\n1 tsp salt\n3 large eggs\n\nFor the frosting:\n1 cup butter\n2 cups powdered sugar"}
+            value={values.ingredientsText}
+            onChange={(e) => set("ingredientsText", e.target.value)}
+          />
+          <p className="mt-1 text-xs text-ink-light">
+            To split ingredients into parts, put a heading on its own line ending in a colon, like &ldquo;Meatballs:&rdquo;.
+          </p>
+          {ingredientPreview.length > 0 && (
+            <div className="mt-2 rounded-md bg-linen-100 p-3 text-xs text-ink-light">
+              <p className="mb-1 font-semibold uppercase tracking-wide">How the app reads it</p>
+              <ul className="space-y-0.5">
+                {ingredientPreview.slice(0, 4).map((p, i) => (
+                  <li key={i}>
+                    {p.quantity && <span className="measure">{p.quantity} </span>}
+                    {p.unit && <span className="measure">{p.unit} </span>}
+                    {p.item}
+                  </li>
+                ))}
+                {ingredientPreview.length > 4 && <li>… {ingredientPreview.length - 4} more</li>}
+                {groupCount > 0 && <li>In {groupCount} group{groupCount === 1 ? "" : "s"}</li>}
+              </ul>
+            </div>
+          )}
         </div>
         <div>
-          <label className="label">{uploadedPhoto ? "Photo" : "Image URL"}</label>
-          {uploadedPhoto ? (
-            // An uploaded photo has no real web address to show or edit.
-            <div className="flex items-center gap-3">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={proxiedImageUrl(values.imageUrl!)} alt="" className="h-11 w-11 rounded-lg object-cover" />
-              <span className="text-sm text-ink-light">Your uploaded photo</span>
-              <button type="button" onClick={() => set("imageUrl", null)} className="ml-auto text-xs text-ink-light hover:underline">
+          <label className="label">Steps, one per line</label>
+          <textarea
+            className="input text-base"
+            rows={12}
+            placeholder={"Preheat oven to 350°F.\nWhisk dry ingredients together.\nBake for 25 minutes."}
+            value={values.instructionsText}
+            onChange={(e) => set("instructionsText", e.target.value)}
+          />
+        </div>
+      </div>
+
+      <div>
+        <p className="label">Photo</p>
+        <div className="flex items-center gap-3">
+          {values.imageUrl && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={proxiedImageUrl(values.imageUrl)} alt="" className="h-20 w-20 shrink-0 rounded-xl bg-linen-200 object-cover" />
+          )}
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={() => setShowPhotoPicker((v) => !v)} className="btn-secondary">
+              {values.imageUrl ? "Change photo" : "Add a photo"}
+            </button>
+            {values.imageUrl && (
+              <button
+                type="button"
+                onClick={() => { set("imageUrl", null); set("imageAttributionName", null); set("imageAttributionUrl", null); }}
+                className="btn-ghost"
+              >
                 Remove
               </button>
-            </div>
-          ) : (
-            <input className="input" value={values.imageUrl ?? ""} onChange={(e) => { set("imageUrl", e.target.value || null); set("imageAttributionName", null); set("imageAttributionUrl", null); }} />
-          )}
-          <button
-            type="button"
-            onClick={() => setShowPhotoPicker((v) => !v)}
-            className="mt-1 text-xs font-medium text-forest hover:underline"
-          >
-            {values.imageUrl ? "Choose a different photo" : "Find or upload a photo"}
-          </button>
-          {values.imageAttributionName && values.imageAttributionUrl && (
-            <p className="mt-1 text-[10px] text-ink-light">
-              Photo by{" "}
-              <a href={values.imageAttributionUrl} target="_blank" rel="noreferrer" className="underline">
-                {values.imageAttributionName}
-              </a>{" "}
-              on Unsplash
-            </p>
-          )}
+            )}
+          </div>
         </div>
+        {values.imageAttributionName && values.imageAttributionUrl && (
+          <p className="mt-1 text-[10px] text-ink-light">
+            Photo by{" "}
+            <a href={values.imageAttributionUrl} target="_blank" rel="noreferrer" className="underline">
+              {values.imageAttributionName}
+            </a>{" "}
+            on Unsplash
+          </p>
+        )}
       </div>
 
       {showPhotoPicker && (
@@ -152,32 +200,6 @@ export function RecipeForm({
           onClose={() => setShowPhotoPicker(false)}
         />
       )}
-
-      <div>
-        <label className="label" htmlFor="sourceUrl">Link to the original recipe (optional)</label>
-        <input
-          id="sourceUrl"
-          className="input"
-          type="text"
-          inputMode="url"
-          autoCapitalize="none"
-          autoCorrect="off"
-          placeholder="https://…"
-          value={values.sourceUrl ?? ""}
-          onChange={(e) => set("sourceUrl", e.target.value || null)}
-        />
-        <p className="mt-1 text-xs text-ink-light">Shows as &ldquo;View original&rdquo; on the recipe.</p>
-      </div>
-
-      <div>
-        <label className="label">Description</label>
-        <textarea
-          className="input"
-          rows={2}
-          value={values.description ?? ""}
-          onChange={(e) => set("description", e.target.value || null)}
-        />
-      </div>
 
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-6">
         <div>
@@ -226,6 +248,21 @@ export function RecipeForm({
         </div>
       </div>
 
+      <details className="rounded-2xl border border-linen-300/70 bg-white px-4">
+        <summary className="cursor-pointer py-3 font-medium text-ink">
+          More details <span className="text-sm font-normal text-ink-light">· description, tags, original link</span>
+        </summary>
+        <div className="space-y-5 pb-5 pt-2">
+      <div>
+        <label className="label">Description</label>
+        <textarea
+          className="input"
+          rows={2}
+          value={values.description ?? ""}
+          onChange={(e) => set("description", e.target.value || null)}
+        />
+      </div>
+
       <div>
         <label className="label">Tags (comma separated)</label>
         <input
@@ -236,47 +273,24 @@ export function RecipeForm({
         />
       </div>
 
-      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-        <div>
-          <label className="label">Ingredients — one per line</label>
-          <textarea
-            className="input font-mono text-sm"
-            rows={12}
-            placeholder={"2 cups flour\n1 tsp salt\n3 large eggs\n\nFor the frosting:\n1 cup butter\n2 cups powdered sugar"}
-            value={values.ingredientsText}
-            onChange={(e) => set("ingredientsText", e.target.value)}
-          />
-          <p className="mt-1 text-xs text-ink-light">
-            To split ingredients into parts, put a heading on its own line ending in a colon, like &ldquo;Meatballs:&rdquo;.
-          </p>
-          {ingredientPreview.length > 0 && (
-            <div className="mt-2 rounded-md bg-linen-100 p-3 text-xs text-ink-light">
-              <p className="mb-1 font-semibold uppercase tracking-wide">Parsed preview</p>
-              <ul className="space-y-0.5">
-                {ingredientPreview.slice(0, 4).map((p, i) => (
-                  <li key={i}>
-                    {p.quantity && <span className="measure">{p.quantity} </span>}
-                    {p.unit && <span className="measure">{p.unit} </span>}
-                    {p.item}
-                  </li>
-                ))}
-                {ingredientPreview.length > 4 && <li>… {ingredientPreview.length - 4} more</li>}
-                {groupCount > 0 && <li>In {groupCount} group{groupCount === 1 ? "" : "s"}</li>}
-              </ul>
-            </div>
-          )}
-        </div>
-        <div>
-          <label className="label">Instructions — one step per line</label>
-          <textarea
-            className="input text-sm"
-            rows={12}
-            placeholder={"Preheat oven to 350°F.\nWhisk dry ingredients together.\nBake for 25 minutes."}
-            value={values.instructionsText}
-            onChange={(e) => set("instructionsText", e.target.value)}
-          />
-        </div>
+      <div>
+        <label className="label" htmlFor="sourceUrl">Link to the original recipe (optional)</label>
+        <input
+          id="sourceUrl"
+          className="input"
+          type="text"
+          inputMode="url"
+          autoCapitalize="none"
+          autoCorrect="off"
+          placeholder="https://…"
+          value={values.sourceUrl ?? ""}
+          onChange={(e) => set("sourceUrl", e.target.value || null)}
+        />
+        <p className="mt-1 text-xs text-ink-light">Shows as &ldquo;View original&rdquo; on the recipe.</p>
       </div>
+
+        </div>
+      </details>
 
       {error && <p className="text-sm text-brick">{error}</p>}
 

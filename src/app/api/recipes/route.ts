@@ -50,8 +50,10 @@ export async function GET(req: Request) {
       ...(q
         ? {
             OR: [
-              { title: { contains: q } },
-              { description: { contains: q } },
+              { title: { contains: q, mode: "insensitive" as const } },
+              { description: { contains: q, mode: "insensitive" as const } },
+              { ingredientsJson: { contains: q, mode: "insensitive" as const } },
+              { tags: { some: { tag: { name: { contains: q, mode: "insensitive" as const } } } } },
             ],
           }
         : {}),

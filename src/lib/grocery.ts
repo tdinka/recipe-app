@@ -82,7 +82,7 @@ const KEYWORDS: Record<Exclude<Section, "Other">, string[]> = {
   Deli: ["deli", "salami", "prosciutto", "pepperoni", "hummus", "rotisserie chicken", "sliced turkey", "lunch meat"],
   "Dairy & Eggs": ["milk", "egg", "cheese", "butter", "yogurt", "cream", "sour cream", "cream cheese", "half and half", "cottage cheese", "oat milk", "almond milk", "mozzarella", "parmesan", "cheddar", "feta", "ghee", "creamer"],
   Frozen: ["ice cream", "popsicle", "gelato", "sorbet", "frozen pizza"],
-  Pantry: ["pasta", "spaghetti", "penne", "noodle", "rice", "flour", "sugar", "brown sugar", "oil", "olive oil", "vinegar", "salt", "black pepper", "spice", "cumin", "paprika", "cinnamon", "oregano", "garlic powder", "onion powder", "sauce", "tomato sauce", "pasta sauce", "marinara", "salsa", "soy sauce", "hot sauce", "ketchup", "mustard", "mayo", "mayonnaise", "dressing", "peanut butter", "almond butter", "jam", "jelly", "honey", "bean", "black bean", "chickpea", "lentil", "broth", "chicken broth", "chicken stock", "stock", "canned", "soup", "baking soda", "baking powder", "vanilla", "yeast", "coconut milk", "quinoa", "tuna", "olive"],
+  Pantry: ["pasta", "spaghetti", "penne", "noodle", "rice", "flour", "sugar", "brown sugar", "oil", "olive oil", "vinegar", "salt", "black pepper", "spice", "cumin", "paprika", "cinnamon", "oregano", "garlic powder", "onion powder", "sauce", "crushed tomato", "tomato sauce", "pasta sauce", "marinara", "salsa", "soy sauce", "hot sauce", "ketchup", "mustard", "mayo", "mayonnaise", "dressing", "peanut butter", "almond butter", "jam", "jelly", "honey", "bean", "black bean", "chickpea", "lentil", "broth", "chicken broth", "chicken stock", "stock", "canned", "soup", "baking soda", "baking powder", "vanilla", "yeast", "coconut milk", "quinoa", "tuna", "olive"],
   Breakfast: ["cereal", "oatmeal", "oat", "granola", "pancake mix", "waffle", "maple syrup", "syrup"],
   Snacks: ["chip", "tortilla chip", "cracker", "pretzel", "popcorn", "cookie", "nut", "almond", "cashew", "walnut", "trail mix", "granola bar", "candy", "chocolate", "fruit snack", "goldfish"],
   Beverages: ["water", "sparkling water", "soda", "juice", "orange juice", "apple juice", "coffee", "tea", "kombucha", "wine", "beer", "seltzer", "lemonade", "la croix"],
@@ -140,9 +140,9 @@ const PREP_PATTERN = new RegExp(
 );
 // Amounts written as words, e.g. "a pinch of salt" or "1 (14 oz) can tomatoes".
 const LEADING_AMOUNT = new RegExp(
-  "^(?:(?:a|an|some|few|handfuls?|pinch(?:es)?|dash(?:es)?|splash|cans?|jars?|packages?|pkg|bags?|box|boxes|bottles?|" +
+  "^(?:(?:a|an|each|some|few|handfuls?|pinch(?:es)?|dash(?:es)?|splash|cans?|jars?|packages?|pkg|bags?|box|boxes|bottles?|" +
     "bunch(?:es)?|heads?|cloves?|sticks?|stalks?|ribs?|sprigs?|pods?|pieces?|c|cups?|tbsps?|tablespoons?|tsps?|teaspoons?|" +
-    "oz|ounces?|lbs?|pounds?|g|gm|grams?|kg|ml|liters?|litres?)\\.?(?:\\s+|$))+(?:of\\s+)?"
+    "oz|ounces?|lbs?|pounds?|g|gm|grams?|kg|ml|l|liters?|litres?|quarts?|pints?|gallons?)\\.?(?:\\s+|$))+(?:of\\s+)?"
 );
 // Left over when a recipe offers two versions ("full-fat or low-fat yogurt"): not a product by itself.
 const NOT_A_PRODUCT = /^(full-fat|low-fat|reduced-fat|nonfat|store-bought|homemade|freshly ground|ground|dry|ripe|light|dark)$/;
@@ -190,7 +190,8 @@ function cleanPart(part: string): string {
   name = name.replace(/^to\s+[\d\s/.½¼¾⅓⅔⅛-]+/, ""); // the rest of "1 to 1 1/2 pounds"
   name = name.replace(LEADING_AMOUNT, "");
   name = name.replace(/^(juice|zest) of\s+(\d+\s+|an?\s+)?/, ""); // "juice of 1 lemon" → "lemon"
-  name = name.replace(PREP_PATTERN, " ").trim();
+  // Crushed tomatoes come in a can; "crushed" isn't something you do to fresh ones.
+  if (!/^crushed tomato(es)?$/.test(name.trim())) name = name.replace(PREP_PATTERN, " ").trim();
   name = name.replace(LEADING_AMOUNT, ""); // again, for "large cloves garlic"
   name = name.replace(/^garlic cloves?$/, "garlic");
   name = name.replace(/[^\p{L}\p{N}'&\s-]/gu, " ").replace(/\s+/g, " ").replace(/^[\s-]+|[\s-]+$/g, "");
@@ -200,7 +201,11 @@ function cleanPart(part: string): string {
 // Turns a recipe ingredient into a plain grocery item name:
 // "all-purpose flour, sifted" → "Flour", "a pinch of salt" → "Salt".
 export function genericIngredientName(ingredient: string): string {
-  const lower = ingredient.toLowerCase().replace(/\s+/g, " ").trim();
+  const lower = ingredient
+    .toLowerCase()
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/^([a-z]+ )?\/ ?[\d\s/.]+ ?[a-z]+ /, "$1"); // "cups / 400g lentils" gives the amount twice
   const container = containerName(lower);
   if (container) return container;
 

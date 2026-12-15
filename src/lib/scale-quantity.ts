@@ -93,3 +93,38 @@ export function scaleQuantityText(raw: string, scale: number): string {
   if (low === null || high === null) return raw;
   return `${formatScaledNumber(low * scale)}-${formatScaledNumber(high * scale)}`;
 }
+
+// Older imports glued "1½" into "11/2"; nobody measures eleven halves.
+export function unglueFractions(text: string): string {
+  return text.replace(/(^|[^\d/])([1-9])([1-7])\/([2348])(?![\d/])/g, (whole, before, n, top, bottom) =>
+    Number(top) < Number(bottom) ? `${before}${n} ${top}/${bottom}` : whole
+  );
+}
+
+const NUM = "\\d+(?:\\.\\d+)?(?:\\s+\\d+\\/\\d+|\\/\\d+)?(?:\\s*[-–]\\s*\\d+(?:\\.\\d+)?(?:\\s+\\d+\\/\\d+|\\/\\d+)?)?";
+const MEASURE =
+  "(?:grams?|gms?|g|kgs?|kilograms?|ml|millilit(?:er|re)s?|lit(?:er|re)s?|l|oz|ounces?|lbs?|pounds?|cups?|quarts?|pints?|tbsp|tablespoons?|tsp|teaspoons?|sticks?)";
+const AMOUNT = `${NUM}\\s*${MEASURE}\\b\\.?`;
+// The same amount said again at the start of the item: "/ 400g lentils", "(200 g) sugar", "/ 1.5 quarts (6 cups) stock".
+const SECOND_AMOUNT = new RegExp(
+  `^(?:\\s*\\/\\s*${AMOUNT}|\\s*\\(\\s*(?:(?:about|roughly|approx\\.?)\\s+)?${AMOUNT}(?:\\s*[;,/]\\s*${AMOUNT})*\\s*\\))+`,
+  "i"
+);
+const MEASURED = new RegExp(`^${MEASURE}\\.?$`, "i");
+// The end of a range the reader split: "1" + "to 1 1/2 pounds pasta".
+const RANGE_END = new RegExp(`^to\\s+(${NUM})(?=\\s)`, "i");
+
+/** Splits off an amount repeated in other units, so it can be scaled or dropped. */
+export function splitSecondAmount(item: string, unit: string | null): { second: string; rest: string } {
+  // "1 (14 oz) can" has no unit: there the 14 oz is the size of the can, which never scales.
+  const second = unit && MEASURED.test(unit) ? item.match(SECOND_AMOUNT)?.[0] ?? "" : "";
+  return { second, rest: item.slice(second.length) };
+}
+
+/** An ingredient's name at the chosen scale: any second amount in it grows with the first. */
+export function scaleItemText(item: string, unit: string | null, scale: number): string {
+  if (scale === 1) return item;
+  const { second, rest } = splitSecondAmount(item, unit);
+  if (second) return second.replace(new RegExp(NUM, "g"), (n) => scaleQuantityText(n, scale)) + rest;
+  return unit ? item : item.replace(RANGE_END, (_, n) => `to ${scaleQuantityText(n, scale)}`);
+}

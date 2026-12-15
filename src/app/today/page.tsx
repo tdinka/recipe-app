@@ -7,6 +7,7 @@ import { addDays, format, startOfWeek } from "date-fns";
 import { RecipeCard, type RecipeCardData } from "@/components/RecipeCard";
 import { MEAL_TYPES } from "@/lib/constants";
 import { proxiedImageUrl } from "@/lib/image-proxy";
+import { GettingStarted, Welcome } from "@/components/GettingStarted";
 
 interface PlanEntry {
   id: string;
@@ -35,11 +36,12 @@ export default function TodayPage() {
       .catch(() => setEntries([]));
     fetch("/api/recipes")
       .then((r) => r.json())
-      .then((json) => setRecipes(json.recipes ?? []))
-      .catch(() => setRecipes([]));
+      .then((json) => { if (json.recipes) setRecipes(json.recipes); })
+      .catch(() => {}); // Not "no recipes": a failed load must not look like a brand-new box.
   }, []);
 
   if (!today) return null;
+  if (recipes && recipes.length === 0) return <Welcome />;
 
   const todayStr = format(today, "yyyy-MM-dd");
   const weekStart = startOfWeek(today, { weekStartsOn: 1 });
@@ -60,9 +62,11 @@ export default function TodayPage() {
       <p className="text-sm font-medium text-ink-light">{format(today, "EEEE, MMMM d")}</p>
       <h1 className="page-title mt-0.5">{hero && hero.mealType !== "Dinner" ? "Today" : "Tonight"}</h1>
 
+      {recipes && recipes.length <= 5 && <GettingStarted firstRecipeId={recipes[0].id} />}
+
       {/* What's for dinner */}
       <section className="mt-4">
-        {entries === null ? (
+        {entries === null || (recipes === null && !hero) ? (
           <div className="h-56 animate-pulse rounded-3xl bg-linen-200" />
         ) : hero ? (
           <Link href={`/recipes/${hero.recipe.id}`} className="group relative block overflow-hidden rounded-3xl bg-ink">
@@ -190,14 +194,6 @@ export default function TodayPage() {
             {recent.map((r) => <RecipeCard key={r.id} recipe={r} />)}
           </div>
         </section>
-      )}
-
-      {recipes && recipes.length === 0 && (
-        <div className="card mt-9 p-8 text-center">
-          <p className="font-display text-xl text-ink">Your box is empty.</p>
-          <p className="mt-1 text-sm text-ink-light">Paste a link from any recipe site to add your first one.</p>
-          <Link href="/recipes/new" className="btn-primary mt-4">Add a recipe</Link>
-        </div>
       )}
     </div>
   );

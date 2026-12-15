@@ -1,5 +1,5 @@
 import { parseIngredientLine, type ParsedIngredient } from "@/lib/ingredient-parser";
-import { formatScaledNumber, parseQuantityToNumber } from "@/lib/scale-quantity";
+import { formatScaledNumber, parseQuantityToNumber, unglueFractions } from "@/lib/scale-quantity";
 
 // Showing a recipe's amounts in metric or US units. Nothing saved is changed:
 // this only affects what is shown on the recipe page and in cook mode.
@@ -178,6 +178,8 @@ export function convertMeasure(
 
 /** Recipes saved before a way of writing amounts was understood are read again for display. */
 export function reparsed<T extends { raw?: string; quantity: string | null; unit: string | null; item: string }>(ing: T): T {
+  if (ing.quantity && unglueFractions(ing.quantity) !== ing.quantity) ing = { ...ing, quantity: unglueFractions(ing.quantity) };
+  if (unglueFractions(ing.item) !== ing.item) ing = { ...ing, item: unglueFractions(ing.item) };
   if (!ing.raw) return ing;
   const again: ParsedIngredient = parseIngredientLine(ing.raw);
   // No amount or unit was found when it was saved ("220gm sugar", "190 gm flour").

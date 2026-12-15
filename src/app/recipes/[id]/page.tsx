@@ -8,7 +8,7 @@ import { addDays, format } from "date-fns";
 import { MEAL_TYPES } from "@/lib/constants";
 import { CookMode } from "@/components/CookMode";
 import { GroceryChecklist } from "@/components/GroceryChecklist";
-import { scaleQuantityText, formatScaledNumber } from "@/lib/scale-quantity";
+import { scaleItemText, scaleQuantityText, formatScaledNumber } from "@/lib/scale-quantity";
 import { convertMeasure, convertTemperatures, reparsed, UNIT_SYSTEMS, type UnitSystem } from "@/lib/units";
 import { startsGroup, type ParsedIngredient } from "@/lib/ingredient-parser";
 import { PhotoPicker, type SelectedPhoto } from "@/components/PhotoPicker";
@@ -107,6 +107,7 @@ function CheckIcon() {
 }
 
 const UNITS_KEY = "recipe-box-units";
+const ICON_HELP_KEY = "recipe-box-icon-help-seen";
 
 export default function RecipeDetailPage() {
   const params = useParams<{ id: string }>();
@@ -148,6 +149,30 @@ export default function RecipeDetailPage() {
   // Ingredients sent to the grocery list from this page, by row number.
   const [listAdds, setListAdds] = useState<Map<number, "adding" | "added" | "error">>(new Map());
   const [listMessage, setListMessage] = useState<string | null>(null);
+  useEffect(() => {
+    if (!listMessage) return;
+    const timer = setTimeout(() => setListMessage(null), 5000);
+    return () => clearTimeout(timer);
+  }, [listMessage]);
+
+  // What the two icons beside each ingredient do: shown until it's been read once.
+  const [iconHelp, setIconHelp] = useState(false);
+  useEffect(() => setIconHelp(!window.localStorage.getItem(ICON_HELP_KEY)), []);
+  function hideIconHelp() {
+    window.localStorage.setItem(ICON_HELP_KEY, "1");
+    setIconHelp(false);
+  }
+
+  // Right after a household's very first recipe is saved: what to do with it.
+  const [firstSave, setFirstSave] = useState(false);
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("saved") !== "1") return;
+    window.history.replaceState(null, "", window.location.pathname);
+    fetch("/api/onboarding", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((p) => setFirstSave(p?.recipes === 1))
+      .catch(() => {});
+  }, []);
 
   // "I'm out" swaps for tonight, by ingredient row. Saved with the recipe for a day so every
   // device in the household shows them; the recipe's own ingredients never change.
@@ -232,6 +257,12 @@ export default function RecipeDetailPage() {
     });
   }, [params.id]);
 
+  // "Getting started" links straight to the grocery button, which only exists once the recipe has loaded.
+  const loaded = recipe !== null;
+  useEffect(() => {
+    if (loaded && window.location.hash === "#groceries") document.getElementById("groceries")?.scrollIntoView({ block: "center" });
+  }, [loaded]);
+
   async function handleMarkTested() {
     const res = await fetch(`/api/recipes/${params.id}/tested`, { method: "POST" });
     if (res.ok) setRecipe((r) => (r ? { ...r, aiGenerated: false } : r));
@@ -302,7 +333,7 @@ export default function RecipeDetailPage() {
   const ingredientText = (ing: ParsedIngredient) => {
     const shown = reparsed(ing);
     const m = measure(shown.quantity, shown.unit, shown.item);
-    return [m.quantity, m.unit, shown.item].filter(Boolean).join(" ");
+    return [m.quantity, m.unit, scaleItemText(shown.item, shown.unit, scale)].filter(Boolean).join(" ");
   };
   const stepText = (step: string) => convertTemperatures(step, units);
   const planDays = Array.from({ length: 14 }, (_, i) => addDays(new Date(), i));
@@ -441,6 +472,16 @@ export default function RecipeDetailPage() {
         </div>
       )}
 
+      {firstSave && (
+        <div className="mt-5 rounded-2xl bg-forest-50 p-4 text-forest-dark" role="status">
+          <p className="font-display text-xl">Your first recipe is saved 🎉</p>
+          <p className="mt-1 text-sm">Cooking it soon? Put it on a day, or send its ingredients to your grocery list.</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button type="button" onClick={() => { setShowPlan(true); setFirstSave(false); }} className="btn-secondary !bg-white">Add to plan</button>
+            <button type="button" onClick={() => { setShowChecklist(true); setFirstSave(false); }} className="btn-secondary !bg-white">Add to groceries</button>
+          </div>
+        </div>
+      )}
       <h1 className="page-title mt-5 break-words">{recipe.title}</h1>
       {(meta.length > 0 || recipe.rating === 1) && (
         <p className="mt-2 text-sm text-ink-light">
@@ -571,6 +612,13 @@ export default function RecipeDetailPage() {
               )}
             </div>
           )}
+          {iconHelp && recipe.ingredients.length > 0 && (
+            <div className="mt-3 rounded-2xl bg-linen-200/70 px-4 py-3 text-sm text-ink">
+              <p className="flex items-center gap-2"><SwapIcon /> Out of something? Get a swap.</p>
+              <p className="mt-1.5 flex items-center gap-2"><CartIcon /> Add it to your grocery list.</p>
+              <button type="button" onClick={hideIconHelp} className="mt-1.5 py-1 font-semibold text-brick">Got it</button>
+            </div>
+          )}
           <ul className="mt-3 text-base">
             {recipe.ingredients.map((ing, i) => {
               const checked = checkedIngredients.has(i);
@@ -609,7 +657,7 @@ export default function RecipeDetailPage() {
                     <span className={checked ? "line-through" : ""}>
                       {shownMeasure.quantity && <span className="measure">{shownMeasure.quantity} </span>}
                       {shownMeasure.unit && <span className="measure">{shownMeasure.unit} </span>}
-                      {shown.item}
+                      {scaleItemText(shown.item, shown.unit, scale)}
                     </span>
                     )}
                   </button>
@@ -667,15 +715,17 @@ export default function RecipeDetailPage() {
             {recipe.ingredients.length === 0 && <li className="text-ink-light">No ingredients listed.</li>}
           </ul>
           {recipe.ingredients.length > 0 && (
-            <button type="button" onClick={() => setShowChecklist(true)} className="btn-secondary mt-4 w-full">
+            <button id="groceries" type="button" onClick={() => setShowChecklist(true)} className="btn-secondary mt-4 w-full scroll-mt-40">
               <CartIcon /> Add all to groceries
             </button>
           )}
           {listMessage && (
-            <p className="mt-2 text-xs text-ink-light" role="status">
-              {listMessage}{" "}
-              <Link href="/grocery-list" className="font-semibold text-brick">See list</Link>
-            </p>
+            <div className="fixed inset-x-0 bottom-24 z-40 flex justify-center px-4 md:bottom-6">
+              <p className="flex items-center gap-4 rounded-full bg-ink px-5 py-3 text-sm text-white shadow-float" role="status">
+                {listMessage}
+                <Link href="/grocery-list" className="shrink-0 font-semibold underline">See list</Link>
+              </p>
+            </div>
           )}
           {units !== "original" && (
             <p className="mt-2 text-xs text-ink-light">

@@ -72,6 +72,7 @@ export default function CodeEntry({
       <button type="submit" disabled={loading} className="btn-primary w-full">
         {loading ? "Signing in…" : "Sign in"}
       </button>
+      <p className="text-xs text-ink-light">Not there after a minute? Check your spam folder.</p>
       <div className="flex justify-between text-sm">
         <button type="button" onClick={resend} className="font-semibold text-forest hover:underline">
           Send a new code
