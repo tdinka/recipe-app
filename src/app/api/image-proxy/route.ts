@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { isUploadedImageUrl, loadImageCopy } from "@/lib/stored-image";
+import { safeFetch } from "@/lib/safe-fetch";
 
 export async function GET(req: NextRequest) {
   const url = req.nextUrl.searchParams.get("url");
@@ -47,15 +48,21 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "Image not found" }, { status: 404 });
   }
 
-  const res = await fetch(target.toString(), {
+  // safeFetch refuses addresses that aren't on the public internet.
+  const res = await safeFetch(target, {
     headers: { "User-Agent": "Mozilla/5.0 (compatible; RecipeBox/1.0)" },
-  });
+    signal: AbortSignal.timeout(15000),
+  }).catch(() => null);
 
-  if (!res.ok || !res.body) {
+  if (!res || !res.ok || !res.body) {
     return NextResponse.json({ error: "Failed to fetch image" }, { status: 502 });
   }
 
-  const contentType = res.headers.get("content-type") || "image/jpeg";
+  // Pictures only: this must not hand back web pages or other files.
+  const contentType = res.headers.get("content-type") || "";
+  if (!contentType.toLowerCase().startsWith("image/")) {
+    return NextResponse.json({ error: "Not an image" }, { status: 415 });
+  }
   return new NextResponse(res.body, {
     headers: {
       "Content-Type": contentType,

@@ -20,6 +20,9 @@ model Household {
   shareToken   String   @unique @default(cuid())
   // Secret link for the family grocery list (/list/[token]). Created the first time it's needed.
   listToken    String?  @unique
+  // The household's own grocery stores, as JSON: [{"id":"vons","label":"Vons"}, ...].
+  // Empty = no stores: the list is one plain list. The first store is the default.
+  storesJson   String?
 
   // Food preferences, written in plain words. Claude reads these when suggesting recipes.
   prefsWhoEating String?
@@ -164,8 +167,8 @@ model GroceryItem {
   source    String  @default("manual")
   // Grocery section, e.g. "Produce", "Dairy & Eggs". Filled in automatically by Claude.
   section   String  @default("Other")
-  // Where to buy it: "vons" (default), "traderjoes", "costco", or "amazon"
-  store     String  @default("vons")
+  // Where to buy it: the id of one of the household's stores, or "" for no store
+  store     String  @default("")
 
   household   Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
   householdId String
@@ -184,7 +187,7 @@ model ArchivedGroceryItem {
   nameKey      String
   quantity     String?
   section      String   @default("Other")
-  store        String   @default("vons")
+  store        String   @default("")
   timesBought  Int      @default(1)
   lastBoughtAt DateTime @default(now())
 

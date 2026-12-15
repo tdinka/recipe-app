@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useSession, signOut } from "next-auth/react";
 import { ShareSettings } from "@/components/ShareSettings";
 import { ListLinkSettings } from "@/components/ListLinkSettings";
+import { StoreSettings } from "@/components/StoreSettings";
 import { RecipeShortcutSettings } from "@/components/RecipeShortcutSettings";
 import { FoodPreferences } from "@/components/FoodPreferences";
 import PushAlertsButton from "./PushAlertsButton";
@@ -146,6 +147,9 @@ export default function SettingsPage() {
       </div>
       <div className="mt-6">
         <ListLinkSettings />
+      </div>
+      <div className="mt-6">
+        <StoreSettings />
       </div>
       <div className="mt-6">
         <RecipeShortcutSettings />

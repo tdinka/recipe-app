@@ -1,4 +1,5 @@
 import * as cheerio from "cheerio";
+import { safeFetch } from "@/lib/safe-fetch";
 import { parseDurationToMinutes } from "@/lib/duration";
 import { parseIngredientLine, type ParsedIngredient } from "@/lib/ingredient-parser";
 import { CATEGORIES } from "@/lib/constants";
@@ -213,14 +214,13 @@ export async function extractRecipeFromUrl(url: string): Promise<ExtractedRecipe
 
   let html: string;
   try {
-    const res = await fetch(parsedUrl.toString(), {
+    const res = await safeFetch(parsedUrl, {
       headers: {
         // Some recipe sites block requests with no browser-like UA.
         "User-Agent":
           "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36",
         Accept: "text/html,application/xhtml+xml",
       },
-      redirect: "follow",
       signal: AbortSignal.timeout(15000),
     });
     if (!res.ok) {

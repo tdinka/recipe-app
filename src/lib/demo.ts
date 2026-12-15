@@ -14,14 +14,16 @@ export const DEMO_TEMPLATE_ID = "demo-template";
 export const DEMO_NAME = "Demo Kitchen";
 // AI features (imports, ideas, serving suggestions) the demo may use per day, in total.
 export const DEMO_AI_DAILY_LIMIT = 20;
+// For every real household. Far more than a family uses in a day.
+export const HOUSEHOLD_AI_DAILY_LIMIT = 150;
 
 const TIME_ZONE = "America/Los_Angeles";
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
 // Kept on globalThis so every route shares one copy (same reason as the database client).
-type DemoState = { lastResetDay: string | null; resetting: Promise<void> | null; aiDay: string; aiUsed: number };
+type DemoState = { lastResetDay: string | null; resetting: Promise<void> | null; aiDay: string; aiUsed: Map<string, number> };
 const globalForDemo = globalThis as unknown as { demoState?: DemoState };
-const state: DemoState = (globalForDemo.demoState ??= { lastResetDay: null, resetting: null, aiDay: "", aiUsed: 0 });
+const state: DemoState = (globalForDemo.demoState ??= { lastResetDay: null, resetting: null, aiDay: "", aiUsed: new Map() });
 
 function today() {
   return new Intl.DateTimeFormat("en-CA", { timeZone: TIME_ZONE }).format(new Date());
@@ -41,19 +43,24 @@ function ownerCode(householdId: string) {
   return `TPL-${householdId}`;
 }
 
-// Call before each AI request. Returns a message to show when the demo has hit today's
-// limit, or null when the request may go ahead (real households are never limited).
+// Call before each AI request. Returns a message to show when the household has hit
+// today's limit, or null when the request may go ahead. The demo shares a small limit;
+// every other household gets a generous one, so a runaway or a stranger can't run up the bill.
+// Counted in memory, so it starts over on each deploy.
 export function demoAiBlocked(householdId: string): string | null {
-  if (!isDemoHousehold(householdId)) return null;
+  const demo = isDemoHousehold(householdId);
   const day = today();
-  if (state.aiDay !== day) {
+  if (state.aiDay !== day || !(state.aiUsed instanceof Map)) {
     state.aiDay = day;
-    state.aiUsed = 0;
+    state.aiUsed = new Map();
   }
-  if (state.aiUsed >= DEMO_AI_DAILY_LIMIT) {
-    return "The demo has used up its AI features for today. They come back tomorrow.";
+  const used = state.aiUsed.get(householdId) ?? 0;
+  if (used >= (demo ? DEMO_AI_DAILY_LIMIT : HOUSEHOLD_AI_DAILY_LIMIT)) {
+    return demo
+      ? "The demo has used up its AI features for today. They come back tomorrow."
+      : "Your household has used today's AI features. They come back tomorrow.";
   }
-  state.aiUsed++;
+  state.aiUsed.set(householdId, used + 1);
   return null;
 }
 
@@ -92,6 +99,7 @@ async function copyContent(
       prefsCookTime: from.prefsCookTime,
       prefsCuisines: from.prefsCuisines,
       prefsEquipment: from.prefsEquipment,
+      storesJson: from.storesJson,
     },
   });
 

@@ -37,7 +37,7 @@ Self-hosted household recipe app: recipe management, weekly meal planning, and g
 
 ## In progress: family grocery list tool
 - Shared by web link, anyone in the family can add items; very simple UX
-- Items auto-sorted by grocery section, with quantities; default store Vons, alternates Trader Joe's, Costco, Amazon
+- Items auto-sorted by grocery section, with quantities. Stores are optional and per household (Dec 14, 2026): `Household.storesJson` holds `[{id,label}]`, edited in Settings > Grocery stores (`StoreSettings.tsx`, `/api/household/stores`); the first store is where new items go. A household with no stores (every new one) gets one plain list with no store tabs, and items carry store `""`. Tsega's household and the demo have Vons, Trader Joe's, Costco, Amazon. Removing a store moves its items to "No store"
 - Check off while shopping; purchased items go straight to an archive for easy re-add
 - One always-on running list; shared secret link, no login; no prices in v1; in-store view filtered by store, then section; live sync within a few seconds
 - Recipe/meal-plan ingredients added manually (only what isn't already in the pantry/fridge)
@@ -69,8 +69,11 @@ Self-hosted household recipe app: recipe management, weekly meal planning, and g
 - Back up `.env` and any local database files before doing file-management work; they've been lost before.
 - Double-check Railway env var names exactly (a `NETAUTH_SECRET` typo once caused silent failures).
 - Auth middleware covers routes broadly; new public routes (like `/share`) must be excluded from the NextAuth middleware matcher or they hit a login wall.
-- Demo safety: any new route that calls Claude must check `demoAiBlocked(householdId)` first, and anything that alerts, emails or joins households must exclude the demo (`isDemoHousehold` / `isDemoOrTemplate`). The demo's ids are fixed (`demo-household`, `demo-template`), so no schema change was needed.
+- AI limits: any new route that calls Claude must check `demoAiBlocked(householdId)` first. Despite the name it limits every household: the demo shares 20 a day, every other household gets 150 a day (`HOUSEHOLD_AI_DAILY_LIMIT`), counted in memory so it restarts on each deploy. Also and anything that alerts, emails or joins households must exclude the demo (`isDemoHousehold` / `isDemoOrTemplate`). The demo's ids are fixed (`demo-household`, `demo-template`), so no schema change was needed.
 - Instagram picture links stop working after about 5 days. When a recipe is saved with one, `src/lib/stored-image.ts` keeps a copy in the `StoredImage` table (keyed by a fingerprint of the link; `Recipe.imageUrl` still holds the original link) and `/api/image-proxy` serves the copy. Not done for the demo household. Any new place that shows recipe images must go through `proxiedImageUrl`.
 - Push subscriptions belong to a household (`PushSubscription.householdId`): send alerts with `sendPushToHousehold` in `src/lib/push.ts`, never to every saved phone. The grocery-alerts cron sends one alert per household.
+- Fetching an address a person supplied (recipe link, picture link) must go through `safeFetch` in `src/lib/safe-fetch.ts`, which refuses anything off the public internet at every redirect. Sign-up is open to anyone, so a plain `fetch` there would let a stranger reach the server's own network. The image proxy also only hands back pictures.
+- Nothing about Tsega's household may be hard-wired for everyone. The red meat limit in "What can I make?" is read from each household's own "Diet goals" answer (`redMeatLimitFrom` in `src/lib/recipe-ideas.ts`); with no such answer there is no limit.
+- A new-person sign-up can be tested in the local preview: with no `RESEND_API_KEY` locally the code prints in the preview's terminal. It creates a real household in the live database, so delete it afterwards.
 - Next.js 14.2.x: `useSearchParams` + `Suspense` + `force-dynamic` in a Server Component causes a stack overflow. Workaround: parse `window.location.search` directly.
 - `export const dynamic = "force-dynamic"` is silently ignored in Client Components.

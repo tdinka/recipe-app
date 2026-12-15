@@ -1,17 +1,51 @@
 // Shared grocery list settings: stores, sections, and a quick keyword-based
 // section guesser. (Claude takes over sorting later; this stays as the fallback.)
 
-export const STORE_IDS = ["vons", "traderjoes", "costco", "amazon"] as const;
-export type StoreId = (typeof STORE_IDS)[number];
+// Each household keeps its own list of grocery stores (Settings > Grocery stores).
+// A household with no stores gets one plain list with no store tabs.
+export interface Store {
+  id: string;
+  label: string;
+}
 
-export const STORE_LABELS: Record<StoreId, string> = {
-  vons: "Vons",
-  traderjoes: "Trader Joe's",
-  costco: "Costco",
-  amazon: "Amazon",
-};
+export const NO_STORE = "";
+export const MAX_STORES = 8;
+export const MAX_STORE_NAME = 30;
 
-export const DEFAULT_STORE: StoreId = "vons";
+/** Reads Household.storesJson. Anything malformed counts as "no stores". */
+export function parseStores(json: string | null | undefined): Store[] {
+  if (!json) return [];
+  try {
+    const raw: unknown = JSON.parse(json);
+    if (!Array.isArray(raw)) return [];
+    const seen = new Set<string>();
+    const stores: Store[] = [];
+    for (const s of raw) {
+      const id = typeof s?.id === "string" ? s.id : "";
+      const label = typeof s?.label === "string" ? s.label.trim() : "";
+      if (!id || !label || seen.has(id)) continue;
+      seen.add(id);
+      stores.push({ id, label });
+    }
+    return stores.slice(0, MAX_STORES);
+  } catch {
+    return [];
+  }
+}
+
+/** A short id for a new store name that isn't already taken ("Trader Joe's" becomes "traderjoes"). */
+export function newStoreId(label: string, taken: Iterable<string>): string {
+  const used = new Set(taken);
+  const base = label.toLowerCase().replace(/[^a-z0-9]+/g, "").slice(0, 24) || "store";
+  let id = base;
+  for (let n = 2; used.has(id); n++) id = `${base}${n}`;
+  return id;
+}
+
+/** The store an item counts under: its own if the household still has it, otherwise none. */
+export function storeOrNone(store: string | null | undefined, stores: Store[]): string {
+  return store && stores.some((s) => s.id === store) ? store : NO_STORE;
+}
 
 // Listed roughly in the order you'd walk through a store.
 export const SECTIONS = [

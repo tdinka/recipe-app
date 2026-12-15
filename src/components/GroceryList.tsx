@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { DEFAULT_STORE, SECTIONS, STORE_IDS, STORE_LABELS, isSection, type StoreId } from "@/lib/grocery";
+import { NO_STORE, SECTIONS, isSection, storeOrNone, type Store } from "@/lib/grocery";
 import { PantryPanel } from "@/components/PantryPanel";
 import { GroceryImport } from "@/components/GroceryImport";
 
@@ -16,7 +16,7 @@ interface PastItem extends Item {
   timesBought: number;
 }
 type ItemChanges = Partial<Pick<Item, "name" | "quantity" | "store" | "section">>;
-type View = StoreId | "all";
+type View = string; // "all", or one of the household's store ids
 type Mode = "list" | "pantry";
 
 const POLL_MS = 4000; // how often to check for changes made on other phones
@@ -36,6 +36,8 @@ export function GroceryList({ token, householdName }: { token: string; household
   const api = `/api/list/${token}`;
 
   const [items, setItems] = useState<Item[]>([]);
+  // The household's own stores. With none, this is one plain list with no store tabs.
+  const [stores, setStores] = useState<Store[]>([]);
   const [loaded, setLoaded] = useState(false);
   // "#pantry" in the address opens the Pantry, so other pages can link straight to it.
   const [mode, setMode] = useState<Mode>("list");
@@ -62,6 +64,7 @@ export function GroceryList({ token, householdName }: { token: string; household
       const json = await res.json();
       if (busy.current > 0) return;
       setItems(json.items ?? []);
+      setStores(json.stores ?? []);
       setLoaded(true);
       setError(null);
     } catch {
@@ -151,8 +154,11 @@ export function GroceryList({ token, householdName }: { token: string; household
     return true;
   }
 
-  // In the "All" view, new items go to the default store (Vons).
-  const addStore: StoreId = view === "all" ? DEFAULT_STORE : view;
+  const storeLabel = (id: string) => stores.find((s) => s.id === id)?.label ?? "";
+  // If the store being viewed was removed in Settings, fall back to everything.
+  const activeView: View = view !== "all" && !stores.some((s) => s.id === view) ? "all" : view;
+  // In the "All" view, new items go to the first store (or no store, when none are set up).
+  const addStore = activeView === "all" ? stores[0]?.id ?? NO_STORE : activeView;
 
   async function handleAdd(e: React.FormEvent) {
     e.preventDefault();
@@ -168,7 +174,7 @@ export function GroceryList({ token, householdName }: { token: string; household
     const ok = await addItem({
       name: trimmed,
       quantity: typedQty.trim() || null,
-      ...(view === "all" ? {} : { store: view }),
+      ...(activeView === "all" ? {} : { store: activeView }),
     });
     // If it didn't save, put the words back so nothing typed is lost.
     if (!ok) {
@@ -254,11 +260,14 @@ export function GroceryList({ token, householdName }: { token: string; household
 
   const pendingIds = new Set(pending.map((i) => i.id));
   const visible = items.filter((i) => !pendingIds.has(i.id));
-  const countFor = (id: StoreId) => visible.filter((i) => i.store === id).length;
-  const storesToShow: StoreId[] = view === "all" ? STORE_IDS.filter((id) => countFor(id) > 0) : [view];
+  // An item whose store is no longer on the household's list counts as "no store".
+  const storeOf = (i: Item) => storeOrNone(i.store, stores);
+  const countFor = (id: string) => visible.filter((i) => storeOf(i) === id).length;
+  const storesToShow: string[] =
+    activeView === "all" ? [...stores.map((s) => s.id), NO_STORE].filter((id) => countFor(id) > 0) : [activeView];
   const tabs: { id: View; label: string; count: number }[] = [
     { id: "all", label: "All", count: visible.length },
-    ...STORE_IDS.map((id) => ({ id, label: STORE_LABELS[id], count: countFor(id) })),
+    ...stores.map((s) => ({ id: s.id, label: s.label, count: countFor(s.id) })),
   ];
   const lastBought = pending[pending.length - 1];
   const onListNames = new Set(visible.map((i) => i.name.trim().toLowerCase()));
@@ -274,7 +283,7 @@ export function GroceryList({ token, householdName }: { token: string; household
           .slice(0, 6)
       : [];
 
-  const isEmpty = view === "all" ? visible.length === 0 : countFor(view) === 0;
+  const isEmpty = activeView === "all" ? visible.length === 0 : countFor(activeView) === 0;
 
   return (
     <div className="mx-auto max-w-xl pb-28">
@@ -307,9 +316,10 @@ export function GroceryList({ token, householdName }: { token: string; household
       {mode === "list" && (
       <>
 
+      {stores.length > 0 && (
       <div className="-mx-1 mt-5 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {tabs.map((tab) => {
-          const active = tab.id === view;
+          const active = tab.id === activeView;
           return (
             <button
               key={tab.id}
@@ -326,12 +336,13 @@ export function GroceryList({ token, householdName }: { token: string; household
           );
         })}
       </div>
+      )}
 
       <form onSubmit={handleAdd} className="mt-4 flex gap-2">
         <input
           ref={nameInput}
           className="input flex-1 !rounded-full"
-          placeholder={`Add to ${STORE_LABELS[addStore]}…`}
+          placeholder={addStore ? `Add to ${storeLabel(addStore)}…` : "Add an item…"}
           value={name}
           onChange={(e) => setName(e.target.value)}
           onFocus={loadPastOnce}
@@ -388,25 +399,27 @@ export function GroceryList({ token, householdName }: { token: string; household
 
       {loaded && isEmpty && (
         <p className="py-10 text-center text-ink-light">
-          {view === "all" ? "The list is empty 🎉" : `Nothing on the ${STORE_LABELS[view]} list 🎉`}
+          {activeView === "all" ? "The list is empty 🎉" : `Nothing on the ${storeLabel(activeView)} list 🎉`}
         </p>
       )}
 
       <div className="mt-6 space-y-10">
         {storesToShow.map((storeId) => {
-          const groups = groupBySection(visible.filter((i) => i.store === storeId));
+          const groups = groupBySection(visible.filter((i) => storeOf(i) === storeId));
           if (groups.length === 0) return null;
           return (
-            <div key={storeId}>
-              {view === "all" && (
+            <div key={storeId || "no-store"}>
+              {activeView === "all" && stores.length > 0 && (
                 <div className="mb-3 flex items-center justify-between border-b border-black/10 pb-2">
                   <h2 className="font-display text-2xl text-ink">
-                    {STORE_LABELS[storeId]}
+                    {storeId ? storeLabel(storeId) : "No store"}
                     <span className="ml-2 text-sm text-ink-light">{countFor(storeId)}</span>
                   </h2>
-                  <button onClick={() => switchView(storeId)} className="text-sm font-medium text-forest-dark">
-                    Shop →
-                  </button>
+                  {storeId && (
+                    <button onClick={() => switchView(storeId)} className="text-sm font-medium text-forest-dark">
+                      Shop →
+                    </button>
+                  )}
                 </div>
               )}
               <div className="space-y-6">
@@ -433,6 +446,7 @@ export function GroceryList({ token, householdName }: { token: string; household
                           {editingId === item.id && (
                             <ItemEditor
                               item={item}
+                              stores={stores}
                               onChange={(changes) => updateItem(item.id, changes)}
                               onRemove={() => removeItem(item.id)}
                               onClose={() => setEditingId(null)}
@@ -466,7 +480,7 @@ export function GroceryList({ token, householdName }: { token: string; household
         </div>
       )}
 
-      {showImport && <GroceryImport api={api} onAdd={addItem} onClose={() => setShowImport(false)} />}
+      {showImport && <GroceryImport api={api} stores={stores} onAdd={addItem} onClose={() => setShowImport(false)} />}
 
       {showPast && (
         <div className="fixed inset-0 z-50 bg-black/30" onClick={() => setShowPast(false)}>
@@ -507,7 +521,7 @@ export function GroceryList({ token, householdName }: { token: string; household
                     <div className="flex-1">
                       <p className="text-ink">{p.name}</p>
                       <p className="text-xs text-ink-light">
-                        {STORE_LABELS[p.store as StoreId] ?? p.store} · {p.section} · bought {p.timesBought}×
+                        {storeLabel(p.store) ? `${storeLabel(p.store)} · ` : ""}{p.section} · bought {p.timesBought}×
                       </p>
                     </div>
                     {onList ? (
@@ -540,11 +554,13 @@ export function GroceryList({ token, householdName }: { token: string; household
 
 function ItemEditor({
   item,
+  stores,
   onChange,
   onRemove,
   onClose,
 }: {
   item: Item;
+  stores: Store[];
   onChange: (changes: ItemChanges) => void;
   onRemove: () => void;
   onClose: () => void;
@@ -586,17 +602,20 @@ function ItemEditor({
           placeholder="e.g. 2, 1 dozen, 3 lb"
         />
       </label>
-      <label>
-        <span className="label">Store</span>
-        <select className="input" value={item.store} onChange={(e) => onChange({ store: e.target.value })}>
-          {STORE_IDS.map((id) => (
-            <option key={id} value={id}>
-              {STORE_LABELS[id]}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label>
+      {stores.length > 0 && (
+        <label>
+          <span className="label">Store</span>
+          <select className="input" value={storeOrNone(item.store, stores)} onChange={(e) => onChange({ store: e.target.value })}>
+            {storeOrNone(item.store, stores) === NO_STORE && <option value={NO_STORE}>No store</option>}
+            {stores.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.label}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      <label className={stores.length > 0 ? "" : "col-span-2"}>
         <span className="label">Section</span>
         <select
           className="input"

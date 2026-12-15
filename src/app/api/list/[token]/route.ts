@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { householdFromToken, ITEM_SELECT } from "@/lib/list-auth";
-import { SECTIONS, STORE_IDS } from "@/lib/grocery";
+import { SECTIONS, parseStores } from "@/lib/grocery";
 import { addGroceryItem } from "@/lib/grocery-add";
 
 export const dynamic = "force-dynamic";
@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 const addSchema = z.object({
   name: z.string().trim().min(1).max(120),
   quantity: z.string().trim().max(60).nullable().optional(),
-  store: z.enum(STORE_IDS).optional(),
+  store: z.string().max(40).optional(),
   section: z.enum(SECTIONS).optional(),
 });
 
@@ -24,7 +24,7 @@ export async function GET(_req: Request, { params }: { params: { token: string }
     select: ITEM_SELECT,
   });
 
-  return NextResponse.json({ items });
+  return NextResponse.json({ items, stores: parseStores(household.storesJson) });
 }
 
 export async function POST(req: Request, { params }: { params: { token: string } }) {

@@ -1,14 +1,5 @@
 import { z } from "zod";
-import {
-  DEFAULT_STORE,
-  SECTIONS,
-  STORE_IDS,
-  STORE_LABELS,
-  guessSection,
-  isSection,
-  type Section,
-  type StoreId,
-} from "@/lib/grocery";
+import { NO_STORE, SECTIONS, guessSection, isSection, type Section, type Store } from "@/lib/grocery";
 
 // Reads a shopping request someone texted ("can you grab milk, 2 avocados and
 // TP from Costco?"), pasted as text or sent as screenshots, and turns it into
@@ -17,7 +8,7 @@ import {
 export interface ImportedItem {
   name: string;
   quantity: string | null;
-  store: StoreId;
+  store: string;
   // "message": the sender named the store. "usual": where the family bought it
   // last time. "default": neither, so it went to the default store.
   storeFrom: "message" | "usual" | "default";
@@ -67,11 +58,7 @@ QUANTITY
 - Package size belongs in the quantity too ("2 x 28 oz cans", "1 half gallon").
 - If no amount is given, the quantity is null. Never invent an amount, and do not use "1" for a plain singular like "a loaf of bread" (use "1 loaf") or "bread" (use null).
 
-STORE
-- The family's stores are: ${STORE_IDS.map((id) => `"${id}" (${STORE_LABELS[id]})`).join(", ")}.
-- If the request names a store for an item, use it. A store mentioned as a heading or lead-in ("From Costco:", "at TJ's can you get...", "Costco run: ...") applies to every item that follows until another store is named. A store mentioned at the end ("...from Trader Joe's") applies to the items in that sentence or list.
-- If no store is named for an item, the store is null. Do not guess a store from the kind of product or from the family's history.
-- If a store is named that isn't one of the family's stores (for example Target or Whole Foods), the store is null, mark the item unsure, and say which store was named in the note.
+{{STORE_RULES}}
 
 SECTION
 - Pick the grocery section where the item is found in a supermarket. If the family has bought it before, use the section from their list, unless that section is "Other" and a real section fits.
@@ -79,7 +66,7 @@ SECTION
 UNSURE
 - Set unsure to true whenever you had to guess: text that is cut off, blurry, or ambiguous; an unclear abbreviation; an unclear store; a quantity that could attach to more than one item. Give the reason in a few plain words in the note. Otherwise unsure is false and note is null.`;
 
-const TOOL = {
+const buildTool = (storeIds: string[]) => ({
   name: "save_grocery_items",
   description: "Record the grocery items found in the shopping request.",
   input_schema: {
@@ -92,7 +79,7 @@ const TOOL = {
           properties: {
             name: { type: "string", description: "The product, without quantity or store." },
             quantity: { type: ["string", "null"], description: "Amount as requested, or null if none was given." },
-            store: { type: ["string", "null"], enum: [...STORE_IDS, null], description: "Only when the request names a store for this item. Otherwise null." },
+            store: { type: ["string", "null"], enum: [...storeIds, null], description: "Only when the request names a store for this item. Otherwise null." },
             section: { type: "string", enum: [...SECTIONS] },
             unsure: { type: "boolean" },
             note: { type: ["string", "null"], description: "Why this item is unsure, in a few words. Null otherwise." },
@@ -103,7 +90,19 @@ const TOOL = {
     },
     required: ["items"],
   },
-};
+});
+
+function storeRules(stores: Store[]): string {
+  if (stores.length === 0) {
+    return `STORE
+- This family doesn't sort its list by store. The store is always null. If the request names a store, ignore it; do not put it in the name.`;
+  }
+  return `STORE
+- The family's stores are: ${stores.map((s) => `"${s.id}" (${s.label})`).join(", ")}.
+- If the request names a store for an item, use it. A store mentioned as a heading or lead-in ("From Costco:", "at TJ's can you get...", "Costco run: ...") applies to every item that follows until another store is named. A store mentioned at the end ("...from Trader Joe's") applies to the items in that sentence or list.
+- If no store is named for an item, the store is null. Do not guess a store from the kind of product or from the family's history.
+- If a store is named that isn't one of the family's stores (for example Target or Whole Foods), the store is null, mark the item unsure, and say which store was named in the note.`;
+}
 
 const outputSchema = z.object({
   items: z.array(
@@ -130,7 +129,10 @@ export async function extractGroceryItems(input: {
   text?: string;
   images?: ImportImage[];
   known: KnownItem[];
+  stores: Store[];
 }): Promise<ImportedItem[]> {
+  const storeIds = input.stores.map((s) => s.id);
+  const tool = buildTool(storeIds);
   const apiKey = process.env.ANTHROPIC_API_KEY;
   if (!apiKey) throw new GroceryImportError("Reading lists isn't set up yet (the Anthropic key is missing).");
 
@@ -165,9 +167,9 @@ export async function extractGroceryItems(input: {
       body: JSON.stringify({
         model: MODEL,
         max_tokens: 4000,
-        system: SYSTEM_PROMPT,
-        tools: [TOOL],
-        tool_choice: { type: "tool", name: TOOL.name },
+        system: SYSTEM_PROMPT.replace("{{STORE_RULES}}", storeRules(input.stores)),
+        tools: [tool],
+        tool_choice: { type: "tool", name: tool.name },
         messages: [{ role: "user", content }],
       }),
       signal: AbortSignal.timeout(50000),
@@ -191,20 +193,20 @@ export async function extractGroceryItems(input: {
   }
 
   // When the message doesn't name a store, use where the family bought that exact item before.
-  const usualStore = new Map<string, StoreId>();
+  const usualStore = new Map<string, string>();
   for (const k of input.known) {
     const key = k.name.trim().toLowerCase();
-    if (!usualStore.has(key) && (STORE_IDS as readonly string[]).includes(k.store)) {
-      usualStore.set(key, k.store as StoreId);
+    if (!usualStore.has(key) && storeIds.includes(k.store)) {
+      usualStore.set(key, k.store);
     }
   }
 
   return parsed.data.items
     .map((item) => {
       const name = item.name.trim().replace(/\s+/g, " ").slice(0, 120);
-      const named = (STORE_IDS as readonly string[]).includes(item.store ?? "") ? (item.store as StoreId) : null;
+      const named = item.store && storeIds.includes(item.store) ? item.store : null;
       const usual = usualStore.get(name.toLowerCase()) ?? null;
-      const store = named ?? usual ?? DEFAULT_STORE;
+      const store = named ?? usual ?? storeIds[0] ?? NO_STORE;
       const storeFrom: ImportedItem["storeFrom"] = named ? "message" : usual ? "usual" : "default";
       const picked = item.section && isSection(item.section) ? item.section : "Other";
       const section = picked === "Other" ? guessSection(name) : picked;

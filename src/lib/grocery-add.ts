@@ -1,11 +1,12 @@
 import { db } from "@/lib/db";
-import { ITEM_SELECT } from "@/lib/list-auth";
-import { DEFAULT_STORE, combineQuantities, guessSection, toNameKey, type Section, type StoreId } from "@/lib/grocery";
+import { ITEM_SELECT, householdStores } from "@/lib/list-auth";
+import { NO_STORE, combineQuantities, guessSection, toNameKey, type Section } from "@/lib/grocery";
 
 interface NewItem {
   name: string;
   quantity?: string | null;
-  store?: StoreId;
+  // One of the household's store ids. Anything else is treated as "not given".
+  store?: string;
   section?: Section;
   source?: string;
   // Set for items added from the logged-in app, so no grocery alert goes out for them.
@@ -15,17 +16,20 @@ interface NewItem {
 // Adds an item to the family list. If it's already there for the same store,
 // the quantities are combined instead of adding a second line. When no store
 // is given (the "All" tab, Siri), an item already listed at any store counts,
-// so "milk" doesn't end up on both the Vons and Costco lists by accident.
+// so "milk" doesn't end up on two stores' lists by accident. New items then go
+// to the household's first store, or to no store when it hasn't set any up.
 export async function addGroceryItem(householdId: string, input: NewItem) {
   const { name, quantity = null, section, source = "manual", skipAlert = false } = input;
-  const store = input.store ?? DEFAULT_STORE;
+  const stores = await householdStores(householdId);
+  const picked = input.store && stores.some((s) => s.id === input.store) ? input.store : undefined;
+  const store = picked ?? stores[0]?.id ?? NO_STORE;
 
   const existing = await db.groceryItem.findFirst({
     where: {
       householdId,
       checked: false,
       name: { equals: name, mode: "insensitive" },
-      ...(input.store ? { store: input.store } : {}),
+      ...(picked ? { store: picked } : {}),
     },
     orderBy: { createdAt: "asc" },
   });

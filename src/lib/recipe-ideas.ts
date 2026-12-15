@@ -50,7 +50,6 @@ const MAX_BOX_RECIPES = 200;
 const MAX_SEARCHES = 2;
 // Web searches can make the server pause a long turn; resume it at most this many times.
 const MAX_RESUMES = 2;
-const RED_MEAT_LIMIT_PER_WEEK = 2;
 // How many thumbs-up / thumbs-down titles to tell Claude about, to give it a sense of the family's taste.
 const MAX_RATED_TITLES = 30;
 
@@ -97,7 +96,19 @@ async function countRedMeatDays(householdId: string, weekStart: string | null): 
   return days.size;
 }
 
-async function householdPreferences(householdId: string): Promise<string> {
+// A household's own red meat limit, read from its "Diet goals" answer
+// ("red meat at most 2 days a week"). Null when they haven't set one.
+export function redMeatLimitFrom(dietGoals: string | null | undefined): number | null {
+  const m =
+    /red meat\b[^.;\n]*?\b(\d+|once|twice|one|two|three)\b/i.exec(dietGoals ?? "") ??
+    /\b(\d+|one|two|three)\b[^.;\n\d]*?\bred meat\b/i.exec(dietGoals ?? "");
+  if (!m) return null;
+  const words: Record<string, number> = { once: 1, one: 1, twice: 2, two: 2, three: 3 };
+  const n = words[m[1].toLowerCase()] ?? parseInt(m[1], 10);
+  return n >= 0 && n <= 7 ? n : null;
+}
+
+async function householdPreferences(householdId: string): Promise<{ text: string; redMeatLimit: number | null }> {
   const h = await db.household.findUnique({
     where: { id: householdId },
     select: {
@@ -109,8 +120,8 @@ async function householdPreferences(householdId: string): Promise<string> {
       prefsEquipment: true,
     },
   });
-  if (!h) return "";
-  return [
+  if (!h) return { text: "", redMeatLimit: null };
+  const text = [
     h.prefsWhoEating && `Who's eating: ${h.prefsWhoEating}`,
     h.prefsDislikes && `Dislikes and spice level: ${h.prefsDislikes}`,
     h.prefsDietGoals && `Diet goals: ${h.prefsDietGoals}`,
@@ -120,6 +131,7 @@ async function householdPreferences(householdId: string): Promise<string> {
   ]
     .filter(Boolean)
     .join("\n");
+  return { text, redMeatLimit: redMeatLimitFrom(h.prefsDietGoals) };
 }
 
 interface ContentBlock {
@@ -264,7 +276,7 @@ export async function suggestRecipeIdeas(req: IdeasRequest): Promise<IdeasResult
   }
 
   const quick = req.part === "quick";
-  const [prefs, redMeatDays, box, loved, disliked] = await Promise.all([
+  const [{ text: prefs, redMeatLimit }, redMeatDays, box, loved, disliked] = await Promise.all([
     householdPreferences(req.householdId),
     countRedMeatDays(req.householdId, req.weekStart),
     quick
@@ -279,7 +291,8 @@ export async function suggestRecipeIdeas(req: IdeasRequest): Promise<IdeasResult
     ratedTitles(req.householdId, 1),
     ratedTitles(req.householdId, -1),
   ]);
-  const redMeatLimitReached = redMeatDays >= RED_MEAT_LIMIT_PER_WEEK;
+  // Only households that set a red meat limit in their diet goals get one.
+  const redMeatLimitReached = redMeatLimit !== null && redMeatDays >= redMeatLimit;
 
   const boxList =
     box
@@ -292,9 +305,12 @@ export async function suggestRecipeIdeas(req: IdeasRequest): Promise<IdeasResult
       })
       .join("\n") || "(empty)";
 
-  const redMeatRule = redMeatLimitReached
-    ? `Red meat: the family limits red meat to ${RED_MEAT_LIMIT_PER_WEEK} days a week and this week's meal plan already has ${redMeatDays}. Do NOT suggest anything with beef, lamb, pork, ham, bacon, sausage or other red meat, even if they have it.`
-    : `Red meat: the family limits red meat to ${RED_MEAT_LIMIT_PER_WEEK} days a week; this week's meal plan has ${redMeatDays} so far. Favor poultry, fish, eggs, beans and vegetables, with at most 1 red meat idea.`;
+  const redMeatRule =
+    redMeatLimit === null
+      ? null
+      : redMeatLimitReached
+        ? `Red meat: the family limits red meat to ${redMeatLimit} days a week and this week's meal plan already has ${redMeatDays}. Do NOT suggest anything with beef, lamb, pork, ham, bacon, sausage or other red meat, even if they have it.`
+        : `Red meat: the family limits red meat to ${redMeatLimit} days a week; this week's meal plan has ${redMeatDays} so far. Favor poultry, fish, eggs, beans and vegetables, with at most 1 red meat idea.`;
 
   const userMessage = [
     prefs ? `Food preferences:\n${prefs}` : "Food preferences: none given.",
@@ -442,7 +458,7 @@ export async function writeIdeaRecipe(input: {
   uses: string[];
   toBuy: string[];
 }): Promise<WrittenRecipe> {
-  const prefs = await householdPreferences(input.householdId);
+  const { text: prefs } = await householdPreferences(input.householdId);
   const userMessage = [
     prefs ? `Food preferences:\n${prefs}` : null,
     `Recipe idea: ${input.title}`,

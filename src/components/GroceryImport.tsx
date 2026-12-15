@@ -1,13 +1,13 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { STORE_IDS, STORE_LABELS, type StoreId } from "@/lib/grocery";
+import type { Store } from "@/lib/grocery";
 
 interface FoundItem {
   key: number;
   name: string;
   quantity: string;
-  store: StoreId;
+  store: string;
   storeFrom: "message" | "usual" | "default";
   section: string;
   unsure: boolean;
@@ -48,10 +48,13 @@ async function prepareImage(file: File): Promise<string> {
 // read out, shown for a quick check, then added to the list in one go.
 export function GroceryImport({
   api,
+  stores,
   onAdd,
   onClose,
 }: {
   api: string;
+  // The household's stores. With none, the store picker is left out.
+  stores: Store[];
   onAdd: (payload: AddPayload) => Promise<unknown>;
   onClose: () => void;
 }) {
@@ -252,20 +255,22 @@ export function GroceryImport({
                       value={item.quantity}
                       onChange={(e) => change(item.key, { quantity: e.target.value })}
                     />
-                    <select
-                      className="input flex-1 !py-2"
-                      aria-label="Store"
-                      value={item.store}
-                      onChange={(e) => change(item.key, { store: e.target.value as StoreId, storeFrom: "message" })}
-                    >
-                      {STORE_IDS.map((id) => (
-                        <option key={id} value={id}>
-                          {STORE_LABELS[id]}
-                        </option>
-                      ))}
-                    </select>
+                    {stores.length > 0 && (
+                      <select
+                        className="input flex-1 !py-2"
+                        aria-label="Store"
+                        value={item.store}
+                        onChange={(e) => change(item.key, { store: e.target.value, storeFrom: "message" })}
+                      >
+                        {stores.map((s) => (
+                          <option key={s.id} value={s.id}>
+                            {s.label}
+                          </option>
+                        ))}
+                      </select>
+                    )}
                   </div>
-                  {item.storeFrom === "usual" && (
+                  {stores.length > 0 && item.storeFrom === "usual" && (
                     <p className="mt-1.5 text-xs text-ink-light">
                       No store mentioned, so this uses where you bought it last time.
                     </p>

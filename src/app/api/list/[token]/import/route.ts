@@ -3,6 +3,7 @@ import { demoAiBlocked } from "@/lib/demo";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { householdFromToken } from "@/lib/list-auth";
+import { parseStores } from "@/lib/grocery";
 import { extractGroceryItems, GroceryImportError, type ImportImage, type KnownItem } from "@/lib/grocery-import";
 
 export const dynamic = "force-dynamic";
@@ -70,7 +71,7 @@ export async function POST(req: Request, { params }: { params: { token: string }
   if (demoLimit) return NextResponse.json({ error: demoLimit }, { status: 429 });
 
   try {
-    const items = await extractGroceryItems({ text, images, known });
+    const items = await extractGroceryItems({ text, images, known, stores: parseStores(household.storesJson) });
     return NextResponse.json({ items });
   } catch (err) {
     if (err instanceof GroceryImportError) return NextResponse.json({ error: err.message }, { status: 422 });
