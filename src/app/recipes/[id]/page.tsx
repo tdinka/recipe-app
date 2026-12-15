@@ -552,11 +552,6 @@ export default function RecipeDetailPage() {
               ))}
             </div>
           </div>
-          {recipe.ingredients.length > 0 && (
-            <button type="button" onClick={() => setShowChecklist(true)} className="btn-secondary mt-3 w-full">
-              <CartIcon /> Add all to groceries
-            </button>
-          )}
           {showChecklist && (
             <GroceryChecklist
               title={`${recipe.title}${scale !== 1 ? ` (${scaleLabel})` : ""}`}
@@ -671,6 +666,11 @@ export default function RecipeDetailPage() {
             })}
             {recipe.ingredients.length === 0 && <li className="text-ink-light">No ingredients listed.</li>}
           </ul>
+          {recipe.ingredients.length > 0 && (
+            <button type="button" onClick={() => setShowChecklist(true)} className="btn-secondary mt-4 w-full">
+              <CartIcon /> Add all to groceries
+            </button>
+          )}
           {listMessage && (
             <p className="mt-2 text-xs text-ink-light" role="status">
               {listMessage}{" "}
