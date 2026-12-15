@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
+import { AuthTabs } from "@/components/AuthTabs";
 import CodeEntry from "@/components/CodeEntry";
 
 export default function RegisterPage() {
@@ -50,7 +50,7 @@ export default function RegisterPage() {
   return (
     <div className="mx-auto flex min-h-[80vh] max-w-sm flex-col justify-center">
       <h1 className="font-display text-4xl text-ink">Recipe Box</h1>
-      <p className="mt-1 text-sm text-ink-light">Set up your family's shared recipe library.</p>
+      <p className="mt-1 text-sm text-ink-light">Your household's recipes, meal plan and groceries.</p>
 
       {codeSent ? (
         <CodeEntry
@@ -64,24 +64,21 @@ export default function RegisterPage() {
         />
       ) : (
         <>
-        <div className="mt-6 flex rounded-card border border-linen-400 bg-white p-1 text-sm font-medium">
-          <button
-            type="button"
-            onClick={() => setMode("create")}
-            className={`flex-1 rounded-md py-1.5 ${mode === "create" ? "bg-ink text-white" : "text-ink-light"}`}
-          >
-            Start a household
-          </button>
-          <button
-            type="button"
-            onClick={() => setMode("join")}
-            className={`flex-1 rounded-md py-1.5 ${mode === "join" ? "bg-ink text-white" : "text-ink-light"}`}
-          >
-            Join with an invite
-          </button>
-        </div>
-
-        <form onSubmit={handleSubmit} className="card mt-6 space-y-4 p-6">
+        <AuthTabs current="/register" />
+        <form onSubmit={handleSubmit} className="card mt-4 space-y-4 p-6">
+          <div role="group" aria-label="New or existing household" className="grid grid-cols-2 gap-2">
+            {([["create", "Start a household"], ["join", "Join with an invite"]] as const).map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={mode === id}
+                onClick={() => { setMode(id); setError(null); }}
+                className={`chip justify-center !px-2 !text-[13px] ${mode === id ? "chip-on" : ""}`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
           <div>
             <label className="label" htmlFor="name">Your name</label>
             <input id="name" required className="input" value={name} onChange={(e) => setName(e.target.value)} />
@@ -120,18 +117,20 @@ export default function RegisterPage() {
 
           {error && <p className="text-sm text-brick">{error}</p>}
           <button type="submit" disabled={loading} className="btn-primary w-full">
-            {loading ? "Sending…" : mode === "create" ? "Create household" : "Join household"}
+            {loading ? "Sending…" : mode === "create" ? "Create account" : "Create account and join"}
           </button>
         </form>
         </>
       )}
 
-      <p className="mt-4 text-center text-sm text-ink-light">
-        Already have an account?{" "}
-        <Link href="/login" className="font-semibold text-forest hover:underline">
-          Sign in
-        </Link>
-      </p>
+      {!codeSent && (
+        <p className="mt-4 text-center text-sm text-ink-light">
+          Just looking?{" "}
+          <a href="/demo" className="font-semibold text-forest hover:underline">
+            Try the demo
+          </a>
+        </p>
+      )}
     </div>
   );
 }

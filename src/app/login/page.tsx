@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
+import { AuthTabs } from "@/components/AuthTabs";
 import CodeEntry from "@/components/CodeEntry";
 
 // Go back to the page that asked for the login (a shared recipe, say), but only
@@ -62,7 +62,7 @@ export default function LoginPage() {
   return (
     <div className="mx-auto flex min-h-[80vh] max-w-sm flex-col justify-center">
       <h1 className="font-display text-4xl text-ink">Recipe Box</h1>
-      <p className="mt-1 text-sm text-ink-light">Sign in to your household's kitchen.</p>
+      <p className="mt-1 text-sm text-ink-light">Your household's recipes, meal plan and groceries.</p>
 
       {codeSent ? (
         <CodeEntry
@@ -75,7 +75,9 @@ export default function LoginPage() {
           }}
         />
       ) : (
-        <form onSubmit={handleSubmit} className="card mt-6 space-y-4 p-6">
+        <>
+        <AuthTabs current="/login" />
+        <form onSubmit={handleSubmit} className="card mt-4 space-y-4 p-6">
           <div>
             <label className="label" htmlFor="email">Email</label>
             <input id="email" type="email" required autoComplete="email" className="input" value={email} onChange={(e) => setEmail(e.target.value)} />
@@ -86,20 +88,17 @@ export default function LoginPage() {
             {loading ? "Sending…" : "Email me a code"}
           </button>
         </form>
+        </>
       )}
 
-      <p className="mt-4 text-center text-sm text-ink-light">
-        New here?{" "}
-        <Link href="/register" className="font-semibold text-forest hover:underline">
-          Create a household
-        </Link>
-      </p>
-      <p className="mt-2 text-center text-sm text-ink-light">
-        Just looking?{" "}
-        <a href="/demo" className="font-semibold text-forest hover:underline">
-          Try the demo
-        </a>
-      </p>
+      {!codeSent && (
+        <p className="mt-4 text-center text-sm text-ink-light">
+          Just looking?{" "}
+          <a href="/demo" className="font-semibold text-forest hover:underline">
+            Try the demo
+          </a>
+        </p>
+      )}
     </div>
   );
 }

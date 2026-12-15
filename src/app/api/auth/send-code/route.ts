@@ -18,7 +18,7 @@ export async function POST(req: Request) {
   const user = email === DEMO_EMAIL ? null : await db.user.findUnique({ where: { email } });
   if (!user) {
     return NextResponse.json(
-      { error: "There's no account with that email. Check the spelling, or create a household." },
+      { error: "There's no account with that email. Check the spelling, or choose Create an account." },
       { status: 404 }
     );
   }
