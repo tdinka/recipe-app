@@ -12,6 +12,7 @@ import { scaleItemText, scaleQuantityText, formatScaledNumber } from "@/lib/scal
 import { convertMeasure, convertTemperatures, reparsed, UNIT_SYSTEMS, type UnitSystem } from "@/lib/units";
 import { ingredientsByStep } from "@/lib/step-ingredients";
 import { startsGroup, type ParsedIngredient } from "@/lib/ingredient-parser";
+import { PhotoEditor } from "@/components/PhotoEditor";
 import { PhotoPicker, type SelectedPhoto } from "@/components/PhotoPicker";
 import { proxiedImageUrl } from "@/lib/image-proxy";
 import { RecipeVideo } from "@/components/RecipeVideo";
@@ -141,6 +142,7 @@ export default function RecipeDetailPage() {
   const [showChecklist, setShowChecklist] = useState(false);
   const [showShare, setShowShare] = useState(false);
   const [showPhotoPicker, setShowPhotoPicker] = useState(false);
+  const [showPhotoEditor, setShowPhotoEditor] = useState(false);
   const [savingPhoto, setSavingPhoto] = useState(false);
 
   // Cook mode + tap-to-check
@@ -229,8 +231,9 @@ export default function RecipeDetailPage() {
     return () => document.removeEventListener("visibilitychange", refresh);
   }, [params.id]);
 
-  async function handlePhotoSelected(photo: SelectedPhoto) {
-    if (!recipe) return;
+  // Saves a new photo, a new crop, or no photo. Returns a message if it couldn't, or null when saved.
+  async function savePhoto(photo: Omit<SelectedPhoto, "url"> & { url: string | null }): Promise<string | null> {
+    if (!recipe) return null;
     setSavingPhoto(true);
     try {
       const res = await fetch(`/api/recipes/${recipe.id}`, {
@@ -254,10 +257,13 @@ export default function RecipeDetailPage() {
           tags: recipe.tags,
         }),
       });
-      if (res.ok) {
-        setRecipe({ ...recipe, imageUrl: photo.url, imageAttributionName: photo.attributionName, imageAttributionUrl: photo.attributionUrl });
-        setShowPhotoPicker(false);
-      }
+      if (!res.ok) return "Couldn't save the photo. Try again.";
+      setRecipe({ ...recipe, imageUrl: photo.url, imageAttributionName: photo.attributionName, imageAttributionUrl: photo.attributionUrl });
+      setShowPhotoPicker(false);
+      setShowPhotoEditor(false);
+      return null;
+    } catch {
+      return "Couldn't save the photo. Check your connection and try again.";
     } finally {
       setSavingPhoto(false);
     }
@@ -477,8 +483,8 @@ export default function RecipeDetailPage() {
                     </button>
                     <Link href={`/recipes/${recipe.id}/edit`} className="block px-4 py-3 hover:bg-linen-100">Edit recipe</Link>
                     {recipe.imageUrl && (
-                      <button type="button" onClick={() => { setMenuOpen(false); setShowPhotoPicker(true); }} className="block w-full px-4 py-3 text-left hover:bg-linen-100">
-                        Change photo
+                      <button type="button" onClick={() => { setMenuOpen(false); setShowPhotoPicker(false); setShowPhotoEditor(true); }} className="block w-full px-4 py-3 text-left hover:bg-linen-100">
+                        Edit photo
                       </button>
                     )}
                     {recipe.sourceUrl && (
@@ -513,7 +519,7 @@ export default function RecipeDetailPage() {
           <section className={`card relative p-5 ${recipe.imageUrl && !showPhotoPicker ? "-mx-1 -mt-10 sm:mx-4" : "mt-3"}`}>
           {showPhotoPicker && (
             <div className="relative mb-5">
-              <PhotoPicker initialQuery={recipe.title} onSelect={handlePhotoSelected} onClose={() => setShowPhotoPicker(false)} />
+              <PhotoPicker initialQuery={recipe.title} onSelect={async (photo) => { const problem = await savePhoto(photo); if (problem) alert(problem); }} onClose={() => setShowPhotoPicker(false)} />
               {savingPhoto && <p className="mt-1 text-xs text-ink-light">Saving…</p>}
             </div>
           )}
@@ -819,6 +825,20 @@ export default function RecipeDetailPage() {
 
         </div>
       </div>
+
+      {showPhotoEditor && recipe.imageUrl && (
+        <PhotoEditor
+          imageUrl={recipe.imageUrl}
+          onCropped={(url) => savePhoto({ url, attributionName: recipe.imageAttributionName, attributionUrl: recipe.imageAttributionUrl })}
+          onChoose={() => { setShowPhotoEditor(false); setShowPhotoPicker(true); window.scrollTo({ top: 0, behavior: "smooth" }); }}
+          onRemove={async () => {
+            if (!confirm("Remove this photo? You can add another one any time.")) return;
+            const problem = await savePhoto({ url: null, attributionName: null, attributionUrl: null });
+            if (problem) alert(problem);
+          }}
+          onClose={() => setShowPhotoEditor(false)}
+        />
+      )}
 
       {showShare && <ShareRecipe recipeId={recipe.id} title={recipe.title} onClose={() => setShowShare(false)} />}
 

@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { CATEGORIES } from "@/lib/constants";
 import { parseIngredientLines } from "@/lib/ingredient-parser";
 import { proxiedImageUrl } from "@/lib/image-proxy";
+import { PhotoEditor } from "@/components/PhotoEditor";
 import { PhotoPicker, type SelectedPhoto } from "@/components/PhotoPicker";
 
 export interface RecipeFormValues {
@@ -65,6 +66,7 @@ export function RecipeForm({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showPhotoPicker, setShowPhotoPicker] = useState(false);
+  const [showPhotoEditor, setShowPhotoEditor] = useState(false);
 
   function handlePhotoSelected(photo: SelectedPhoto) {
     set("imageUrl", photo.url);
@@ -174,18 +176,13 @@ export function RecipeForm({
             <img src={proxiedImageUrl(values.imageUrl)} alt="" className="h-20 w-20 shrink-0 rounded-xl bg-linen-200 object-cover" />
           )}
           <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={() => setShowPhotoPicker((v) => !v)} className="btn-secondary">
-              {values.imageUrl ? "Change photo" : "Add a photo"}
+            <button
+              type="button"
+              onClick={() => (values.imageUrl && !showPhotoPicker ? setShowPhotoEditor(true) : setShowPhotoPicker((v) => !v))}
+              className="btn-secondary"
+            >
+              {values.imageUrl ? "Edit photo" : "Add a photo"}
             </button>
-            {values.imageUrl && (
-              <button
-                type="button"
-                onClick={() => { set("imageUrl", null); set("imageAttributionName", null); set("imageAttributionUrl", null); }}
-                className="btn-ghost"
-              >
-                Remove
-              </button>
-            )}
           </div>
         </div>
         {values.imageAttributionName && values.imageAttributionUrl && (
@@ -199,6 +196,18 @@ export function RecipeForm({
         )}
       </div>
 
+      {showPhotoEditor && values.imageUrl && (
+        <PhotoEditor
+          imageUrl={values.imageUrl}
+          onCropped={async (url) => { set("imageUrl", url); setShowPhotoEditor(false); return null; }}
+          onChoose={() => { setShowPhotoEditor(false); setShowPhotoPicker(true); }}
+          onRemove={() => {
+            set("imageUrl", null); set("imageAttributionName", null); set("imageAttributionUrl", null);
+            setShowPhotoEditor(false);
+          }}
+          onClose={() => setShowPhotoEditor(false)}
+        />
+      )}
       {showPhotoPicker && (
         <PhotoPicker
           initialQuery={values.title || "recipe"}

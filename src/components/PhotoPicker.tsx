@@ -1,7 +1,10 @@
 "use client";
 
 import { shrinkPhoto } from "@/lib/shrink-photo";
-import { useRef, useState } from "react";
+import { PhotoCropper } from "@/components/PhotoCropper";
+import { cropImage } from "@/lib/crop";
+import { uploadPhoto } from "@/lib/upload-photo";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import type { UnsplashPhoto } from "@/lib/unsplash";
 
@@ -26,36 +29,33 @@ export function PhotoPicker({
   const [error, setError] = useState<string | null>(null);
   const [results, setResults] = useState<UnsplashPhoto[] | null>(null);
 
-  const [uploading, setUploading] = useState(false);
+  // The photo picked from the phone or computer, while it's being cropped.
+  const [picked, setPicked] = useState<{ src: string } | null>(null);
+  const [opening, setOpening] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
+  useEffect(() => () => { if (picked) URL.revokeObjectURL(picked.src); }, [picked]);
 
-  async function handleUpload(file: File | undefined) {
-    if (!file || uploading) return;
-    setUploading(true);
+  async function handleFile(file: File | undefined) {
+    if (!file || opening) return;
+    setOpening(true);
     setError(null);
     try {
-      let photo: Blob;
-      try {
-        photo = await shrinkPhoto(file);
-      } catch {
-        setError("That file couldn't be read as a photo. Try a different one.");
-        return;
-      }
-      const body = new FormData();
-      body.append("file", photo, "photo.jpg");
-      const res = await fetch("/api/images/upload", { method: "POST", body });
-      const json = await res.json().catch(() => ({}));
-      if (!res.ok || !json.url) {
-        setError(json.error ?? "Couldn't upload that photo. Try again.");
-        return;
-      }
-      onSelect({ url: json.url, attributionName: null, attributionUrl: null });
+      // Kept larger than the saved photo, so zooming in stays sharp.
+      setPicked({ src: URL.createObjectURL(await shrinkPhoto(file, 3000)) });
     } catch {
-      setError("Couldn't upload that photo. Try again.");
+      setError("That file couldn't be read as a photo. Try a different one.");
     } finally {
-      setUploading(false);
+      setOpening(false);
       if (fileInput.current) fileInput.current.value = "";
     }
+  }
+
+  async function upload(photo: Blob): Promise<string | null> {
+    const saved = await uploadPhoto(photo);
+    if ("error" in saved) return saved.error;
+    setPicked(null);
+    onSelect({ url: saved.url, attributionName: null, attributionUrl: null });
+    return null;
   }
 
   // Not a <form>: this picker sits inside the recipe form, and a form inside a
@@ -110,16 +110,26 @@ export function PhotoPicker({
         accept="image/*"
         className="hidden"
         aria-label="Upload a photo"
-        onChange={(e) => handleUpload(e.target.files?.[0])}
+        onChange={(e) => handleFile(e.target.files?.[0])}
       />
       <button
         type="button"
         onClick={() => fileInput.current?.click()}
-        disabled={uploading}
+        disabled={opening}
         className="btn-secondary mt-2 w-full"
       >
-        {uploading ? "Uploading…" : "Upload your own photo"}
+        {opening ? "Opening…" : "Upload your own photo"}
       </button>
+      {picked && (
+        <PhotoCropper
+          src={picked.src}
+          title="Crop your photo"
+          saveLabel="Use photo"
+          savingLabel="Uploading…"
+          onClose={() => setPicked(null)}
+          onSave={async (img, crop) => upload(await cropImage(img, crop))}
+        />
+      )}
       <p className="mt-3 text-xs text-ink-light">Or find one on Unsplash:</p>
       <div className="mt-1 flex gap-2">
         <input
