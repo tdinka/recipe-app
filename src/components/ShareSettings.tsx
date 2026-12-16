@@ -52,10 +52,9 @@ export function ShareSettings() {
   const shareUrl = typeof window !== "undefined" ? `${window.location.origin}/share/${token}` : "";
 
   return (
-    <div className="card p-5">
-      <h2 className="font-display text-lg text-ink">Public sharing</h2>
-      <p className="mt-1 text-sm text-ink-light">
-        Share a read-only link to your recipe collection. Anyone with the link can view it — no login required.
+    <div className="card p-5 sm:p-6">
+      <p className="text-sm text-ink-light">
+        Share a read-only link to your recipe collection. Anyone with the link can view it without signing in.
       </p>
 
       <div className="mt-4 flex items-center gap-3">
@@ -63,6 +62,7 @@ export function ShareSettings() {
           type="button"
           role="switch"
           aria-checked={enabled}
+          aria-label="Public link"
           disabled={busy}
           onClick={() => callApi(enabled ? "disable" : "enable")}
           className={`inline-flex h-6 w-11 shrink-0 items-center rounded-full border-0 p-0 transition-colors focus:outline-none ${
@@ -70,7 +70,7 @@ export function ShareSettings() {
           } ${busy ? "opacity-60" : ""}`}
         >
           <span
-            className={`inline-block h-5 w-5 rounded-full bg-linen-50 shadow-sm transition-transform ${
+            className={`inline-block h-5 w-5 rounded-full bg-white shadow-sm transition-transform ${
               enabled ? "translate-x-5" : "translate-x-0.5"
             }`}
           />
@@ -85,7 +85,7 @@ export function ShareSettings() {
           <label className="label">Share link</label>
           <div className="mt-1 flex flex-wrap items-center gap-2">
             <input readOnly value={shareUrl} className="input flex-1 min-w-0 text-sm" onFocus={(e) => e.target.select()} />
-            <button onClick={copyLink} className="btn-ghost">
+            <button onClick={copyLink} className="btn-secondary">
               {copied ? "Copied!" : "Copy"}
             </button>
           </div>
@@ -93,13 +93,13 @@ export function ShareSettings() {
           <button
             disabled={busy}
             onClick={() => {
-              if (confirm("This will invalidate the current link — anyone using the old one will lose access. Continue?")) {
+              if (confirm("This will turn off the current link. Anyone using it will need the new one. Continue?")) {
                 callApi("regenerate");
               }
             }}
             className="mt-3 text-sm text-danger hover:underline disabled:opacity-60"
           >
-            Regenerate link
+            Make a new link
           </button>
         </div>
       )}

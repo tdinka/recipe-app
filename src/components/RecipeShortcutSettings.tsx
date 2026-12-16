@@ -43,10 +43,8 @@ export function RecipeShortcutSettings() {
   }
 
   return (
-    <div className="card p-6">
-      <p className="label">Recipes</p>
-      <p className="font-display text-xl text-ink">Save from Instagram and TikTok</p>
-      <p className="mt-1 text-sm text-ink-light">
+    <div className="card p-5 sm:p-6">
+      <p className="text-sm text-ink-light">
         Open a post in Safari, tap <strong>Share</strong>, then <strong>Add to Recipe Box</strong>. The recipe in the
         caption opens here for you to review before saving. Recipes that are only spoken in the video can&apos;t be
         picked up. Set this up once on each iPhone:

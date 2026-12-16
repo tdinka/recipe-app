@@ -47,7 +47,8 @@ export default function CodeEntry({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="card mt-6 space-y-4 p-6">
+    <form onSubmit={handleSubmit} className="card mt-6 space-y-4 p-5 sm:p-6">
+      <h2 className="section-title ruled">Check your email</h2>
       <p className="text-sm text-ink-light">
         We emailed a 6-digit code to <span className="font-semibold text-ink">{email}</span>. It works for 10 minutes.
       </p>

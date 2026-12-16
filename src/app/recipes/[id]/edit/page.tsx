@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { RecipeForm, type RecipeFormValues } from "@/components/RecipeForm";
+import { RECIPE_FORM_ID, RecipeForm, type RecipeFormValues } from "@/components/RecipeForm";
 import { ingredientsToText, parseIngredientLines } from "@/lib/ingredient-parser";
 
 export default function EditRecipePage() {
@@ -66,8 +67,12 @@ export default function EditRecipePage() {
   if (!initial) return <p className="text-ink-light">Loading…</p>;
 
   return (
-    <div className="mx-auto max-w-3xl">
-      <h1 className="font-display text-3xl text-ink">Edit recipe</h1>
+    <div className="mx-auto max-w-2xl lg:max-w-none">
+      <div className="flex flex-wrap items-center gap-3">
+        <h1 className="page-title mr-auto">Edit recipe</h1>
+        <Link href={`/recipes/${params.id}`} className="btn-secondary">Cancel</Link>
+        <button type="submit" form={RECIPE_FORM_ID} className="btn-primary">Save</button>
+      </div>
       <div className="mt-6">
         <RecipeForm initial={initial} onSubmit={handleSave} submitLabel="Save changes" />
       </div>

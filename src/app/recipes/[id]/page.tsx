@@ -10,6 +10,7 @@ import { CookMode } from "@/components/CookMode";
 import { GroceryChecklist } from "@/components/GroceryChecklist";
 import { scaleItemText, scaleQuantityText, formatScaledNumber } from "@/lib/scale-quantity";
 import { convertMeasure, convertTemperatures, reparsed, UNIT_SYSTEMS, type UnitSystem } from "@/lib/units";
+import { ingredientsByStep } from "@/lib/step-ingredients";
 import { startsGroup, type ParsedIngredient } from "@/lib/ingredient-parser";
 import { PhotoPicker, type SelectedPhoto } from "@/components/PhotoPicker";
 import { proxiedImageUrl } from "@/lib/image-proxy";
@@ -387,6 +388,26 @@ export default function RecipeDetailPage() {
     for (const n of steps.length > 0 ? steps : [0]) stepNotes[n]?.push(note);
   }
 
+  // What to have ready at each step of cook mode.
+  const { firstUse, usedAgain } = ingredientsByStep(
+    recipe.ingredients.map((ing) => ({ item: reparsed(ing).item, group: ing.group })),
+    recipe.instructions,
+  );
+  const stepIngredients = firstUse.map((used, n) => {
+    return used
+      .filter((i) => !(swaps[i] && stepNotes[n].length > 0)) // a swap has its own note on the step
+      .map((i) => {
+        const shown = reparsed(recipe.ingredients[i]);
+        const m = measure(shown.quantity, shown.unit, shown.item);
+        const amount = [m.quantity, m.unit && shortUnit(m.unit)].filter(Boolean).join(" ");
+        return {
+          amount,
+          name: prettyText(scaleItemText(shown.item, shown.unit, scale)),
+          note: amount && usedAgain.has(i) ? "in total, used again later" : "",
+        };
+      });
+  });
+
   function finishCooking(finished: boolean) {
     setCookMode(false);
     // Dinner's made: the recipe goes back to its original ingredients.
@@ -413,6 +434,7 @@ export default function RecipeDetailPage() {
           })}
           steps={recipe.instructions.map(stepText)}
           stepNotes={stepNotes}
+          stepIngredients={stepIngredients}
           checked={checkedIngredients}
           onToggleIngredient={(i) => setCheckedIngredients((s) => toggleIn(s, i))}
           onClose={finishCooking}

@@ -42,10 +42,8 @@ export function DemoSettings() {
   }
 
   return (
-    <div className="card p-6">
-      <p className="label">Public demo</p>
-      <p className="font-display text-xl text-ink">Demo Kitchen</p>
-      <p className="mt-1 text-sm text-ink-light">
+    <div className="card p-5 sm:p-6">
+      <p className="text-sm text-ink-light">
         A copy of your recipes, meal plan and grocery history that anyone can open and try without an account.
         Visitors can't see or change your real household, and whatever they change in the demo is wiped every night.
       </p>

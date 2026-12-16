@@ -72,17 +72,15 @@ export function FoodPreferences() {
   const changed = prefs && saved && FIELDS.some(({ key }) => prefs[key] !== saved[key]);
 
   return (
-    <form onSubmit={handleSave} className="card p-6">
-      <p className="label">Recipe ideas</p>
-      <p className="font-display text-xl text-ink">Food preferences</p>
-      <p className="mt-1 text-sm text-ink-light">
+    <form onSubmit={handleSave} className="card p-5 sm:p-6">
+      <p className="text-sm text-ink-light">
         Write these in your own words. Claude follows them when it suggests recipes for your household. Leave a
         box empty if it doesn&apos;t matter.
       </p>
       {error && <p className="mt-3 text-sm text-danger">{error}</p>}
       {prefs && (
         <>
-          <div className="mt-4 space-y-4">
+          <div className="mt-5 grid gap-4 xl:grid-cols-2">
             {FIELDS.map(({ key, label, placeholder }) => (
               <label key={key} className="block">
                 <span className="label">{label}</span>

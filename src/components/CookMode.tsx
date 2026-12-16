@@ -53,6 +53,7 @@ export function CookMode({
   ingredients,
   steps,
   stepNotes,
+  stepIngredients,
   checked,
   onToggleIngredient,
   onClose,
@@ -63,6 +64,8 @@ export function CookMode({
   steps: string[];
   /** Reminders to show under a step, e.g. tonight's ingredient swaps. One list per step. */
   stepNotes?: string[][];
+  /** What each step uses, with amounts. One list per step; empty when the wording doesn't say. */
+  stepIngredients?: { amount: string; name: string; note: string }[][];
   checked: Set<number>;
   onToggleIngredient: (i: number) => void;
   /** finished is true when the cook tapped "Done cooking" on the last step. */
@@ -208,18 +211,18 @@ export function CookMode({
 
       {showIngredients ? (
         <div className="mx-auto w-full max-w-2xl flex-1 overflow-y-auto px-5 py-6">
-          <h2 className="font-display text-2xl text-ink">Ingredients</h2>
+          <h2 className="ruled font-display text-2xl text-ink">Ingredients</h2>
           <ul className="mt-3 text-lg">
             {ingredients.map((ing, i) => {
               const isChecked = checked.has(i);
               return (
                 <li key={i}>
-                  {ing.heading && <p className="pb-1 pt-5 font-display text-base text-ink-light">{ing.heading}</p>}
+                  {ing.heading && <p className="pb-1 pt-5 text-sm font-semibold text-ink-light">{ing.heading}</p>}
                   <button
                     type="button"
                     onClick={() => onToggleIngredient(i)}
                     aria-pressed={isChecked}
-                    className={`flex w-full items-start gap-3 border-b border-linen-300/70 py-3 text-left ${isChecked ? "opacity-40" : ""}`}
+                    className={`flex w-full items-start gap-3 border-b border-linen-300 py-3 text-left ${isChecked ? "opacity-40" : ""}`}
                   >
                     <span
                       aria-hidden="true"
@@ -253,10 +256,23 @@ export function CookMode({
               <span key={i} className={`h-1 flex-1 rounded-full ${i <= step ? "bg-brand" : "bg-linen-300"}`} />
             ))}
           </div>
-          <p className="mt-5 text-sm font-semibold uppercase tracking-wider text-brand-ink">
+          <p className="mt-5 text-sm font-semibold text-brand-ink">
             Step {step + 1} of {steps.length}
           </p>
           <p className="mt-3 text-[1.6rem] leading-snug text-ink sm:text-3xl sm:leading-snug">{steps[step]}</p>
+          {(stepIngredients?.[step] ?? []).length > 0 && (
+            <ul aria-label="For this step" className="card mt-6 divide-y divide-linen-300 px-4 py-1">
+              {stepIngredients![step].map((ing, i) => (
+                <li key={i} className="flex items-baseline gap-3 py-2.5 text-base leading-snug">
+                  <span className="w-20 shrink-0 font-semibold tabular-nums text-ink sm:w-24">{ing.amount}</span>
+                  <span className="min-w-0 flex-1 break-words text-ink">
+                    {ing.name}
+                    {ing.note && <span className="mt-0.5 block text-sm text-ink-light">{ing.note}</span>}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
           {(stepNotes?.[step] ?? []).map((note) => (
             <p key={note} className="mt-4 rounded-2xl bg-mustard-50 px-4 py-3 text-lg leading-snug text-ink">
               <strong>Swap:</strong> {note}
@@ -294,7 +310,7 @@ export function CookMode({
                 onClick={() => removeTimer(t.id)}
                 aria-label={done ? `${t.label} timer finished. Tap to clear.` : `${t.label} timer, ${clock(left)} left. Tap to cancel.`}
                 className={`inline-flex min-h-[40px] items-center gap-2 rounded-lg px-4 text-sm font-semibold tabular-nums ${
-                  done ? "animate-pulse bg-brand text-on-brand" : "bg-ink text-on-brand"
+                  done ? "animate-pulse bg-brand text-on-brand" : "bg-ink text-white"
                 }`}
               >
                 <Icon name="timer" size={17} /> {done ? `${t.label} is up!` : clock(left)} <span className="opacity-60">✕</span>

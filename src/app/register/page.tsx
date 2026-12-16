@@ -53,8 +53,8 @@ export default function RegisterPage() {
 
   return (
     <div className="mx-auto flex min-h-[80vh] max-w-sm flex-col justify-center">
-      <h1 className="font-display text-4xl text-ink">Recipe Box</h1>
-      <p className="mt-1 text-sm text-ink-light">Your household's recipes, meal plan and groceries.</p>
+      <h1 className="page-title">Recipe Box</h1>
+      <p className="mt-1.5 text-ink-light">Your household&apos;s recipes, meal plan and groceries.</p>
 
       {codeSent ? (
         <CodeEntry
@@ -69,7 +69,7 @@ export default function RegisterPage() {
       ) : (
         <>
         <AuthTabs current="/register" email={email} />
-        <form onSubmit={handleSubmit} className="card mt-4 space-y-4 p-6">
+        <form onSubmit={handleSubmit} className="card space-y-4 !rounded-t-none p-5 sm:p-6">
           <div role="group" aria-label="New or existing household" className="grid grid-cols-2 gap-2">
             {([["create", "Start a household"], ["join", "Join with an invite"]] as const).map(([id, label]) => (
               <button

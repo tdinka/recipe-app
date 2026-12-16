@@ -67,9 +67,8 @@ export function StoreSettings() {
   const full = stores.length >= MAX_STORES;
 
   return (
-    <div className="card p-5">
-      <h2 className="font-display text-lg text-ink">Grocery stores</h2>
-      <p className="mt-1 text-sm text-ink-light">
+    <div className="card p-5 sm:p-6">
+      <p className="text-sm text-ink-light">
         Optional. Add the stores you shop at and the grocery list gets a tab for each one. With no stores, it is one
         simple list.
       </p>
@@ -83,7 +82,7 @@ export function StoreSettings() {
                 {i === 0 && stores.length > 1 && <span className="ml-2 text-xs text-ink-light">new items go here</span>}
               </span>
               {i > 0 && (
-                <button type="button" onClick={() => makeFirst(store)} disabled={busy} className="text-xs font-medium text-brand-ink hover:underline">
+                <button type="button" onClick={() => makeFirst(store)} disabled={busy} className="py-2 text-sm font-medium text-brand-ink hover:underline">
                   Make first
                 </button>
               )}
@@ -92,7 +91,7 @@ export function StoreSettings() {
                 onClick={() => remove(store)}
                 disabled={busy}
                 aria-label={`Remove ${store.label}`}
-                className="px-1 text-sm text-ink-light hover:text-danger"
+                className="px-2 py-2 text-sm text-ink-light hover:text-danger"
               >
                 ✕
               </button>

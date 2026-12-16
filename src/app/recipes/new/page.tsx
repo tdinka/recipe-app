@@ -451,7 +451,7 @@ export default function NewRecipePage() {
   );
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="mx-auto max-w-2xl lg:max-w-none">
       <h1 className="page-title">Add a recipe</h1>
 
       {mode === "choose" && (
@@ -471,13 +471,14 @@ export default function NewRecipePage() {
               </button>
             </div>
           )}
-          <form onSubmit={handleSmartSubmit} className="card p-4 sm:p-5">
+          <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-stretch lg:gap-5">
+          <form onSubmit={handleSmartSubmit} className="card p-4 sm:p-6">
             <label className="label" htmlFor="smart">Paste a link or the recipe itself</label>
             <textarea
               id="smart"
               autoFocus
               rows={3}
-              className="input min-h-[96px] resize-y"
+              className="input min-h-[96px] resize-y lg:min-h-[150px]"
               placeholder="https://… or the full recipe text"
               value={smart}
               onChange={(e) => { setSmart(e.target.value); setSmartHint(null); }}
@@ -491,10 +492,10 @@ export default function NewRecipePage() {
             </p>
           </form>
 
-          <div className="mt-3 grid grid-cols-2 gap-3">
+          <div className="mt-3 grid grid-cols-2 gap-3 lg:mt-0 lg:grid-cols-1 lg:gap-5">
             <label className="card flex cursor-pointer flex-col gap-1 p-4 hover:border-linen-400">
               <Icon name="camera" size={22} className="mb-1 text-brand-ink" />
-              <span className="font-display text-lg leading-tight text-ink">From a photo</span>
+              <span className="font-display text-lg font-semibold leading-tight text-ink">From a photo</span>
               <span className="text-xs text-ink-light">A screenshot, cookbook page or recipe card</span>
               <input
                 type="file"
@@ -505,15 +506,16 @@ export default function NewRecipePage() {
             </label>
             <button onClick={() => { setFormValues(null); setMode("manual"); }} className="card flex flex-col gap-1 p-4 text-left hover:border-linen-400">
               <Icon name="pencil" size={22} className="mb-1 text-brand-ink" />
-              <span className="font-display text-lg leading-tight text-ink">Type it in</span>
+              <span className="font-display text-lg font-semibold leading-tight text-ink">Type it in</span>
               <span className="text-xs text-ink-light">Write the recipe yourself</span>
             </button>
+          </div>
           </div>
         </div>
       )}
 
       {mode === "url" && (
-        <form onSubmit={handleImportUrl} className="card mt-5 space-y-3 p-4 sm:p-6">
+        <form onSubmit={handleImportUrl} className="card mt-5 max-w-3xl space-y-3 p-4 sm:p-6">
           <button type="button" onClick={startOver} className="text-sm font-medium text-ink-light hover:text-ink">← Back</button>
           <label className="label" htmlFor="url">Paste a recipe link</label>
           <div className="flex gap-2">
@@ -609,7 +611,7 @@ export default function NewRecipePage() {
       )}
 
       {mode === "image" && (
-        <div className="card mt-5 space-y-3 p-4 sm:p-6">
+        <div className="card mt-5 max-w-3xl space-y-3 p-4 sm:p-6">
           <button type="button" onClick={startOver} className="text-sm font-medium text-ink-light hover:text-ink">← Back</button>
           <label className="label">Upload a screenshot or photo</label>
           <input
@@ -639,7 +641,7 @@ export default function NewRecipePage() {
       )}
 
       {mode === "text" && (
-        <form onSubmit={handleImportText} className="card mt-5 space-y-3 p-4 sm:p-6">
+        <form onSubmit={handleImportText} className="card mt-5 max-w-3xl space-y-3 p-4 sm:p-6">
           <button type="button" onClick={startOver} className="text-sm font-medium text-ink-light hover:text-ink">← Back</button>
           <label className="label" htmlFor="pastedText">Paste the recipe text</label>
           <p className="text-xs text-ink-light">
@@ -669,7 +671,7 @@ export default function NewRecipePage() {
       )}
 
       {mode === "idea" && idea && (
-        <div className="card mt-5 space-y-3 p-4 sm:p-6">
+        <div className="card mt-5 max-w-3xl space-y-3 p-4 sm:p-6">
           <p className="label">New idea</p>
           <p className="font-display text-xl text-ink">{idea.title}</p>
           {ideaError ? (
@@ -682,7 +684,7 @@ export default function NewRecipePage() {
             </>
           ) : (
             <p className="flex items-center gap-3 text-sm text-ink-light">
-              <span className="inline-block h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-linen-300 border-t-forest" />
+              <span className="inline-block h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-linen-300 border-t-brand" />
               Writing out the full recipe… about 15 seconds.
             </p>
           )}

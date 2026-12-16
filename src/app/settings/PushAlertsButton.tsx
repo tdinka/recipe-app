@@ -71,10 +71,8 @@ export default function PushAlertsButton() {
   }
 
   return (
-    <div className="card p-6">
-      <p className="label">Notifications</p>
-      <p className="font-display text-xl text-ink">Grocery alerts</p>
-      <p className="mt-1 text-sm text-ink-light">
+    <div className="card p-5 sm:p-6">
+      <p className="text-sm text-ink-light">
         Get a notification on this device when new items are added to the grocery list. Items added
         in a burst are bundled into one alert.
       </p>

@@ -113,17 +113,19 @@ export function RecipeForm({
   const groupCount = new Set(ingredientPreview.map((p) => p.group).filter(Boolean)).size;
 
   return (
-    <form id={RECIPE_FORM_ID} onSubmit={handleSubmit} className="space-y-6">
+    <form id={RECIPE_FORM_ID} onSubmit={handleSubmit} className="space-y-4 lg:space-y-5">
+      <div className="card space-y-5 p-4 sm:p-6">
       <div>
         <label className="label" htmlFor="title">Title</label>
-        <input id="title" className="input scroll-mt-32" placeholder="e.g. Grandma's pancakes" value={values.title} onChange={(e) => set("title", e.target.value)} required />
+        <input id="title" className="input scroll-mt-32 !text-lg font-medium" placeholder="e.g. Grandma's pancakes" value={values.title} onChange={(e) => set("title", e.target.value)} required />
       </div>
 
-      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-[5fr_6fr]">
         <div>
-          <label className="label">Ingredients, one per line</label>
+          <label className="label" htmlFor="ingredients">Ingredients, one per line</label>
           <textarea
-            className="input text-base"
+            id="ingredients"
+            className="input !text-base lg:min-h-[22rem]"
             rows={12}
             placeholder={"2 cups flour\n1 tsp salt\n3 large eggs\n\nFor the frosting:\n1 cup butter\n2 cups powdered sugar"}
             value={values.ingredientsText}
@@ -133,8 +135,8 @@ export function RecipeForm({
             To split ingredients into parts, put a heading on its own line ending in a colon, like &ldquo;Meatballs:&rdquo;.
           </p>
           {ingredientPreview.length > 0 && (
-            <div className="mt-2 rounded-md bg-linen-100 p-3 text-xs text-ink-light">
-              <p className="mb-1 font-semibold uppercase tracking-wide">How the app reads it</p>
+            <div className="mt-3 rounded-xl bg-linen-100 p-3 text-xs text-ink-light">
+              <p className="mb-1 font-semibold">How the app reads it</p>
               <ul className="space-y-0.5">
                 {ingredientPreview.slice(0, 4).map((p, i) => (
                   <li key={i}>
@@ -150,9 +152,10 @@ export function RecipeForm({
           )}
         </div>
         <div>
-          <label className="label">Steps, one per line</label>
+          <label className="label" htmlFor="steps">Steps, one per line</label>
           <textarea
-            className="input text-base"
+            id="steps"
+            className="input !text-base lg:min-h-[22rem]"
             rows={12}
             placeholder={"Preheat oven to 350°F.\nWhisk dry ingredients together.\nBake for 25 minutes."}
             value={values.instructionsText}
@@ -160,7 +163,9 @@ export function RecipeForm({
           />
         </div>
       </div>
+      </div>
 
+      <div className="card space-y-5 p-4 sm:p-6">
       <div>
         <p className="label">Photo</p>
         <div className="flex items-center gap-3">
@@ -204,32 +209,36 @@ export function RecipeForm({
 
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-6">
         <div>
-          <label className="label">Servings</label>
+          <label className="label" htmlFor="servings">Servings</label>
           <input
+            id="servings"
             type="number" min={1} className="input"
             value={values.servings ?? ""}
             onChange={(e) => set("servings", e.target.value ? parseInt(e.target.value) : null)}
           />
         </div>
         <div>
-          <label className="label">Prep (min)</label>
+          <label className="label" htmlFor="prep">Prep (min)</label>
           <input
+            id="prep"
             type="number" min={0} className="input"
             value={values.prepMinutes ?? ""}
             onChange={(e) => set("prepMinutes", e.target.value ? parseInt(e.target.value) : null)}
           />
         </div>
         <div>
-          <label className="label">Cook (min)</label>
+          <label className="label" htmlFor="cook">Cook (min)</label>
           <input
+            id="cook"
             type="number" min={0} className="input"
             value={values.cookMinutes ?? ""}
             onChange={(e) => set("cookMinutes", e.target.value ? parseInt(e.target.value) : null)}
           />
         </div>
         <div>
-          <label className="label">Total (min)</label>
+          <label className="label" htmlFor="total">Total (min)</label>
           <input
+            id="total"
             type="number" min={0} className="input"
             placeholder="If no split"
             value={values.totalMinutes ?? ""}
@@ -237,26 +246,29 @@ export function RecipeForm({
           />
         </div>
         <div>
-          <label className="label">Category</label>
-          <select className="input" value={values.category ?? ""} onChange={(e) => set("category", e.target.value || null)}>
-            <option value="">—</option>
+          <label className="label" htmlFor="category">Category</label>
+          <select id="category" className="input" value={values.category ?? ""} onChange={(e) => set("category", e.target.value || null)}>
+            <option value="">None</option>
             {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
           </select>
         </div>
         <div>
-          <label className="label">Cuisine</label>
-          <input className="input" value={values.cuisine ?? ""} onChange={(e) => set("cuisine", e.target.value || null)} />
+          <label className="label" htmlFor="cuisine">Cuisine</label>
+          <input id="cuisine" className="input" value={values.cuisine ?? ""} onChange={(e) => set("cuisine", e.target.value || null)} />
         </div>
       </div>
 
-      <details className="rounded-2xl border border-linen-300/70 bg-white px-4">
-        <summary className="cursor-pointer py-3 font-medium text-ink">
+      </div>
+
+      <details className="card px-4 sm:px-6">
+        <summary className="cursor-pointer py-4 font-medium text-ink">
           More details <span className="text-sm font-normal text-ink-light">· description, tags, original link</span>
         </summary>
         <div className="space-y-5 pb-5 pt-2">
       <div>
-        <label className="label">Description</label>
+        <label className="label" htmlFor="description">Description</label>
         <textarea
+          id="description"
           className="input"
           rows={2}
           value={values.description ?? ""}
@@ -265,8 +277,9 @@ export function RecipeForm({
       </div>
 
       <div>
-        <label className="label">Tags (comma separated)</label>
+        <label className="label" htmlFor="tags">Tags (comma separated)</label>
         <input
+          id="tags"
           className="input"
           placeholder="weeknight, kid-friendly, freezer-meal"
           value={values.tagsText}
@@ -295,7 +308,7 @@ export function RecipeForm({
 
       {error && <p className="text-sm text-danger">{error}</p>}
 
-      <button type="submit" disabled={saving} className="btn-primary">
+      <button type="submit" disabled={saving} className="btn-primary w-full sm:w-auto sm:px-8">
         {saving ? "Saving…" : submitLabel}
       </button>
     </form>

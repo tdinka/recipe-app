@@ -65,8 +65,8 @@ export default function LoginPage() {
 
   return (
     <div className="mx-auto flex min-h-[80vh] max-w-sm flex-col justify-center">
-      <h1 className="font-display text-4xl text-ink">Recipe Box</h1>
-      <p className="mt-1 text-sm text-ink-light">Your household's recipes, meal plan and groceries.</p>
+      <h1 className="page-title">Recipe Box</h1>
+      <p className="mt-1.5 text-ink-light">Your household&apos;s recipes, meal plan and groceries.</p>
 
       {codeSent ? (
         <CodeEntry
@@ -81,7 +81,7 @@ export default function LoginPage() {
       ) : (
         <>
         <AuthTabs current="/login" email={email} />
-        <form onSubmit={handleSubmit} className="card mt-4 space-y-4 p-6">
+        <form onSubmit={handleSubmit} className="card space-y-4 !rounded-t-none p-5 sm:p-6">
           <div>
             <label className="label" htmlFor="email">Email</label>
             <input id="email" type="email" required autoComplete="email" className="input" value={email} onChange={(e) => setEmail(e.target.value)} />

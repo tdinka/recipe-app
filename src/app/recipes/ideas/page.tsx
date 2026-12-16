@@ -219,21 +219,18 @@ export default function RecipeIdeasPage() {
   const started = quickStatus !== "idle" || webStatus !== "idle";
 
   return (
-    <div className="mx-auto max-w-2xl pb-10">
-      <Link href="/recipes" className="text-xs text-ink-light hover:underline">
-        ← Recipe box
+    <div className="mx-auto max-w-2xl pb-10 lg:max-w-none">
+      <Link href="/recipes" className="inline-flex min-h-[36px] items-center text-sm font-medium text-ink-light hover:text-ink">
+        ← Recipes
       </Link>
-      <h1 className="mt-1 font-display text-2xl text-ink sm:text-3xl">What can I make?</h1>
-      <p className="mt-1 text-sm text-ink-light">
-        Pick what you want to use. You&apos;ll get recipes from your box, real recipes from the web, and a couple
-        of new ideas from Claude, following your{" "}
-        <Link href="/settings" className="underline">
-          food preferences
-        </Link>
-        .
+      <h1 className="page-title">What can I make?</h1>
+      <p className="mt-2 max-w-2xl text-sm text-ink-light">
+        Ideas from your own recipes, the web, and Claude, following your{" "}
+        <Link href="/settings/food" className="underline">food preferences</Link>.
       </p>
 
-      <div className="card mt-5 space-y-5 p-5">
+      <div className="lg:mt-1 lg:grid lg:grid-cols-[26rem_minmax(0,1fr)] lg:items-start lg:gap-8">
+      <div className="card mt-5 space-y-6 p-5">
         <div>
           <div className="flex items-baseline justify-between gap-3">
             <p className="label">From your pantry</p>
@@ -262,23 +259,21 @@ export default function RecipeIdeasPage() {
                       type="button"
                       onClick={() => toggle(p.name)}
                       aria-pressed={on}
-                      className={`rounded-lg px-3 py-1.5 text-sm ${
-                        on ? "bg-ink text-white" : "bg-linen-200 text-ink-light line-through"
-                      }`}
+                      className={`chip !min-h-[36px] max-w-full ${on ? "chip-on" : "!text-ink-light"}`}
                     >
-                      {on ? "✓ " : ""}
-                      {p.name}
+                      {on && <Icon name="check" size={14} strokeWidth={2.6} />}
+                      <span className="truncate">{p.name}</span>
                     </button>
                   );
                 })}
               </div>
-              <p className="mt-1.5 text-xs text-ink-light">Tap to leave something out.</p>
+              <p className="mt-1.5 text-xs text-ink-light">Tap one to leave it out.</p>
             </>
           )}
         </div>
 
         <label className="block">
-          <span className="label">Anything else you have?</span>
+          <span className="label">Also in the kitchen</span>
           <input
             className="input"
             placeholder="e.g. half a cabbage, feta, limes"
@@ -290,7 +285,7 @@ export default function RecipeIdeasPage() {
 
         <div>
           <label className="block">
-            <span className="label">Protein (optional)</span>
+            <span className="label">Main protein (optional)</span>
             <input
               className="input"
               placeholder="e.g. chicken thighs"
@@ -305,9 +300,8 @@ export default function RecipeIdeasPage() {
                 key={p}
                 type="button"
                 onClick={() => setProtein(protein === p ? "" : p)}
-                className={`rounded-lg px-3 py-1 text-xs font-medium ${
-                  protein === p ? "bg-ink text-white" : "bg-linen-200 text-ink"
-                }`}
+                aria-pressed={protein === p}
+                className={`chip !min-h-[36px] !px-3 ${protein === p ? "chip-on" : ""}`}
               >
                 {p}
               </button>
@@ -316,7 +310,7 @@ export default function RecipeIdeasPage() {
         </div>
 
         <label className="block">
-          <span className="label">Anything else? (optional)</span>
+          <span className="label">Any wishes? (optional)</span>
           <input
             className="input"
             placeholder="e.g. something Thai, under 30 minutes"
@@ -332,9 +326,14 @@ export default function RecipeIdeasPage() {
         </button>
       </div>
 
-      <div ref={resultsRef} className="scroll-mt-4">
+      <div ref={resultsRef} className="scroll-mt-20">
+        {!started && (
+          <p className="mt-5 hidden rounded-card border border-dashed border-linen-400 px-6 py-16 text-center text-ink-light lg:block">
+            Your ideas will show up here.
+          </p>
+        )}
         {redMeat.limitReached && quickStatus === "done" && (
-          <p className="mt-5 rounded-md bg-linen-100 px-4 py-2.5 text-sm text-ink">
+          <p className="mt-5 rounded-xl bg-linen-200 px-4 py-2.5 text-sm text-ink">
             This week&apos;s meal plan already has {redMeat.days} red meat days, so these ideas skip beef, lamb and
             pork.
           </p>
@@ -343,7 +342,7 @@ export default function RecipeIdeasPage() {
         {started && (
           <div className="mt-5 space-y-3">
             {quickStatus === "loading" && <LoadingCard text="Checking your recipe box and thinking up ideas…" />}
-            {quickError && <p className="rounded-md bg-danger/10 px-4 py-2.5 text-sm text-danger">{quickError}</p>}
+            {quickError && <p className="rounded-xl bg-danger-50 px-4 py-2.5 text-sm text-danger">{quickError}</p>}
 
             {ideas.map((idea) => (
               <IdeaCard key={`${idea.kind}-${idea.title}`} idea={idea} onOpen={() => openIdea(idea)} />
@@ -353,18 +352,19 @@ export default function RecipeIdeasPage() {
               <LoadingCard text="Searching the web for real recipes… this can take a minute or two." />
             )}
             {webError && (
-              <p className="rounded-md bg-linen-100 px-4 py-2.5 text-sm text-ink-light">
+              <p className="rounded-xl bg-linen-200 px-4 py-2.5 text-sm text-ink-light">
                 Web recipes: {webError}
               </p>
             )}
 
             {!busy && (quickStatus === "done" || webStatus === "done") && (
               <button onClick={() => getIdeas(false)} className="btn-secondary w-full">
-                ↻ New ideas
+                New ideas
               </button>
             )}
           </div>
         )}
+      </div>
       </div>
     </div>
   );
@@ -373,7 +373,7 @@ export default function RecipeIdeasPage() {
 function LoadingCard({ text }: { text: string }) {
   return (
     <div className="card flex items-center gap-3 p-4 text-sm text-ink-light">
-      <span className="inline-block h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-linen-300 border-t-forest" />
+      <span className="inline-block h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-linen-300 border-t-brand" />
       {text}
     </div>
   );
@@ -392,11 +392,11 @@ function IdeaCard({ idea, onOpen }: { idea: RecipeIdea; onOpen: () => void }) {
   return (
     <div className="card p-4">
       <div className="flex flex-wrap items-center gap-2 text-xs">
-        <span className={`rounded-lg px-2.5 py-0.5 font-semibold ${badge.className}`}>{badge.label}</span>
+        <span className={`rounded-md px-2 py-0.5 font-semibold ${badge.className}`}>{badge.label}</span>
         {idea.site && <span className="text-ink-light">{idea.site}</span>}
         {idea.minutes && <span className="measure">{prettyMinutes(idea.minutes)}</span>}
       </div>
-      <h2 className="mt-2 font-display text-lg leading-snug text-ink">{idea.title}</h2>
+      <h2 className="section-title mt-2">{idea.title}</h2>
       {idea.description && <p className="mt-1 text-sm text-ink-light">{idea.description}</p>}
       {idea.uses.length > 0 && (
         <p className="mt-2 text-sm text-ink">
@@ -407,7 +407,7 @@ function IdeaCard({ idea, onOpen }: { idea: RecipeIdea; onOpen: () => void }) {
         <span className="text-ink-light">To buy:</span> {idea.toBuy.length > 0 ? idea.toBuy.join(", ") : "nothing"}
       </p>
       <div className="mt-3 flex flex-wrap items-center gap-3">
-        <button onClick={onOpen} className="btn-primary">
+        <button onClick={onOpen} className="btn-secondary">
           {ACTIONS[idea.kind]} →
         </button>
         {idea.kind === "web" && idea.url && (

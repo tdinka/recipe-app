@@ -54,10 +54,8 @@ export function ListLinkSettings() {
   }
 
   return (
-    <div className="card p-6">
-      <p className="label">Grocery list</p>
-      <p className="font-display text-xl text-ink">Family list link</p>
-      <p className="mt-1 text-sm text-ink-light">
+    <div className="card p-5 sm:p-6">
+      <p className="text-sm text-ink-light">
         Anyone with this link can view and edit the grocery list, with no login needed. Text it to your family
         and have them add it to their phone&apos;s home screen.
       </p>
@@ -77,9 +75,9 @@ export function ListLinkSettings() {
             </button>
           </div>
 
-          <div className="mt-6 border-t border-linen-300 pt-5">
-            <p className="font-display text-lg text-ink">Add items with Siri</p>
-            <p className="mt-1 text-sm text-ink-light">
+          <details className="mt-6 border-t border-linen-300 pt-4">
+            <summary className="cursor-pointer py-1 font-medium text-ink">Set up adding items with Siri</summary>
+            <p className="mt-2 text-sm text-ink-light">
               Say &ldquo;Hey Siri, Add to Groceries&rdquo;, then the items, like &ldquo;milk, bread and two
               avocados&rdquo;. Set this up once on each iPhone:
             </p>
@@ -119,7 +117,7 @@ export function ListLinkSettings() {
             <p className="mt-3 text-xs text-ink-light">
               If you reset the list link, the Siri link changes too, so update each phone&apos;s shortcut.
             </p>
-          </div>
+          </details>
         </>
       )}
     </div>

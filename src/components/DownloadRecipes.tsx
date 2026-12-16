@@ -53,9 +53,8 @@ export function DownloadRecipes() {
   }
 
   return (
-    <div className="card p-6">
-      <p className="font-display text-xl text-ink">Download my recipes</p>
-      <p className="mt-1 text-sm text-ink-light">
+    <div className="card p-5 sm:p-6">
+      <p className="text-sm text-ink-light">
         One file with every recipe, including your notes, to keep as a backup or print. Photos aren&apos;t included.
       </p>
       {file ? (

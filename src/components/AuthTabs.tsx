@@ -25,7 +25,7 @@ export function AuthTabs({ current, email }: { current: "/login" | "/register"; 
   useEffect(() => setSearch(window.location.search), []);
 
   return (
-    <nav aria-label="Sign in or create an account" className="mt-6 grid grid-cols-2 gap-1 rounded-2xl bg-linen-200 p-1">
+    <nav aria-label="Sign in or create an account" className="mt-6 grid grid-cols-2 gap-1.5">
       {OPTIONS.map(({ href, title, hint }) => {
         const active = href === current;
         return (
@@ -35,7 +35,7 @@ export function AuthTabs({ current, email }: { current: "/login" | "/register"; 
             replace
             onClick={() => { if (email && !active) window.sessionStorage.setItem(EMAIL_KEY, email); }}
             aria-current={active ? "page" : undefined}
-            className={`rounded-xl px-2 py-2.5 text-center ${active ? "bg-white shadow-sm" : "hover:bg-white/50"}`}
+            className={`rounded-t-xl px-2 py-2.5 text-center ${active ? "bg-white" : "bg-linen-200 hover:bg-linen-300"}`}
           >
             <span className="block text-sm font-semibold text-ink">{title}</span>
             <span className="mt-0.5 block text-xs text-ink-light">{hint}</span>
