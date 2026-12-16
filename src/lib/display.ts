@@ -21,3 +21,13 @@ export function prettyMinutes(minutes: number): string {
   const rest = minutes % 60;
   return [hours ? `${hours} hr` : null, rest || !hours ? `${rest} min` : null].filter(Boolean).join(" ");
 }
+
+const SHORT_UNITS: Record<string, string> = {
+  teaspoon: "tsp", teaspoons: "tsp", tablespoon: "tbsp", tablespoons: "tbsp",
+  ounce: "oz", ounces: "oz", pound: "lb", pounds: "lb", gram: "g", grams: "g",
+};
+
+/** "tablespoons" becomes "tbsp", so amounts line up in a narrow column. */
+export function shortUnit(unit: string): string {
+  return SHORT_UNITS[unit.toLowerCase()] ?? unit;
+}

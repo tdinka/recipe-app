@@ -20,9 +20,17 @@ const config: Config = {
           DEFAULT: "#16263B",
           light: "#4F6074",
         },
-        brick: {
-          DEFAULT: "#C63426",
-          dark: "#9F281C",
+        // The one main color. Its values are set once, in globals.css.
+        brand: {
+          DEFAULT: "rgb(var(--brand) / <alpha-value>)", // buttons, the household tab, the line under titles
+          dark: "rgb(var(--brand-dark) / <alpha-value>)",
+          ink: "rgb(var(--brand-ink) / <alpha-value>)", // links and icons on a light background
+          50: "rgb(var(--brand-50) / <alpha-value>)",
+        },
+        "on-brand": "rgb(var(--on-brand) / <alpha-value>)", // text on top of the main color
+        // Errors and deleting, whatever the main color is.
+        danger: {
+          DEFAULT: "#B3261E",
           50: "#FBE9E5",
         },
         mustard: {

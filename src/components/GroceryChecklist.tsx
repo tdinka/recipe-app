@@ -144,7 +144,7 @@ export function GroceryChecklist({
               </div>
             )}
             {error && (
-              <p className="mt-3 text-sm text-brick">
+              <p className="mt-3 text-sm text-danger">
                 {error}{" "}
                 {!items && <button type="button" onClick={load} className="font-semibold underline">Try again</button>}
               </p>

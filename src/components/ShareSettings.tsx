@@ -97,7 +97,7 @@ export function ShareSettings() {
                 callApi("regenerate");
               }
             }}
-            className="mt-3 text-sm text-brick hover:underline disabled:opacity-60"
+            className="mt-3 text-sm text-danger hover:underline disabled:opacity-60"
           >
             Regenerate link
           </button>

@@ -14,6 +14,7 @@ export interface RecipeCardData {
   prepMinutes: number | null;
   cookMinutes: number | null;
   totalMinutes: number | null;
+  servings?: number | null;
   tags: string[];
   pinned: boolean;
   aiGenerated?: boolean;
@@ -55,7 +56,7 @@ export function RecipeCard({
           )}
           {recipe.rating === 1 && (
             <span
-              className="absolute bottom-2 left-2 rounded-md bg-white p-1.5 text-brick shadow-sm"
+              className="absolute bottom-2 left-2 rounded-md bg-white p-1.5 text-brand shadow-sm"
               title="Family favorite"
               aria-label="Family favorite"
             >

@@ -61,7 +61,7 @@ export function ListLinkSettings() {
         Anyone with this link can view and edit the grocery list, with no login needed. Text it to your family
         and have them add it to their phone&apos;s home screen.
       </p>
-      {error && <p className="mt-3 text-sm text-brick">{error}</p>}
+      {error && <p className="mt-3 text-sm text-danger">{error}</p>}
       {url && (
         <>
           <p className="mt-3 break-all rounded-md bg-linen-100 px-4 py-3 font-mono text-sm text-ink">{url}</p>

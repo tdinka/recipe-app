@@ -52,6 +52,8 @@ export function Nav() {
   if (pathname.startsWith("/list/") && !signedIn) return null;
 
   const isActive = (match: string[]) => match.some((m) => pathname.startsWith(m));
+  // A recipe page has its own bottom bar (Start cooking, plan, groceries) in place of the tabs.
+  const onRecipePage = /^\/recipes\/(?!new$|ideas$)[^/]+$/.test(pathname);
   const settingsActive = pathname.startsWith("/settings");
 
   return (
@@ -59,20 +61,20 @@ export function Nav() {
       {/* The household's name on a divider tab, standing on the red line of a recipe card.
           The tab opens Settings; "Recipe Box" goes home. */}
       <header className="sticky top-0 z-30 bg-linen-50">
-        <div className="border-b-[3px] border-brick">
+        <div className="border-b-[3px] border-brand">
           <div className="mx-auto flex max-w-6xl items-end justify-between gap-4 px-4 pt-2 sm:px-6 md:pt-3">
             {signedIn ? (
               <Link
                 href="/settings"
                 aria-label={`${session?.user?.householdName || "Household"}: settings`}
                 aria-current={settingsActive ? "page" : undefined}
-                className="flex min-h-[42px] min-w-0 items-center gap-2.5 rounded-t-xl bg-brick pl-4 pr-3.5 text-white transition-colors hover:bg-brick-dark"
+                className="flex min-h-[42px] min-w-0 items-center gap-2.5 rounded-t-xl bg-brand pl-4 pr-3.5 text-on-brand transition-colors hover:bg-brand-dark"
               >
                 <span className="truncate font-display text-lg leading-none">{session?.user?.householdName || "Household"}</span>
                 <Icon name="settings" size={18} strokeWidth={2.2} />
               </Link>
             ) : (
-              <Link href="/today" className="flex min-h-[42px] items-center rounded-t-xl bg-brick px-4 font-display text-lg leading-none text-white">
+              <Link href="/today" className="flex min-h-[42px] items-center rounded-t-xl bg-brand px-4 font-display text-lg leading-none text-on-brand">
                 {/* Blank for the moment it takes to know who's signed in, so the name doesn't flicker. */}
                 <span className={status === "loading" ? "opacity-0" : ""}>Recipe Box</span>
               </Link>
@@ -88,7 +90,7 @@ export function Nav() {
                       href={link.href}
                       aria-current={isActive(link.match) ? "page" : undefined}
                       className={`flex min-h-[42px] items-center gap-2 whitespace-nowrap rounded-t-xl px-4 text-sm font-semibold transition-colors ${
-                        isActive(link.match) ? "bg-white text-brick" : "text-ink-light hover:bg-linen-200 hover:text-ink"
+                        isActive(link.match) ? "bg-white text-brand-ink" : "text-ink-light hover:bg-linen-200 hover:text-ink"
                       }`}
                     >
                       <Icon name={link.icon} size={17} />
@@ -113,7 +115,7 @@ export function Nav() {
         )}
       </header>
 
-      {signedIn && (
+      {signedIn && !onRecipePage && (
         <nav
           aria-label="Main"
           className={`fixed inset-x-0 bottom-0 z-40 border-t border-linen-300 bg-white/95 backdrop-blur md:hidden ${typing ? "hidden" : ""}`}
@@ -124,7 +126,7 @@ export function Nav() {
               <TabLink key={link.href} {...link} active={isActive(link.match)} />
             ))}
             <Link href="/recipes/new" aria-label="Add a recipe" className="flex justify-center py-1.5">
-              <span className="flex h-11 w-12 items-center justify-center rounded-xl bg-brick text-white">
+              <span className="flex h-11 w-12 items-center justify-center rounded-xl bg-brand text-on-brand">
                 <Icon name="plus" size={24} strokeWidth={2.2} />
               </span>
             </Link>
@@ -144,7 +146,7 @@ function TabLink({ href, label, icon, active }: { href: string; label: string; i
       href={href}
       aria-current={active ? "page" : undefined}
       className={`flex flex-col items-center gap-0.5 py-2.5 text-[11px] transition-colors ${
-        active ? "font-semibold text-brick" : "font-medium text-ink-light"
+        active ? "font-semibold text-brand-ink" : "font-medium text-ink-light"
       }`}
     >
       <Icon name={icon} size={22} strokeWidth={active ? 2.2 : 1.8} />

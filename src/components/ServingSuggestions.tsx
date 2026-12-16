@@ -59,19 +59,19 @@ export function ServingSuggestions({ recipeId, initial }: { recipeId: string; in
   }
 
   return (
-    <section className="card mt-10 p-5">
+    <section className="card mt-5 p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-display text-lg text-ink">Serve it with</h2>
         {!editing && !loading && (
           <div className="flex gap-3 text-sm font-semibold">
-            <button type="button" onClick={generate} className="text-brick underline">
+            <button type="button" onClick={generate} className="text-brand-ink underline">
               New ideas
             </button>
             {suggestions && (
               <button
                 type="button"
                 onClick={() => { setDraft(suggestions.map((s) => s.text).join("\n")); setEditing(true); }}
-                className="text-brick underline"
+                className="text-brand-ink underline"
               >
                 Edit
               </button>
@@ -104,13 +104,13 @@ export function ServingSuggestions({ recipeId, initial }: { recipeId: string; in
         <ul className="mt-2 space-y-1.5">
           {suggestions.map((s, i) => (
             <li key={i} className="flex gap-2 text-ink">
-              <span aria-hidden="true" className="text-brick">•</span>
+              <span aria-hidden="true" className="text-brand-ink">•</span>
               {s.recipeId ? (
-                <Link href={`/recipes/${s.recipeId}`} className="text-brick underline">
+                <Link href={`/recipes/${s.recipeId}`} className="text-brand-ink underline">
                   {s.text}
                 </Link>
               ) : s.url ? (
-                <a href={s.url} target="_blank" rel="noreferrer" className="text-brick underline">
+                <a href={s.url} target="_blank" rel="noreferrer" className="text-brand-ink underline">
                   {s.text} <span className="text-xs text-ink-light no-underline">({siteName(s.url)} ↗)</span>
                 </a>
               ) : (
@@ -127,7 +127,7 @@ export function ServingSuggestions({ recipeId, initial }: { recipeId: string; in
           Underlined ideas are recipes: in your box, or on the web where the site is named.
         </p>
       )}
-      {error && <p className="mt-2 text-sm text-brick">{error}</p>}
+      {error && <p className="mt-2 text-sm text-danger">{error}</p>}
     </section>
   );
 }

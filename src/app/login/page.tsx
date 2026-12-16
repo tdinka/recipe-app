@@ -87,7 +87,7 @@ export default function LoginPage() {
             <input id="email" type="email" required autoComplete="email" className="input" value={email} onChange={(e) => setEmail(e.target.value)} />
           </div>
           <p className="text-xs text-ink-light">No password needed. We'll email you a code to sign in.</p>
-          {error && <p className="text-sm text-brick">{error}</p>}
+          {error && <p className="text-sm text-danger">{error}</p>}
           <button type="submit" disabled={loading} className="btn-primary w-full">
             {loading ? "Sending…" : "Email me a code"}
           </button>
@@ -98,7 +98,7 @@ export default function LoginPage() {
       {!codeSent && (
         <p className="mt-4 text-center text-sm text-ink-light">
           Just looking?{" "}
-          <a href="/demo" className="font-semibold text-brick hover:underline">
+          <a href="/demo" className="font-semibold text-brand-ink hover:underline">
             Try the demo
           </a>
         </p>

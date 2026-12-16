@@ -192,7 +192,7 @@ export function GroceryImport({
               }}
             />
 
-            {error && <p className="mt-3 text-sm text-brick">{error}</p>}
+            {error && <p className="mt-3 text-sm text-danger">{error}</p>}
 
             <div className="mt-4 flex gap-2">
               <button

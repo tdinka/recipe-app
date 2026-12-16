@@ -237,7 +237,7 @@ export default function RecipeIdeasPage() {
         <div>
           <div className="flex items-baseline justify-between gap-3">
             <p className="label">From your pantry</p>
-            <Link href="/grocery-list#pantry" className="text-xs text-brick underline">
+            <Link href="/grocery-list#pantry" className="text-xs text-brand-ink underline">
               Edit pantry
             </Link>
           </div>
@@ -326,7 +326,7 @@ export default function RecipeIdeasPage() {
           />
         </label>
 
-        {formError && <p className="text-sm text-brick">{formError}</p>}
+        {formError && <p className="text-sm text-danger">{formError}</p>}
         <button onClick={() => getIdeas(true)} disabled={busy} className="btn-primary w-full">
           {busy ? "Getting ideas…" : <><Icon name="idea" size={18} /> Get ideas</>}
         </button>
@@ -343,7 +343,7 @@ export default function RecipeIdeasPage() {
         {started && (
           <div className="mt-5 space-y-3">
             {quickStatus === "loading" && <LoadingCard text="Checking your recipe box and thinking up ideas…" />}
-            {quickError && <p className="rounded-md bg-brick/10 px-4 py-2.5 text-sm text-brick">{quickError}</p>}
+            {quickError && <p className="rounded-md bg-danger/10 px-4 py-2.5 text-sm text-danger">{quickError}</p>}
 
             {ideas.map((idea) => (
               <IdeaCard key={`${idea.kind}-${idea.title}`} idea={idea} onOpen={() => openIdea(idea)} />
@@ -382,7 +382,7 @@ function LoadingCard({ text }: { text: string }) {
 const BADGES = {
   box: { label: "In your box", className: "bg-forest-50 text-forest-dark" },
   web: { label: "From the web", className: "bg-mustard-50 text-mustard-dark" },
-  ai: { label: "New idea · untested", className: "bg-brick/10 text-brick" },
+  ai: { label: "New idea · untested", className: "bg-brand-50 text-brand-ink" },
 } as const;
 
 const ACTIONS = { box: "Open recipe", web: "Import recipe", ai: "Write the full recipe" } as const;

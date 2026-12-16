@@ -6,6 +6,7 @@ import Image from "next/image";
 import { addDays, format, startOfWeek } from "date-fns";
 import { RecipeCard, type RecipeCardData } from "@/components/RecipeCard";
 import { MEAL_TYPES } from "@/lib/constants";
+import { prettyMinutes } from "@/lib/display";
 import { proxiedImageUrl } from "@/lib/image-proxy";
 import { GettingStarted, Welcome } from "@/components/GettingStarted";
 import { Icon } from "@/components/Icon";
@@ -23,6 +24,7 @@ export default function TodayPage() {
   // The date comes from the phone, not the server, so "today" is always the family's today.
   const [today, setToday] = useState<Date | null>(null);
   const [entries, setEntries] = useState<PlanEntry[] | null>(null);
+  const [toBuy, setToBuy] = useState<string[] | null>(null);
   const [recipes, setRecipes] = useState<RecipeCardData[] | null>(null);
 
   useEffect(() => {
@@ -35,6 +37,10 @@ export default function TodayPage() {
       .then((r) => r.json())
       .then((json) => setEntries(json.entries ?? []))
       .catch(() => setEntries([]));
+    fetch("/api/grocery-list")
+      .then((r) => r.json())
+      .then((json) => setToBuy((json.items ?? []).filter((i: { checked: boolean }) => !i.checked).map((i: { name: string }) => i.name)))
+      .catch(() => {});
     fetch("/api/recipes")
       .then((r) => r.json())
       .then((json) => { if (json.recipes) setRecipes(json.recipes); })
@@ -50,6 +56,8 @@ export default function TodayPage() {
 
   const todays = (entries ?? []).filter((e) => e.date === todayStr).sort((a, b) => mealOrder(a.mealType) - mealOrder(b.mealType));
   const hero = todays.find((e) => e.mealType === "Dinner") ?? todays[todays.length - 1];
+  const heroRecipe = recipes?.find((r) => r.id === hero?.recipe.id);
+  const heroMinutes = heroRecipe ? (heroRecipe.prepMinutes ?? 0) + (heroRecipe.cookMinutes ?? 0) || heroRecipe.totalMinutes : null;
   const others = todays.filter((e) => e !== hero);
 
   const favorites = (recipes ?? []).filter((r) => r.rating === 1 || r.pinned).slice(0, 10);
@@ -59,47 +67,41 @@ export default function TodayPage() {
     .slice(0, 6);
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="mx-auto max-w-2xl lg:max-w-none">
       <p className="text-sm font-medium text-ink-light">{format(today, "EEEE, MMMM d")}</p>
-      <h1 className="page-title mt-0.5">{hero && hero.mealType !== "Dinner" ? "Today" : "Tonight"}</h1>
 
       {recipes && recipes.length <= 5 && <GettingStarted firstRecipeId={recipes[0].id} />}
 
-      {/* What's for dinner */}
-      <section className="mt-4">
+      <div className="mt-2 lg:grid lg:grid-cols-12 lg:items-start lg:gap-8">
+      {/* What's for dinner, as a recipe card */}
+      <section className="lg:col-span-7">
         {entries === null || (recipes === null && !hero) ? (
-          <div className="h-56 animate-pulse rounded-3xl bg-linen-200" />
+          <div className="h-80 animate-pulse rounded-card bg-linen-200" />
         ) : hero ? (
-          <Link href={`/recipes/${hero.recipe.id}`} className="group relative block overflow-hidden rounded-3xl bg-ink">
-            <div className="relative h-60 w-full sm:h-80">
-              {hero.recipe.imageUrl ? (
-                <Image
-                  src={proxiedImageUrl(hero.recipe.imageUrl)}
-                  alt=""
-                  fill
-                  priority
-                  className="object-cover opacity-90 transition-transform duration-500 group-hover:scale-[1.02]"
-                  unoptimized
-                />
-              ) : (
-                <div className="h-full w-full bg-forest" />
+          <div className="card p-4 sm:p-5">
+            <Link href={`/recipes/${hero.recipe.id}`} className="block">
+              <h1 className="page-title ruled break-words !text-[1.75rem] sm:!text-[2.125rem]">{hero.recipe.title}</h1>
+              {hero.recipe.imageUrl && (
+                <div className="relative mt-3 h-52 w-full overflow-hidden rounded-lg bg-linen-200 sm:h-72">
+                  <Image src={proxiedImageUrl(hero.recipe.imageUrl)} alt="" fill priority className="object-cover" unoptimized />
+                </div>
               )}
-              <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-transparent" />
-            </div>
-            <div className="absolute inset-x-0 bottom-0 p-5">
-              <p className="text-xs font-semibold uppercase tracking-wider text-white/80">{hero.mealType}</p>
-              <p className="mt-1 font-display text-2xl leading-tight text-white sm:text-3xl">{hero.recipe.title}</p>
-              <span className="mt-3 inline-flex min-h-[40px] items-center rounded-lg bg-white px-4 text-sm font-semibold text-ink">
-                Open recipe →
-              </span>
-            </div>
-          </Link>
+              <p className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm text-ink-light">
+                <span className="font-semibold text-ink">{hero.mealType === "Dinner" ? "Tonight" : `${hero.mealType} today`}</span>
+                {heroMinutes ? <span>{prettyMinutes(heroMinutes)}</span> : null}
+                {heroRecipe?.servings ? <span>{heroRecipe.servings} servings</span> : null}
+              </p>
+            </Link>
+            <Link href={`/recipes/${hero.recipe.id}?cook=1`} className="btn-primary mt-4 w-full">
+              <Icon name="pot" size={18} /> Start cooking
+            </Link>
+          </div>
         ) : (
-          <div className="rounded-3xl border border-dashed border-linen-400 bg-white px-5 py-8 text-center">
-            <p className="font-display text-xl text-ink">Nothing planned yet.</p>
-            <p className="mt-1 text-sm text-ink-light">Pick something from your box, or get ideas from what you have.</p>
-            <div className="mt-4 flex flex-col justify-center gap-2 sm:flex-row">
-              <Link href="/meal-plan" className="btn-primary">Plan dinner</Link>
+          <div className="card px-5 py-7">
+            <h1 className="page-title ruled !text-[1.75rem]">Nothing planned tonight</h1>
+            <p className="mt-3 text-sm text-ink-light">Pick something from your box, or get ideas from what you have.</p>
+            <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+              <Link href={`/meal-plan?add=${todayStr}`} className="btn-primary">Plan dinner</Link>
               <Link href="/recipes/ideas" className="btn-secondary"><Icon name="idea" size={18} /> What can I make?</Link>
             </div>
           </div>
@@ -120,35 +122,45 @@ export default function TodayPage() {
         )}
       </section>
 
-      {/* The week at a glance */}
-      <section className="mt-9">
+      <div className="lg:col-span-5">
+      {/* The whole week at a glance, no swiping */}
+      <section className="mt-7 lg:mt-0">
         <div className="flex items-baseline justify-between">
           <h2 className="section-title">This week</h2>
-          <Link href="/meal-plan" className="text-sm font-semibold text-brick">Open plan</Link>
+          <Link href="/meal-plan" className="text-sm font-semibold text-brand-ink">Open plan</Link>
         </div>
-        <div className="chip-row mt-3 !gap-2.5 sm:!flex-nowrap">
+        <div className="mt-2 grid grid-cols-7 gap-1">
           {days.map((day) => {
             const dateStr = format(day, "yyyy-MM-dd");
             const dayEntries = (entries ?? []).filter((e) => e.date === dateStr);
-            const dinner = dayEntries.find((e) => e.mealType === "Dinner") ?? dayEntries[0];
+            const meal = dayEntries.find((e) => e.mealType === "Dinner") ?? dayEntries[0];
             const isToday = dateStr === todayStr;
+            const past = dateStr < todayStr;
+            const label = `${format(day, "EEEE d")}: ${meal ? meal.recipe.title : past ? "nothing planned" : "add a meal"}`;
             return (
               <Link
                 key={dateStr}
-                href="/meal-plan"
-                className={`flex h-[104px] w-[108px] shrink-0 flex-col rounded-2xl border p-3 sm:w-auto sm:flex-1 ${
-                  isToday ? "border-ink bg-ink text-white" : "border-linen-300/70 bg-white text-ink"
-                }`}
+                href={meal ? `/recipes/${meal.recipe.id}` : past ? "/meal-plan" : `/meal-plan?add=${dateStr}`}
+                aria-label={label}
+                title={label}
+                className={`relative flex flex-col items-center rounded-xl px-1 py-2 hover:bg-white ${isToday ? "bg-white ring-[1.5px] ring-ink" : ""}`}
               >
-                <span className={`text-xs font-semibold uppercase tracking-wider ${isToday ? "text-white/70" : "text-ink-light"}`}>
-                  {format(day, "EEE d")}
+                <span className="text-xs text-ink-light">{format(day, "EEEEE")}</span>
+                <span className="font-display text-base leading-tight text-ink">{format(day, "d")}</span>
+                <span
+                  className={`relative mt-1.5 flex aspect-square w-full max-w-[52px] items-center justify-center overflow-hidden rounded-md text-ink-light ${
+                    meal ? "bg-linen-200" : past ? "" : "border-[1.5px] border-dashed border-linen-400"
+                  }`}
+                >
+                  {meal?.recipe.imageUrl ? (
+                    <Image src={proxiedImageUrl(meal.recipe.imageUrl)} alt="" fill className="object-cover" unoptimized />
+                  ) : meal ? (
+                    <Icon name="pot" size={18} />
+                  ) : past ? null : (
+                    <Icon name="plus" size={16} />
+                  )}
                 </span>
-                <span className={`mt-1.5 line-clamp-3 text-[13px] leading-snug ${dinner ? "font-medium" : isToday ? "text-white/60" : "text-ink-light/70"}`}>
-                  {dinner ? dinner.recipe.title : "Open"}
-                </span>
-                {dayEntries.length > 1 && (
-                  <span className={`mt-auto text-[11px] ${isToday ? "text-white/70" : "text-ink-light"}`}>+{dayEntries.length - 1} more</span>
-                )}
+                {dayEntries.length > 1 && <span className="mt-1 text-[11px] leading-none text-ink-light">+{dayEntries.length - 1}</span>}
               </Link>
             );
           })}
@@ -156,26 +168,34 @@ export default function TodayPage() {
       </section>
 
       {/* Shortcuts */}
-      <section className="mt-9 grid grid-cols-2 gap-3">
-        <Link href="/recipes/ideas" className="card flex flex-col gap-1 p-4 hover:border-linen-400">
-          <Icon name="idea" size={22} className="mb-1 text-brick" />
-          <span className="font-display text-lg leading-tight text-ink">What can I make?</span>
-          <span className="text-xs text-ink-light">Ideas from what you have</span>
+      <section className="card mt-5 divide-y divide-linen-300">
+        <Link href="/grocery-list" className="flex items-center gap-4 px-4 py-3.5">
+          <Icon name="list" size={22} className="shrink-0 text-brand-ink" />
+          <span className="min-w-0 flex-1">
+            <span className="block font-semibold text-ink">
+              {toBuy === null ? "Grocery list" : toBuy.length === 0 ? "Nothing to buy" : toBuy.length === 1 ? "1 thing to buy" : `${toBuy.length} things to buy`}
+            </span>
+            <span className="block truncate text-sm text-ink-light">{toBuy && toBuy.length > 0 ? toBuy.slice(0, 4).join(", ") : "Shared with the family"}</span>
+          </span>
         </Link>
-        <Link href="/grocery-list" className="card flex flex-col gap-1 p-4 hover:border-linen-400">
-          <Icon name="list" size={22} className="mb-1 text-brick" />
-          <span className="font-display text-lg leading-tight text-ink">Grocery list</span>
-          <span className="text-xs text-ink-light">Shared with the family</span>
+        <Link href="/recipes/ideas" className="flex items-center gap-4 px-4 py-3.5">
+          <Icon name="idea" size={22} className="shrink-0 text-brand-ink" />
+          <span className="min-w-0 flex-1">
+            <span className="block font-semibold text-ink">What can I make?</span>
+            <span className="block text-sm text-ink-light">Ideas from what you have</span>
+          </span>
         </Link>
       </section>
+      </div>
+      </div>
 
       {favorites.length > 0 && (
         <section className="mt-9">
           <div className="flex items-baseline justify-between">
             <h2 className="section-title">Family favorites</h2>
-            <Link href="/recipes" className="text-sm font-semibold text-brick">All recipes</Link>
+            <Link href="/recipes" className="text-sm font-semibold text-brand-ink">All recipes</Link>
           </div>
-          <div className="chip-row mt-3 !gap-3 sm:!flex-nowrap sm:overflow-x-auto">
+          <div className="chip-row mt-3 !gap-3 !pb-4 sm:!flex-nowrap sm:overflow-x-auto">
             {favorites.map((r) => (
               <div key={r.id} className="w-40 shrink-0 sm:w-44">
                 <RecipeCard recipe={r} />
@@ -189,9 +209,9 @@ export default function TodayPage() {
         <section className="mt-9">
           <div className="flex items-baseline justify-between">
             <h2 className="section-title">Recently added</h2>
-            {favorites.length === 0 && <Link href="/recipes" className="text-sm font-semibold text-brick">All recipes</Link>}
+            {favorites.length === 0 && <Link href="/recipes" className="text-sm font-semibold text-brand-ink">All recipes</Link>}
           </div>
-          <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3">
+          <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 lg:grid-cols-6">
             {recent.map((r) => <RecipeCard key={r.id} recipe={r} />)}
           </div>
         </section>

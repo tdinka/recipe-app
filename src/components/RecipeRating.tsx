@@ -38,7 +38,7 @@ export const RecipeRating = forwardRef<
   return (
     <div
       ref={ref}
-      className={`card mt-6 scroll-mt-24 p-5 transition-shadow ${highlight ? "ring-2 ring-mustard" : ""}`}
+      className={`card mt-5 scroll-mt-24 p-5 transition-shadow ${highlight ? "ring-2 ring-mustard" : ""}`}
     >
       <h2 className="font-display text-lg text-ink">
         {rating === null ? "Cooked it? How did the family like it?" : "Your family's verdict"}
@@ -54,7 +54,7 @@ export const RecipeRating = forwardRef<
           disabled={saving}
           aria-pressed={rating === 1}
           onClick={() => rate(rating === 1 ? null : 1)}
-          className={`${base} ${rating === 1 ? "border-forest bg-forest-50 text-forest-dark" : off}`}
+          className={`${base} ${rating === 1 ? "border-brand bg-brand-50 text-brand-ink" : off}`}
         >
           <Icon name="heart" size={17} filled={rating === 1} /> Loved it
         </button>
@@ -63,7 +63,7 @@ export const RecipeRating = forwardRef<
           disabled={saving}
           aria-pressed={rating === -1}
           onClick={() => rate(rating === -1 ? null : -1)}
-          className={`${base} ${rating === -1 ? "border-brick bg-brick-50 text-brick" : off}`}
+          className={`${base} ${rating === -1 ? "border-danger bg-danger-50 text-danger" : off}`}
         >
           <Icon name="thumbsDown" size={17} filled={rating === -1} /> Not again
         </button>

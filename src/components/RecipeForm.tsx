@@ -293,7 +293,7 @@ export function RecipeForm({
         </div>
       </details>
 
-      {error && <p className="text-sm text-brick">{error}</p>}
+      {error && <p className="text-sm text-danger">{error}</p>}
 
       <button type="submit" disabled={saving} className="btn-primary">
         {saving ? "Saving…" : submitLabel}

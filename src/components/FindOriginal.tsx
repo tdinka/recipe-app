@@ -82,7 +82,7 @@ export function FindOriginal({ caption, creator: knownCreator, hasRecipe, onPick
                   </p>
                   <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
                     <button type="button" onClick={() => onPick(m)} className="btn-secondary">Use this recipe</button>
-                    <a href={m.url} target="_blank" rel="noopener noreferrer" className="py-1 font-semibold text-brick">View page ↗</a>
+                    <a href={m.url} target="_blank" rel="noopener noreferrer" className="py-1 font-semibold text-brand-ink">View page ↗</a>
                   </div>
                 </li>
               ))}
@@ -93,7 +93,7 @@ export function FindOriginal({ caption, creator: knownCreator, hasRecipe, onPick
               Couldn&apos;t find a written version. Adding the creator&apos;s name can help. If it&apos;s only in the video, you can type it in.
             </p>
           )}
-          {error && <p className="text-brick">{error}</p>}
+          {error && <p className="text-danger">{error}</p>}
           <div>
             <label className="label" htmlFor="creator">Who posted it?</label>
             <input

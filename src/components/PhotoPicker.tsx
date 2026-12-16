@@ -168,7 +168,7 @@ export function PhotoPicker({
         </button>
       </div>
 
-      {error && <p className="mt-2 text-sm text-brick">{error}</p>}
+      {error && <p className="mt-2 text-sm text-danger">{error}</p>}
 
       {results && results.length === 0 && !error && (
         <p className="mt-3 text-sm text-ink-light">No photos found for that search — try a different term.</p>

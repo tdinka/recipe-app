@@ -465,7 +465,7 @@ export default function NewRecipePage() {
               <button
                 type="button"
                 onClick={() => { setAiGenerated(draft.aiGenerated); setFormValues(draft.values); setMode(draft.mode); }}
-                className="py-1 font-semibold text-brick"
+                className="py-1 font-semibold text-brand-ink"
               >
                 Continue
               </button>
@@ -482,7 +482,7 @@ export default function NewRecipePage() {
               value={smart}
               onChange={(e) => { setSmart(e.target.value); setSmartHint(null); }}
             />
-            {smartHint && <p className="mt-2 text-sm text-brick">{smartHint}</p>}
+            {smartHint && <p className="mt-2 text-sm text-danger">{smartHint}</p>}
             <button type="submit" disabled={!smart.trim()} className="btn-primary mt-3 w-full sm:w-auto sm:px-8">
               Add recipe
             </button>
@@ -493,7 +493,7 @@ export default function NewRecipePage() {
 
           <div className="mt-3 grid grid-cols-2 gap-3">
             <label className="card flex cursor-pointer flex-col gap-1 p-4 hover:border-linen-400">
-              <Icon name="camera" size={22} className="mb-1 text-brick" />
+              <Icon name="camera" size={22} className="mb-1 text-brand-ink" />
               <span className="font-display text-lg leading-tight text-ink">From a photo</span>
               <span className="text-xs text-ink-light">A screenshot, cookbook page or recipe card</span>
               <input
@@ -504,7 +504,7 @@ export default function NewRecipePage() {
               />
             </label>
             <button onClick={() => { setFormValues(null); setMode("manual"); }} className="card flex flex-col gap-1 p-4 text-left hover:border-linen-400">
-              <Icon name="pencil" size={22} className="mb-1 text-brick" />
+              <Icon name="pencil" size={22} className="mb-1 text-brand-ink" />
               <span className="font-display text-lg leading-tight text-ink">Type it in</span>
               <span className="text-xs text-ink-light">Write the recipe yourself</span>
             </button>
@@ -530,7 +530,7 @@ export default function NewRecipePage() {
               <p className="font-medium text-ink">{urlError}</p>
               <p className="text-sm text-ink-light">
                 {httpLinkOrNull(url) ? (
-                  <a href={url} target="_blank" rel="noopener noreferrer" className="font-semibold text-brick">
+                  <a href={url} target="_blank" rel="noopener noreferrer" className="font-semibold text-brand-ink">
                     Open the {social ? "post" : "page"} ↗
                   </a>
                 ) : (
@@ -549,7 +549,7 @@ export default function NewRecipePage() {
                 value={pastedText}
                 onChange={(e) => setPastedText(e.target.value)}
               />
-              {textError && <p className="text-sm text-brick">{textError}</p>}
+              {textError && <p className="text-sm text-danger">{textError}</p>}
               <button
                 type="button"
                 disabled={!pastedText.trim() || textImporting}
@@ -560,7 +560,7 @@ export default function NewRecipePage() {
               </button>
               {findOriginal}
               <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
-                <button type="button" onClick={() => setMode("image")} className="py-1 font-semibold text-brick">
+                <button type="button" onClick={() => setMode("image")} className="py-1 font-semibold text-brand-ink">
                   Use a screenshot instead
                 </button>
                 <button
@@ -573,7 +573,7 @@ export default function NewRecipePage() {
                       sourceUrl: httpLinkOrNull(url),
                     })
                   }
-                  className="py-1 font-semibold text-brick"
+                  className="py-1 font-semibold text-brand-ink"
                 >
                   Type it in
                 </button>
@@ -623,7 +623,7 @@ export default function NewRecipePage() {
             // eslint-disable-next-line @next/next/no-img-element
             <img src={imagePreview} alt="Selected screenshot preview" className="mt-2 max-h-80 rounded-card border border-linen-300 object-contain" />
           )}
-          {imageError && <p className="text-sm text-brick">{imageError}</p>}
+          {imageError && <p className="text-sm text-danger">{imageError}</p>}
           <button
             type="button"
             onClick={handleImportImage}
@@ -653,7 +653,7 @@ export default function NewRecipePage() {
             value={pastedText}
             onChange={(e) => setPastedText(e.target.value)}
           />
-          {textError && <p className="text-sm text-brick">{textError}</p>}
+          {textError && <p className="text-sm text-danger">{textError}</p>}
           <button type="submit" disabled={!pastedText.trim() || textImporting} className={lookup ? "btn-secondary" : "btn-primary"}>
             {textImporting ? "Reading text…" : "Extract recipe"}
           </button>
@@ -674,7 +674,7 @@ export default function NewRecipePage() {
           <p className="font-display text-xl text-ink">{idea.title}</p>
           {ideaError ? (
             <>
-              <p className="text-sm text-brick">{ideaError}</p>
+              <p className="text-sm text-danger">{ideaError}</p>
               <div className="flex gap-2">
                 <button onClick={() => writeIdea(idea)} className="btn-primary">Try again</button>
                 <button onClick={() => router.back()} className="btn-secondary">Back to ideas</button>

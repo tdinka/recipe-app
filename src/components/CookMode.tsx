@@ -250,10 +250,10 @@ export function CookMode({
         >
           <div className="flex gap-1" aria-hidden="true">
             {steps.map((_, i) => (
-              <span key={i} className={`h-1 flex-1 rounded-full ${i <= step ? "bg-brick" : "bg-linen-300"}`} />
+              <span key={i} className={`h-1 flex-1 rounded-full ${i <= step ? "bg-brand" : "bg-linen-300"}`} />
             ))}
           </div>
-          <p className="mt-5 text-sm font-semibold uppercase tracking-wider text-brick">
+          <p className="mt-5 text-sm font-semibold uppercase tracking-wider text-brand-ink">
             Step {step + 1} of {steps.length}
           </p>
           <p className="mt-3 text-[1.6rem] leading-snug text-ink sm:text-3xl sm:leading-snug">{steps[step]}</p>
@@ -294,7 +294,7 @@ export function CookMode({
                 onClick={() => removeTimer(t.id)}
                 aria-label={done ? `${t.label} timer finished. Tap to clear.` : `${t.label} timer, ${clock(left)} left. Tap to cancel.`}
                 className={`inline-flex min-h-[40px] items-center gap-2 rounded-lg px-4 text-sm font-semibold tabular-nums ${
-                  done ? "animate-pulse bg-brick text-white" : "bg-ink text-white"
+                  done ? "animate-pulse bg-brand text-on-brand" : "bg-ink text-on-brand"
                 }`}
               >
                 <Icon name="timer" size={17} /> {done ? `${t.label} is up!` : clock(left)} <span className="opacity-60">✕</span>

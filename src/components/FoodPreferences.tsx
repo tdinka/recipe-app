@@ -79,7 +79,7 @@ export function FoodPreferences() {
         Write these in your own words. Claude follows them when it suggests recipes for your household. Leave a
         box empty if it doesn&apos;t matter.
       </p>
-      {error && <p className="mt-3 text-sm text-brick">{error}</p>}
+      {error && <p className="mt-3 text-sm text-danger">{error}</p>}
       {prefs && (
         <>
           <div className="mt-4 space-y-4">

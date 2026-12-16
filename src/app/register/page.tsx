@@ -120,7 +120,7 @@ export default function RegisterPage() {
             </div>
           )}
 
-          {error && <p className="text-sm text-brick">{error}</p>}
+          {error && <p className="text-sm text-danger">{error}</p>}
           <button type="submit" disabled={loading} className="btn-primary w-full">
             {loading ? "Sending…" : mode === "create" ? "Create account" : "Create account and join"}
           </button>
@@ -131,7 +131,7 @@ export default function RegisterPage() {
       {!codeSent && (
         <p className="mt-4 text-center text-sm text-ink-light">
           Just looking?{" "}
-          <a href="/demo" className="font-semibold text-brick hover:underline">
+          <a href="/demo" className="font-semibold text-brand-ink hover:underline">
             Try the demo
           </a>
         </p>

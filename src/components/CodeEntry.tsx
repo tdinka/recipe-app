@@ -67,14 +67,14 @@ export default function CodeEntry({
           onChange={(e) => setCode(e.target.value)}
         />
       </div>
-      {error && <p className="text-sm text-brick">{error}</p>}
+      {error && <p className="text-sm text-danger">{error}</p>}
       {notice && <p className="text-sm text-forest-dark">{notice}</p>}
       <button type="submit" disabled={loading} className="btn-primary w-full">
         {loading ? "Signing in…" : "Sign in"}
       </button>
       <p className="text-xs text-ink-light">Not there after a minute? Check your spam folder.</p>
       <div className="flex justify-between text-sm">
-        <button type="button" onClick={resend} className="font-semibold text-brick hover:underline">
+        <button type="button" onClick={resend} className="font-semibold text-brand-ink hover:underline">
           Send a new code
         </button>
         <button type="button" onClick={onBack} className="text-ink-light hover:underline">

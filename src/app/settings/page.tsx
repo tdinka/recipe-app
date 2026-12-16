@@ -109,7 +109,7 @@ export default function SettingsPage() {
     <div className="mx-auto max-w-2xl">
       <h1 className="page-title">Settings</h1>
 
-      {error && <p className="mt-4 text-sm text-brick">{error}</p>}
+      {error && <p className="mt-4 text-sm text-danger">{error}</p>}
 
       {household && (
         <div className="card mt-6 p-6">

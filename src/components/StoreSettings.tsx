@@ -83,7 +83,7 @@ export function StoreSettings() {
                 {i === 0 && stores.length > 1 && <span className="ml-2 text-xs text-ink-light">new items go here</span>}
               </span>
               {i > 0 && (
-                <button type="button" onClick={() => makeFirst(store)} disabled={busy} className="text-xs font-medium text-brick hover:underline">
+                <button type="button" onClick={() => makeFirst(store)} disabled={busy} className="text-xs font-medium text-brand-ink hover:underline">
                   Make first
                 </button>
               )}
@@ -92,7 +92,7 @@ export function StoreSettings() {
                 onClick={() => remove(store)}
                 disabled={busy}
                 aria-label={`Remove ${store.label}`}
-                className="px-1 text-sm text-ink-light hover:text-brick"
+                className="px-1 text-sm text-ink-light hover:text-danger"
               >
                 ✕
               </button>
@@ -125,7 +125,7 @@ export function StoreSettings() {
         </div>
       )}
       {full && <p className="mt-3 text-xs text-ink-light">That&apos;s the most stores the list can hold ({MAX_STORES}).</p>}
-      {error && <p className="mt-2 text-sm text-brick">{error}</p>}
+      {error && <p className="mt-2 text-sm text-danger">{error}</p>}
     </div>
   );
 }

@@ -137,7 +137,7 @@ export function PantryPanel({ token, onAddedToList }: { token: string; onAddedTo
         />
       )}
 
-      {error && <p className="mt-3 text-sm text-brick">{error}</p>}
+      {error && <p className="mt-3 text-sm text-danger">{error}</p>}
 
       {loaded && items.length === 0 && (
         <p className="py-10 text-center text-ink-light">
@@ -167,7 +167,7 @@ export function PantryPanel({ token, onAddedToList }: { token: string; onAddedTo
                   </button>
                   <button
                     onClick={() => remove(item)}
-                    className="shrink-0 rounded-lg px-2 py-1.5 text-sm text-ink-light hover:text-brick"
+                    className="shrink-0 rounded-lg px-2 py-1.5 text-sm text-ink-light hover:text-danger"
                     aria-label={`Remove ${item.name} from the pantry`}
                   >
                     ✕

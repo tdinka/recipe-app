@@ -37,7 +37,7 @@ export default function DemoPage() {
       <h1 className="font-display text-4xl text-ink">Recipe Box demo</h1>
       {error ? (
         <>
-          <p className="mt-3 text-sm text-brick">The demo couldn't be opened just now.</p>
+          <p className="mt-3 text-sm text-danger">The demo couldn't be opened just now.</p>
           <button onClick={enter} className="btn-primary mt-5 w-full">Try again</button>
         </>
       ) : ownAccount ? (

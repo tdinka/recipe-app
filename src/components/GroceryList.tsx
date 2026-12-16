@@ -400,7 +400,7 @@ export function GroceryList({ token, householdName }: { token: string; household
         <Icon name="message" size={17} /> Add from a text or screenshot
       </button>
 
-      {error && <p className="mt-3 text-sm text-brick">{error}</p>}
+      {error && <p className="mt-3 text-sm text-danger">{error}</p>}
 
       {loaded && isEmpty && (
         <p className="py-10 text-center text-ink-light">
@@ -426,7 +426,7 @@ export function GroceryList({ token, householdName }: { token: string; household
                     <span className="ml-2 text-sm text-ink-light">{countFor(storeId)}</span>
                   </h2>
                   {storeId && (
-                    <button onClick={() => switchView(storeId)} className="text-sm font-medium text-brick">
+                    <button onClick={() => switchView(storeId)} className="text-sm font-medium text-brand-ink">
                       Shop →
                     </button>
                   )}
@@ -524,7 +524,7 @@ export function GroceryList({ token, householdName }: { token: string; household
                     <button
                       onClick={() => forgetPast(p.id)}
                       aria-label={`Remove ${p.name} from past items`}
-                      className="px-1 text-xs text-ink-light hover:text-brick"
+                      className="px-1 text-xs text-ink-light hover:text-danger"
                     >
                       ✕
                     </button>
@@ -640,7 +640,7 @@ function ItemEditor({
         </select>
       </label>
       <div className="col-span-2 flex items-center justify-between">
-        <button onClick={onRemove} className="text-brick">
+        <button onClick={onRemove} className="text-danger">
           Remove from list
         </button>
         <button

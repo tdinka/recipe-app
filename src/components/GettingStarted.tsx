@@ -26,7 +26,7 @@ export function Welcome() {
       <ul className="mt-2 space-y-4">
         {next.map(([icon, title, text]) => (
           <li key={title} className="flex gap-3">
-            <Icon name={icon} size={22} className="mt-0.5 text-brick" />
+            <Icon name={icon} size={22} className="mt-0.5 text-brand-ink" />
             <span>
               <span className="block font-medium text-ink">{title}</span>
               <span className="block text-sm text-ink-light">{text}</span>

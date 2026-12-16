@@ -48,6 +48,14 @@ export default function MealPlanPage() {
 
   useEffect(() => { setTodayStr(format(new Date(), "yyyy-MM-dd")); }, []);
 
+  // An empty day on Today links here with that day's picker already open.
+  useEffect(() => {
+    const day = new URLSearchParams(window.location.search).get("add");
+    if (!day || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return;
+    window.history.replaceState(null, "", window.location.pathname);
+    setPickerDate(new Date(`${day}T12:00:00`));
+  }, []);
+
   const days = useMemo(() => Array.from({ length: 7 }, (_, i) => addDays(weekStart, i)), [weekStart]);
   const start = format(days[0], "yyyy-MM-dd");
   const end = format(days[6], "yyyy-MM-dd");
@@ -200,7 +208,7 @@ export default function MealPlanPage() {
                       <button
                         onClick={() => removeEntry(e.id)}
                         aria-label={`Remove ${e.recipe.title}`}
-                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-ink-light hover:bg-linen-200 hover:text-brick xl:h-7 xl:w-7"
+                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-ink-light hover:bg-linen-200 hover:text-danger xl:h-7 xl:w-7"
                       >
                         ✕
                       </button>
@@ -239,7 +247,7 @@ export default function MealPlanPage() {
                   <button onClick={() => addEntry(r.id)} className="flex w-full items-center gap-3 py-2.5 text-left hover:bg-linen-100">
                     <Thumb url={r.imageUrl} title={r.title} size="h-12 w-12" />
                     <span className="min-w-0 flex-1 truncate font-medium text-ink">{r.title}</span>
-                    {r.rating === 1 && <span role="img" aria-label="Family favorite" className="text-brick"><Icon name="heart" size={16} filled /></span>}
+                    {r.rating === 1 && <span role="img" aria-label="Family favorite" className="text-brand"><Icon name="heart" size={16} filled /></span>}
                   </button>
                 </li>
               ))}

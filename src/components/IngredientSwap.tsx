@@ -74,7 +74,7 @@ export function IngredientSwap({
 
           {error && (
             <div className="py-6 text-center">
-              <p className="text-sm text-brick">{error}</p>
+              <p className="text-sm text-danger">{error}</p>
               <button type="button" onClick={load} className="btn-secondary mt-3">Try again</button>
             </div>
           )}
