@@ -185,6 +185,11 @@ export function RecipeForm({
             </button>
           </div>
         </div>
+        {!onChange && values.imageUrl !== initial.imageUrl && (
+          <p className="mt-2 text-sm text-ink-light" role="status">
+            {values.imageUrl ? "New photo not saved yet." : "Photo removed, not saved yet."} Press &ldquo;{submitLabel}&rdquo; to keep this change.
+          </p>
+        )}
         {values.imageAttributionName && values.imageAttributionUrl && (
           <p className="mt-1 text-[10px] text-ink-light">
             Photo by{" "}

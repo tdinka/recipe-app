@@ -4,6 +4,10 @@ import { authOptions } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { isUploadedImageUrl, loadImageCopy } from "@/lib/stored-image";
 import { safeFetch } from "@/lib/safe-fetch";
+import { cardCrop } from "@/lib/card-crop";
+
+// What comes back for one address depends on who asks (see cardCrop), so it's kept per visitor.
+const CACHE = { "Cache-Control": "private, max-age=86400", Vary: "Cookie" };
 
 export async function GET(req: NextRequest) {
   const url = req.nextUrl.searchParams.get("url");
@@ -38,9 +42,14 @@ export async function GET(req: NextRequest) {
 
   // Pictures whose original link expires (Instagram) are served from our own copy.
   const copy = await loadImageCopy(url).catch(() => null);
+  if (copy && !session) {
+    const cropped = await cardCrop(Buffer.from(copy.data));
+    if (!cropped) return NextResponse.json({ error: "Image not available" }, { status: 502 });
+    return new NextResponse(new Uint8Array(cropped), { headers: { "Content-Type": "image/jpeg", ...CACHE } });
+  }
   if (copy) {
     return new NextResponse(new Uint8Array(copy.data), {
-      headers: { "Content-Type": copy.contentType, "Cache-Control": "public, max-age=86400" },
+      headers: { "Content-Type": copy.contentType, ...CACHE },
     });
   }
 
@@ -64,10 +73,13 @@ export async function GET(req: NextRequest) {
   if (!contentType.toLowerCase().startsWith("image/")) {
     return NextResponse.json({ error: "Not an image" }, { status: 415 });
   }
-  return new NextResponse(res.body, {
-    headers: {
-      "Content-Type": contentType,
-      "Cache-Control": "public, max-age=86400",
-    },
-  });
+  if (!session) {
+    const whole = Buffer.from(await res.arrayBuffer());
+    const cropped = await cardCrop(whole);
+    // A picture from a public website in a format that can't be cropped is shown as it is.
+    return new NextResponse(new Uint8Array(cropped ?? whole), {
+      headers: { "Content-Type": cropped ? "image/jpeg" : contentType, ...CACHE },
+    });
+  }
+  return new NextResponse(res.body, { headers: { "Content-Type": contentType, ...CACHE } });
 }
