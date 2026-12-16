@@ -5,10 +5,10 @@
 @layer base {
   /* The main color, used for everything you can tap and for the line under titles. */
   :root {
-    --brand: 198 52 38;
-    --brand-dark: 159 40 28;
-    --brand-ink: 198 52 38;
-    --brand-50: 251 233 229;
+    --brand: 122 46 99;
+    --brand-dark: 94 33 76;
+    --brand-ink: 122 46 99;
+    --brand-50: 246 232 242;
     --on-brand: 255 255 255;
   }
   html {

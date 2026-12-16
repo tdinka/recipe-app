@@ -2,7 +2,7 @@
 import { ImageResponse } from "next/og";
 
 // The same colors as the app (tailwind.config.ts).
-const BRICK = "#C63426";
+const PLUM = "#7A2E63";
 const FOREST = "#2C6E53";
 const CARD = "#FFFFFF";
 const INK = "#16263B";
@@ -15,7 +15,7 @@ export function renderAppIcon(variant: IconVariant, size: number) {
 
   const card =
     variant === "box" ? (
-      // Recipe Box: an index card with a divider tab, a title, the red line, and two ruled lines
+      // Recipe Box: an index card with a divider tab, a title, the colored line, and two ruled lines
       <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", marginTop: -4 * u }}>
         <div style={{ width: 24 * u, height: 9 * u, marginLeft: 6 * u, background: "#F6D67E", borderRadius: `${3 * u}px ${3 * u}px 0 0` }} />
         <div
@@ -31,7 +31,7 @@ export function renderAppIcon(variant: IconVariant, size: number) {
           }}
         >
           <div style={{ height: 4.6 * u, width: "62%", background: INK, borderRadius: 2 * u, marginBottom: 4.5 * u }} />
-          <div style={{ height: 2.2 * u, width: "100%", background: BRICK, marginBottom: 7.5 * u }} />
+          <div style={{ height: 2.2 * u, width: "100%", background: PLUM, marginBottom: 7.5 * u }} />
           <div style={{ height: 2 * u, width: "100%", background: LINE, marginBottom: 7 * u }} />
           <div style={{ height: 2 * u, width: "100%", background: LINE }} />
         </div>
@@ -75,7 +75,7 @@ export function renderAppIcon(variant: IconVariant, size: number) {
         style={{
           width: size,
           height: size,
-          background: variant === "box" ? BRICK : FOREST,
+          background: variant === "box" ? PLUM : FOREST,
           display: "flex",
           alignItems: "center",
           justifyContent: "center",

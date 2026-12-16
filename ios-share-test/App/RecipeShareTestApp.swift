@@ -18,7 +18,7 @@ struct RootView: View {
     @ObservedObject var browser: Browser
 
     private static let paper = Color(red: 0xED / 255, green: 0xF2 / 255, blue: 0xF3 / 255)
-    private static let brick = Color(red: 0xC6 / 255, green: 0x34 / 255, blue: 0x26 / 255)
+    private static let plum = Color(red: 0x7A / 255, green: 0x2E / 255, blue: 0x63 / 255)
 
     var body: some View {
         ZStack {
@@ -51,7 +51,7 @@ struct RootView: View {
                 .accessibilityIdentifier("reading")
             }
         }
-        .tint(Self.brick)
+        .tint(Self.plum)
         .alert("Couldn't read that post", isPresented: Binding(
             get: { browser.readProblem != nil },
             set: { if !$0 { browser.readProblem = nil } }

@@ -58,7 +58,7 @@ export function Nav() {
 
   return (
     <>
-      {/* The household's name on a divider tab, standing on the red line of a recipe card.
+      {/* The household's name on a divider tab, standing on the colored line of a recipe card.
           The tab opens Settings; "Recipe Box" goes home. */}
       <header className="sticky top-0 z-30 bg-linen-50">
         <div className="border-b-[3px] border-brand">

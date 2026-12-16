@@ -91,7 +91,7 @@ li { margin: .25rem 0; }
 .group { list-style: none; margin: .75rem 0 .25rem -1.25rem; font-weight: bold; }
 .meta { color: #4F6074; font-size: .9em; overflow-wrap: anywhere; }
 .notes { white-space: pre-wrap; }
-a { color: #C63426; }
+a { color: #7A2E63; }
 @media print { article { break-before: page; border: 0; margin: 0; } }
 </style>
 <script type="application/ld+json">${data}</script>

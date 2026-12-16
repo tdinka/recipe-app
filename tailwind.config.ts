@@ -6,7 +6,7 @@ const config: Config = {
     extend: {
       colors: {
         // The recipe card look (Dec 2026): white cards on cool paper, pale blue ruled
-        // lines, blue-black pen ink, and the red line across the top of the card.
+        // lines, blue-black pen ink, and the plum line across the top of the card.
         // "linen" keeps its old name; it is now the paper and the ruled lines.
         linen: {
           DEFAULT: "#DFE8EC",
