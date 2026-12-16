@@ -2,16 +2,17 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { Icon } from "@/components/Icon";
 
 const HIDDEN_KEY = "recipe-box-getting-started-hidden";
 
 /** The very first screen of a new household: one clear thing to do, and why. */
 export function Welcome() {
   const next = [
-    ["📅", "Plan your week", "Put recipes on the days you'll cook them."],
-    ["🛒", "Shop from one list", "Send a recipe's ingredients to a list your family shares."],
-    ["🍳", "Cook step by step", "Big text, built-in timers, and swaps when you're out of something."],
-  ];
+    ["plan", "Plan your week", "Put recipes on the days you'll cook them."],
+    ["list", "Shop from one list", "Send a recipe's ingredients to a list your family shares."],
+    ["pot", "Cook step by step", "Big text, built-in timers, and swaps when you're out of something."],
+  ] as const;
   return (
     <div className="mx-auto max-w-xl">
       <h1 className="page-title">Welcome to Recipe Box</h1>
@@ -25,7 +26,7 @@ export function Welcome() {
       <ul className="mt-2 space-y-4">
         {next.map(([icon, title, text]) => (
           <li key={title} className="flex gap-3">
-            <span className="text-xl" aria-hidden>{icon}</span>
+            <Icon name={icon} size={22} className="mt-0.5 text-brick" />
             <span>
               <span className="block font-medium text-ink">{title}</span>
               <span className="block text-sm text-ink-light">{text}</span>
@@ -77,7 +78,7 @@ export function GettingStarted({ firstRecipeId }: { firstRecipeId: string }) {
             <>
               <span
                 aria-hidden
-                className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-xs ${
+                className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md border text-xs ${
                   s.done ? "border-forest bg-forest text-white" : "border-linen-400 bg-white"
                 }`}
               >

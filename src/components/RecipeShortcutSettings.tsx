@@ -80,7 +80,7 @@ export function RecipeShortcutSettings() {
       </ol>
       {script && (
         <>
-          <pre className="mt-3 overflow-x-auto rounded-md bg-forest-50 px-4 py-3 font-mono text-xs text-forest-dark">
+          <pre className="mt-3 overflow-x-auto rounded-md bg-linen-100 px-4 py-3 font-mono text-xs text-ink">
             {script}
           </pre>
           <button onClick={handleCopy} className="btn-secondary mt-3">

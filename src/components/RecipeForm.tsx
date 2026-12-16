@@ -1,5 +1,6 @@
 "use client";
 
+import { prettyQuantity } from "@/lib/display";
 import { useEffect, useRef, useState } from "react";
 import { CATEGORIES } from "@/lib/constants";
 import { parseIngredientLines } from "@/lib/ingredient-parser";
@@ -137,7 +138,7 @@ export function RecipeForm({
               <ul className="space-y-0.5">
                 {ingredientPreview.slice(0, 4).map((p, i) => (
                   <li key={i}>
-                    {p.quantity && <span className="measure">{p.quantity} </span>}
+                    {p.quantity && <span className="measure">{prettyQuantity(p.quantity)} </span>}
                     {p.unit && <span className="measure">{p.unit} </span>}
                     {p.item}
                   </li>

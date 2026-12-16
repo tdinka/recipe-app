@@ -7,8 +7,8 @@ export function GET() {
       start_url: "/today",
       scope: "/",
       display: "standalone",
-      background_color: "#FCFCFA",
-      theme_color: "#FCFCFA",
+      background_color: "#EDF2F3",
+      theme_color: "#EDF2F3",
       icons: [
         { src: "/app-icon/box/192", sizes: "192x192", type: "image/png" },
         { src: "/app-icon/box/512", sizes: "512x512", type: "image/png" },

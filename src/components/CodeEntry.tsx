@@ -74,7 +74,7 @@ export default function CodeEntry({
       </button>
       <p className="text-xs text-ink-light">Not there after a minute? Check your spam folder.</p>
       <div className="flex justify-between text-sm">
-        <button type="button" onClick={resend} className="font-semibold text-forest hover:underline">
+        <button type="button" onClick={resend} className="font-semibold text-brick hover:underline">
           Send a new code
         </button>
         <button type="button" onClick={onBack} className="text-ink-light hover:underline">

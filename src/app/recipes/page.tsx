@@ -4,6 +4,7 @@ import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
 import { RecipeCard, type RecipeCardData } from "@/components/RecipeCard";
 import { CATEGORIES } from "@/lib/constants";
+import { Icon } from "@/components/Icon";
 
 // Reads the current filter state from the URL bar directly, rather than via
 // Next's useSearchParams() hook — sidesteps a Next.js 14.2.x bug where that
@@ -78,7 +79,7 @@ export default function RecipesPage() {
           </p>
         </div>
         <Link href="/recipes/ideas" className="btn-secondary shrink-0">
-          ✨ What can I make?
+          <Icon name="idea" size={18} /> What can I make?
         </Link>
       </div>
 
@@ -96,7 +97,7 @@ export default function RecipesPage() {
         <input
           type="search"
           enterKeyHint="search"
-          className="input !rounded-full !pl-11"
+          className="input !rounded-xl !pl-11"
           placeholder="Search your recipes"
           value={searchInput}
           onChange={(e) => {
@@ -113,7 +114,7 @@ export default function RecipesPage() {
           All
         </button>
         <button type="button" aria-pressed={fav} className={`chip ${fav ? "chip-on" : ""}`} onClick={() => updateParam("fav", fav ? "" : "1")}>
-          👍 Favorites
+          <Icon name="heart" size={15} /> Favorites
         </button>
         {CATEGORIES.map((c) => (
           <button
@@ -143,7 +144,7 @@ export default function RecipesPage() {
         <div className="card mt-8 p-8 text-center">
           <p className="font-display text-xl text-ink">No favorites yet.</p>
           <p className="mt-2 text-sm text-ink-light">
-            After you cook something, tap 👍 Loved it at the bottom of the recipe and it&apos;ll show up here.
+            After you cook something, tap Loved it at the bottom of the recipe and it&apos;ll show up here.
           </p>
         </div>
       )}

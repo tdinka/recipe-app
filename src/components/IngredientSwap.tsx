@@ -59,12 +59,12 @@ export function IngredientSwap({
   return (
     <div className="sheet-backdrop" onClick={onClose}>
       <div className="sheet" role="dialog" aria-label={`Out of ${ingredient.item}`} onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-start justify-between gap-3">
+        <div className="flex items-start justify-between gap-3 ruled">
           <div className="min-w-0">
             <h2 className="font-display text-2xl text-ink">Out of {ingredient.item}?</h2>
             <p className="mt-1 text-sm text-ink-light">The recipe calls for {ingredient.text}. Pick what you'll use instead, just for this time.</p>
           </div>
-          <button type="button" onClick={onClose} aria-label="Close" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-linen-200 text-ink-light hover:text-ink">
+          <button type="button" onClick={onClose} aria-label="Close" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-linen-200 text-ink-light hover:text-ink">
             ✕
           </button>
         </div>
@@ -96,7 +96,7 @@ export function IngredientSwap({
                   >
                     <span className="block font-semibold text-ink">{option.parts.map(formatPart).join(" + ")}</span>
                     <span className="mt-1 block text-sm text-ink-light">{option.how}</span>
-                    {option.onHand && <span className="mt-2 inline-block rounded-full bg-forest-50 px-2.5 py-0.5 text-xs font-semibold text-forest">You have this</span>}
+                    {option.onHand && <span className="mt-2 inline-block rounded-lg bg-forest-50 px-2.5 py-0.5 text-xs font-semibold text-forest">You have this</span>}
                   </button>
                 </li>
               ))}
@@ -116,7 +116,7 @@ export function IngredientSwap({
           )}
         </div>
 
-        <p className="mt-4 text-xs text-ink-light">✨ Suggested by Claude for this recipe. Your saved recipe isn't changed.</p>
+        <p className="mt-4 text-xs text-ink-light">Suggested by Claude for this recipe. Your saved recipe isn't changed.</p>
       </div>
     </div>
   );

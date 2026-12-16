@@ -31,8 +31,8 @@ export default async function SharedRecipeDetail({
 
   return (
     <div className="mx-auto max-w-3xl">
-      <Link href={`/share/${params.token}`} className="text-sm text-forest hover:underline">
-        ← Back to {household.name}'s recipes
+      <Link href={`/share/${params.token}`} className="inline-flex min-h-[40px] items-center text-sm font-medium text-ink-light hover:text-ink">
+        ← All recipes from {household.name}
       </Link>
 
       <SharedRecipeView

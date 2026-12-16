@@ -5,32 +5,35 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
+        // The recipe card look (Dec 2026): white cards on cool paper, pale blue ruled
+        // lines, blue-black pen ink, and the red line across the top of the card.
+        // "linen" keeps its old name; it is now the paper and the ruled lines.
         linen: {
-          DEFAULT: "#EEEDE9",
-          50: "#FCFCFA",
-          100: "#F6F5F2",
-          200: "#EEEDE9",
-          300: "#E3E1DC",
-          400: "#C9C6BF",
+          DEFAULT: "#DFE8EC",
+          50: "#EDF2F3", // the page
+          100: "#F5F8F9",
+          200: "#DFE8EC", // quiet buttons
+          300: "#C7DAE5", // ruled lines
+          400: "#8FA7B6", // checkbox and dashed outlines
         },
         ink: {
-          DEFAULT: "#1C1C1A",
-          light: "#66645E",
+          DEFAULT: "#16263B",
+          light: "#4F6074",
         },
         brick: {
-          DEFAULT: "#C8402A",
-          dark: "#A63321",
-          50: "#FBEBE6",
+          DEFAULT: "#C63426",
+          dark: "#9F281C",
+          50: "#FBE9E5",
         },
         mustard: {
-          DEFAULT: "#C9962B",
-          dark: "#8A6A1A",
-          50: "#FBF3DF",
+          DEFAULT: "#DDAE3E",
+          dark: "#76590F",
+          50: "#FCF3D9",
         },
         forest: {
-          DEFAULT: "#2F6B4F",
-          dark: "#24543D",
-          50: "#E6F1EB",
+          DEFAULT: "#2C6E53",
+          dark: "#22553F",
+          50: "#E2F0E9",
         },
       },
       fontFamily: {
@@ -39,11 +42,17 @@ const config: Config = {
         mono: ["ui-monospace", "SFMono-Regular", "Menlo", "monospace"],
       },
       boxShadow: {
-        card: "0 1px 2px rgba(31,30,27,0.04), 0 6px 20px rgba(31,30,27,0.05)",
-        float: "0 8px 30px rgba(31,30,27,0.16)",
+        card: "0 1px 2px rgba(22,38,59,0.04), 0 6px 20px rgba(22,38,59,0.05)",
+        float: "0 8px 30px rgba(22,38,59,0.16)",
       },
+      // Cards and buttons have the small corners of a real index card.
       borderRadius: {
-        card: "16px",
+        md: "6px",
+        lg: "8px",
+        xl: "9px",
+        "2xl": "10px",
+        "3xl": "14px",
+        card: "10px",
       },
     },
   },

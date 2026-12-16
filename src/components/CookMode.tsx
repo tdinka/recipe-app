@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { Icon } from "@/components/Icon";
 
 // Screen Wake Lock: keeps the phone from dimming while cooking.
 type WakeLockLike = { release: () => Promise<void> };
@@ -222,7 +223,7 @@ export function CookMode({
                   >
                     <span
                       aria-hidden="true"
-                      className={`mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${
+                      className={`mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border ${
                         isChecked ? "border-forest bg-forest text-white" : "border-linen-400 bg-white"
                       }`}
                     >
@@ -266,7 +267,7 @@ export function CookMode({
             <div className="mt-6 flex flex-wrap gap-2">
               {times.map((t) => (
                 <button key={t.label} type="button" onClick={() => startTimer(t)} className="btn-secondary">
-                  ⏱ Start {t.label} timer
+                  <Icon name="timer" size={18} /> Start {t.label} timer
                 </button>
               ))}
             </div>
@@ -292,11 +293,11 @@ export function CookMode({
                 type="button"
                 onClick={() => removeTimer(t.id)}
                 aria-label={done ? `${t.label} timer finished. Tap to clear.` : `${t.label} timer, ${clock(left)} left. Tap to cancel.`}
-                className={`inline-flex min-h-[40px] items-center gap-2 rounded-full px-4 text-sm font-semibold tabular-nums ${
+                className={`inline-flex min-h-[40px] items-center gap-2 rounded-lg px-4 text-sm font-semibold tabular-nums ${
                   done ? "animate-pulse bg-brick text-white" : "bg-ink text-white"
                 }`}
               >
-                ⏱ {done ? `${t.label} is up!` : clock(left)} <span className="opacity-60">✕</span>
+                <Icon name="timer" size={17} /> {done ? `${t.label} is up!` : clock(left)} <span className="opacity-60">✕</span>
               </button>
             );
           })}

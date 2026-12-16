@@ -1,6 +1,7 @@
 "use client";
 
 import { forwardRef, useState } from "react";
+import { Icon } from "@/components/Icon";
 
 export type Rating = 1 | -1 | null;
 
@@ -31,7 +32,7 @@ export const RecipeRating = forwardRef<
     }
   }
 
-  const base = "flex-1 rounded-full border px-4 py-2.5 text-sm font-semibold transition-colors disabled:opacity-60 sm:flex-none";
+  const base = "inline-flex flex-1 items-center justify-center gap-2 rounded-lg border px-4 py-2.5 text-sm font-semibold transition-colors disabled:opacity-60 sm:flex-none";
   const off = "border-linen-300 bg-linen-50 text-ink hover:border-ink-light";
 
   return (
@@ -55,7 +56,7 @@ export const RecipeRating = forwardRef<
           onClick={() => rate(rating === 1 ? null : 1)}
           className={`${base} ${rating === 1 ? "border-forest bg-forest-50 text-forest-dark" : off}`}
         >
-          👍 Loved it
+          <Icon name="heart" size={17} filled={rating === 1} /> Loved it
         </button>
         <button
           type="button"
@@ -64,7 +65,7 @@ export const RecipeRating = forwardRef<
           onClick={() => rate(rating === -1 ? null : -1)}
           className={`${base} ${rating === -1 ? "border-brick bg-brick-50 text-brick" : off}`}
         >
-          👎 Not again
+          <Icon name="thumbsDown" size={17} filled={rating === -1} /> Not again
         </button>
       </div>
       {rating !== null && <p className="mt-2 text-xs text-ink-light">Tap your choice again to clear it.</p>}

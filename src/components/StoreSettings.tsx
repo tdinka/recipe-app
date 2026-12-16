@@ -83,7 +83,7 @@ export function StoreSettings() {
                 {i === 0 && stores.length > 1 && <span className="ml-2 text-xs text-ink-light">new items go here</span>}
               </span>
               {i > 0 && (
-                <button type="button" onClick={() => makeFirst(store)} disabled={busy} className="text-xs font-medium text-forest-dark hover:underline">
+                <button type="button" onClick={() => makeFirst(store)} disabled={busy} className="text-xs font-medium text-brick hover:underline">
                   Make first
                 </button>
               )}

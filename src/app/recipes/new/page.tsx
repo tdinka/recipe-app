@@ -10,6 +10,7 @@ import type { ExtractedRecipe } from "@/lib/recipe-extractor";
 import { ingredientsToText, parseIngredientLines } from "@/lib/ingredient-parser";
 import { IDEA_DRAFT_KEY } from "@/lib/constants";
 import type { RecipeIdea } from "@/lib/recipe-ideas";
+import { Icon } from "@/components/Icon";
 
 type Mode = "choose" | "url" | "image" | "text" | "manual" | "idea" | "review";
 
@@ -492,7 +493,7 @@ export default function NewRecipePage() {
 
           <div className="mt-3 grid grid-cols-2 gap-3">
             <label className="card flex cursor-pointer flex-col gap-1 p-4 hover:border-linen-400">
-              <span className="text-xl" aria-hidden>📷</span>
+              <Icon name="camera" size={22} className="mb-1 text-brick" />
               <span className="font-display text-lg leading-tight text-ink">From a photo</span>
               <span className="text-xs text-ink-light">A screenshot, cookbook page or recipe card</span>
               <input
@@ -503,7 +504,7 @@ export default function NewRecipePage() {
               />
             </label>
             <button onClick={() => { setFormValues(null); setMode("manual"); }} className="card flex flex-col gap-1 p-4 text-left hover:border-linen-400">
-              <span className="text-xl" aria-hidden>✏️</span>
+              <Icon name="pencil" size={22} className="mb-1 text-brick" />
               <span className="font-display text-lg leading-tight text-ink">Type it in</span>
               <span className="text-xs text-ink-light">Write the recipe yourself</span>
             </button>
@@ -596,7 +597,7 @@ export default function NewRecipePage() {
                   }}
                   className="btn-primary"
                 >
-                  ✨ Have Claude write a version
+                  Have Claude write a version
                 </button>
                 <a href={webIdea.url} target="_blank" rel="noopener noreferrer" className="underline">
                   View on site ↗
@@ -616,7 +617,7 @@ export default function NewRecipePage() {
             type="file"
             accept="image/png,image/jpeg,image/webp"
             onChange={handleImageSelected}
-            className="block w-full text-sm text-ink-light file:mr-3 file:rounded-full file:border-0 file:bg-linen-200 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-ink hover:file:bg-linen-300"
+            className="block w-full text-sm text-ink-light file:mr-3 file:rounded-lg file:border-0 file:bg-linen-200 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-ink hover:file:bg-linen-300"
           />
           {imagePreview && (
             // eslint-disable-next-line @next/next/no-img-element
@@ -669,7 +670,7 @@ export default function NewRecipePage() {
 
       {mode === "idea" && idea && (
         <div className="card mt-5 space-y-3 p-4 sm:p-6">
-          <p className="label">✨ New idea</p>
+          <p className="label">New idea</p>
           <p className="font-display text-xl text-ink">{idea.title}</p>
           {ideaError ? (
             <>

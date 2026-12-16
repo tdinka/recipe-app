@@ -154,20 +154,20 @@ export function PantryPanel({ token, onAddedToList }: { token: string; onAddedTo
             <p className="text-xs font-semibold uppercase tracking-wide text-ink-light">
               {section === "Pantry" ? "Cupboard" : section}
             </p>
-            <ul className="mt-1 divide-y divide-black/5">
+            <ul className="mt-1 divide-y divide-linen-300/70">
               {sectionItems.map((item) => (
                 <li key={item.id} className="flex items-center gap-2 py-2.5">
                   <span className="flex-1 text-lg text-ink">{item.name}</span>
                   <button
                     onClick={() => moveToList(item)}
-                    className="shrink-0 rounded-full bg-linen-100 px-3 py-1.5 text-xs font-medium text-ink"
+                    className="shrink-0 rounded-lg bg-linen-100 px-3 py-1.5 text-xs font-medium text-ink"
                     aria-label={`Ran out of ${item.name}: add it to the shopping list`}
                   >
-                    🛒 Ran out
+                    Ran out
                   </button>
                   <button
                     onClick={() => remove(item)}
-                    className="shrink-0 rounded-full px-2 py-1.5 text-sm text-ink-light hover:text-brick"
+                    className="shrink-0 rounded-lg px-2 py-1.5 text-sm text-ink-light hover:text-brick"
                     aria-label={`Remove ${item.name} from the pantry`}
                   >
                     ✕
@@ -181,7 +181,7 @@ export function PantryPanel({ token, onAddedToList }: { token: string; onAddedTo
 
       {toast && (
         <div className="fixed inset-x-0 bottom-4 z-40 flex justify-center px-4">
-          <div className="rounded-full bg-ink px-5 py-3 text-sm text-white shadow-lg">✓ {toast}</div>
+          <div className="rounded-lg bg-ink px-5 py-3 text-sm text-white shadow-lg">✓ {toast}</div>
         </div>
       )}
     </div>

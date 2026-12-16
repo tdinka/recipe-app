@@ -6,6 +6,8 @@ import { useRouter } from "next/navigation";
 import { format, startOfWeek } from "date-fns";
 import type { RecipeIdea } from "@/lib/recipe-ideas";
 import { IDEA_DRAFT_KEY } from "@/lib/constants";
+import { Icon } from "@/components/Icon";
+import { prettyMinutes } from "@/lib/display";
 
 interface PantryItem {
   id: string;
@@ -235,7 +237,7 @@ export default function RecipeIdeasPage() {
         <div>
           <div className="flex items-baseline justify-between gap-3">
             <p className="label">From your pantry</p>
-            <Link href="/grocery-list#pantry" className="text-xs text-forest-dark underline">
+            <Link href="/grocery-list#pantry" className="text-xs text-brick underline">
               Edit pantry
             </Link>
           </div>
@@ -260,7 +262,7 @@ export default function RecipeIdeasPage() {
                       type="button"
                       onClick={() => toggle(p.name)}
                       aria-pressed={on}
-                      className={`rounded-full px-3 py-1.5 text-sm ${
+                      className={`rounded-lg px-3 py-1.5 text-sm ${
                         on ? "bg-ink text-white" : "bg-linen-200 text-ink-light line-through"
                       }`}
                     >
@@ -303,7 +305,7 @@ export default function RecipeIdeasPage() {
                 key={p}
                 type="button"
                 onClick={() => setProtein(protein === p ? "" : p)}
-                className={`rounded-full px-3 py-1 text-xs font-medium ${
+                className={`rounded-lg px-3 py-1 text-xs font-medium ${
                   protein === p ? "bg-ink text-white" : "bg-linen-200 text-ink"
                 }`}
               >
@@ -326,14 +328,14 @@ export default function RecipeIdeasPage() {
 
         {formError && <p className="text-sm text-brick">{formError}</p>}
         <button onClick={() => getIdeas(true)} disabled={busy} className="btn-primary w-full">
-          {busy ? "Getting ideas…" : "✨ Get ideas"}
+          {busy ? "Getting ideas…" : <><Icon name="idea" size={18} /> Get ideas</>}
         </button>
       </div>
 
       <div ref={resultsRef} className="scroll-mt-4">
         {redMeat.limitReached && quickStatus === "done" && (
           <p className="mt-5 rounded-md bg-linen-100 px-4 py-2.5 text-sm text-ink">
-            🥩 This week&apos;s meal plan already has {redMeat.days} red meat days, so these ideas skip beef, lamb and
+            This week&apos;s meal plan already has {redMeat.days} red meat days, so these ideas skip beef, lamb and
             pork.
           </p>
         )}
@@ -380,7 +382,7 @@ function LoadingCard({ text }: { text: string }) {
 const BADGES = {
   box: { label: "In your box", className: "bg-forest-50 text-forest-dark" },
   web: { label: "From the web", className: "bg-mustard-50 text-mustard-dark" },
-  ai: { label: "✨ New idea · untested", className: "bg-brick/10 text-brick" },
+  ai: { label: "New idea · untested", className: "bg-brick/10 text-brick" },
 } as const;
 
 const ACTIONS = { box: "Open recipe", web: "Import recipe", ai: "Write the full recipe" } as const;
@@ -390,9 +392,9 @@ function IdeaCard({ idea, onOpen }: { idea: RecipeIdea; onOpen: () => void }) {
   return (
     <div className="card p-4">
       <div className="flex flex-wrap items-center gap-2 text-xs">
-        <span className={`rounded-full px-2.5 py-0.5 font-semibold ${badge.className}`}>{badge.label}</span>
+        <span className={`rounded-lg px-2.5 py-0.5 font-semibold ${badge.className}`}>{badge.label}</span>
         {idea.site && <span className="text-ink-light">{idea.site}</span>}
-        {idea.minutes && <span className="measure">{idea.minutes} min</span>}
+        {idea.minutes && <span className="measure">{prettyMinutes(idea.minutes)}</span>}
       </div>
       <h2 className="mt-2 font-display text-lg leading-snug text-ink">{idea.title}</h2>
       {idea.description && <p className="mt-1 text-sm text-ink-light">{idea.description}</p>}
@@ -402,7 +404,7 @@ function IdeaCard({ idea, onOpen }: { idea: RecipeIdea; onOpen: () => void }) {
         </p>
       )}
       <p className="mt-0.5 text-sm text-ink">
-        <span className="text-ink-light">To buy:</span> {idea.toBuy.length > 0 ? idea.toBuy.join(", ") : "nothing 🎉"}
+        <span className="text-ink-light">To buy:</span> {idea.toBuy.length > 0 ? idea.toBuy.join(", ") : "nothing"}
       </p>
       <div className="mt-3 flex flex-wrap items-center gap-3">
         <button onClick={onOpen} className="btn-primary">

@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import type { Store } from "@/lib/grocery";
+import { Icon } from "@/components/Icon";
 
 interface FoundItem {
   key: number;
@@ -134,7 +135,7 @@ export function GroceryImport({
   return (
     <div className="sheet-backdrop" onClick={adding ? undefined : onClose}>
       <div className="sheet" onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between ruled">
           <h2 className="font-display text-2xl text-ink">{found ? "Check the list" : "Add from a message"}</h2>
           <button onClick={onClose} disabled={adding} className="font-medium text-ink-light">
             Cancel
@@ -170,7 +171,7 @@ export function GroceryImport({
                     <button
                       aria-label={`Remove screenshot ${index + 1}`}
                       onClick={() => setImages((prev) => prev.filter((_, i) => i !== index))}
-                      className="absolute -right-1.5 -top-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-ink text-xs text-white"
+                      className="absolute -right-1.5 -top-1.5 flex h-6 w-6 items-center justify-center rounded-lg bg-ink text-xs text-white"
                     >
                       ✕
                     </button>
@@ -200,7 +201,7 @@ export function GroceryImport({
                 disabled={reading || images.length >= MAX_IMAGES}
                 className="btn-secondary flex-1"
               >
-                🖼 {images.length > 0 ? "Add another" : "Add screenshot"}
+                <Icon name="image" size={17} /> {images.length > 0 ? "Add another" : "Add screenshot"}
               </button>
               <button
                 type="button"
@@ -242,7 +243,7 @@ export function GroceryImport({
                     <button
                       aria-label={`Leave out ${item.name}`}
                       onClick={() => setFound((prev) => prev?.filter((i) => i.key !== item.key) ?? null)}
-                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-ink-light hover:bg-linen-200"
+                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-ink-light hover:bg-linen-200"
                     >
                       ✕
                     </button>

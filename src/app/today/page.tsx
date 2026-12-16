@@ -8,6 +8,7 @@ import { RecipeCard, type RecipeCardData } from "@/components/RecipeCard";
 import { MEAL_TYPES } from "@/lib/constants";
 import { proxiedImageUrl } from "@/lib/image-proxy";
 import { GettingStarted, Welcome } from "@/components/GettingStarted";
+import { Icon } from "@/components/Icon";
 
 interface PlanEntry {
   id: string;
@@ -88,7 +89,7 @@ export default function TodayPage() {
             <div className="absolute inset-x-0 bottom-0 p-5">
               <p className="text-xs font-semibold uppercase tracking-wider text-white/80">{hero.mealType}</p>
               <p className="mt-1 font-display text-2xl leading-tight text-white sm:text-3xl">{hero.recipe.title}</p>
-              <span className="mt-3 inline-flex min-h-[40px] items-center rounded-full bg-white px-4 text-sm font-semibold text-ink">
+              <span className="mt-3 inline-flex min-h-[40px] items-center rounded-lg bg-white px-4 text-sm font-semibold text-ink">
                 Open recipe →
               </span>
             </div>
@@ -99,7 +100,7 @@ export default function TodayPage() {
             <p className="mt-1 text-sm text-ink-light">Pick something from your box, or get ideas from what you have.</p>
             <div className="mt-4 flex flex-col justify-center gap-2 sm:flex-row">
               <Link href="/meal-plan" className="btn-primary">Plan dinner</Link>
-              <Link href="/recipes/ideas" className="btn-secondary">✨ What can I make?</Link>
+              <Link href="/recipes/ideas" className="btn-secondary"><Icon name="idea" size={18} /> What can I make?</Link>
             </div>
           </div>
         )}
@@ -157,12 +158,12 @@ export default function TodayPage() {
       {/* Shortcuts */}
       <section className="mt-9 grid grid-cols-2 gap-3">
         <Link href="/recipes/ideas" className="card flex flex-col gap-1 p-4 hover:border-linen-400">
-          <span className="text-xl" aria-hidden>✨</span>
+          <Icon name="idea" size={22} className="mb-1 text-brick" />
           <span className="font-display text-lg leading-tight text-ink">What can I make?</span>
           <span className="text-xs text-ink-light">Ideas from what you have</span>
         </Link>
         <Link href="/grocery-list" className="card flex flex-col gap-1 p-4 hover:border-linen-400">
-          <span className="text-xl" aria-hidden>🛒</span>
+          <Icon name="list" size={22} className="mb-1 text-brick" />
           <span className="font-display text-lg leading-tight text-ink">Grocery list</span>
           <span className="text-xs text-ink-light">Shared with the family</span>
         </Link>

@@ -1,11 +1,12 @@
 // Draws the home-screen icons in code (no image files needed).
 import { ImageResponse } from "next/og";
 
-const BRICK = "#A6402B";
-const FOREST = "#445940";
-const CARD = "#FAF8F2";
-const HOLE = "#E3DBC7";
-const LINE = "#D3C7A9";
+// The same colors as the app (tailwind.config.ts).
+const BRICK = "#C63426";
+const FOREST = "#2C6E53";
+const CARD = "#FFFFFF";
+const INK = "#16263B";
+const LINE = "#B4CCDA";
 
 export type IconVariant = "box" | "list";
 
@@ -14,24 +15,26 @@ export function renderAppIcon(variant: IconVariant, size: number) {
 
   const card =
     variant === "box" ? (
-      // Recipe Box: a landscape index card with a punch hole and writing lines
-      <div
-        style={{
-          width: 64 * u,
-          height: 46 * u,
-          background: CARD,
-          borderRadius: 4 * u,
-          display: "flex",
-          flexDirection: "column",
-          justifyContent: "center",
-          padding: `0 ${9 * u}px`,
-          position: "relative",
-        }}
-      >
-        <div style={{ position: "absolute", top: 5 * u, left: 5 * u, width: 4 * u, height: 4 * u, borderRadius: 999, background: HOLE }} />
-        <div style={{ height: 3.4 * u, width: "65%", background: BRICK, borderRadius: 2 * u, marginBottom: 5 * u }} />
-        <div style={{ height: 2.4 * u, width: "100%", background: LINE, borderRadius: 2 * u, marginBottom: 4 * u }} />
-        <div style={{ height: 2.4 * u, width: "80%", background: LINE, borderRadius: 2 * u }} />
+      // Recipe Box: an index card with a divider tab, a title, the red line, and two ruled lines
+      <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", marginTop: -4 * u }}>
+        <div style={{ width: 24 * u, height: 9 * u, marginLeft: 6 * u, background: "#F6D67E", borderRadius: `${3 * u}px ${3 * u}px 0 0` }} />
+        <div
+          style={{
+            width: 66 * u,
+            height: 47 * u,
+            background: CARD,
+            borderRadius: 4 * u,
+            display: "flex",
+            flexDirection: "column",
+            justifyContent: "center",
+            padding: `0 ${8 * u}px`,
+          }}
+        >
+          <div style={{ height: 4.6 * u, width: "62%", background: INK, borderRadius: 2 * u, marginBottom: 4.5 * u }} />
+          <div style={{ height: 2.2 * u, width: "100%", background: BRICK, marginBottom: 7.5 * u }} />
+          <div style={{ height: 2 * u, width: "100%", background: LINE, marginBottom: 7 * u }} />
+          <div style={{ height: 2 * u, width: "100%", background: LINE }} />
+        </div>
       </div>
     ) : (
       // Groceries: a portrait list card with checkboxes, the first one ticked
@@ -47,7 +50,7 @@ export function renderAppIcon(variant: IconVariant, size: number) {
           padding: `0 ${8 * u}px`,
         }}
       >
-        {[70, 90, 60].map((width, i) => (
+        {[55, 70, 45].map((width, i) => (
           <div key={i} style={{ display: "flex", alignItems: "center", marginTop: i === 0 ? 0 : 6 * u }}>
             <div
               style={{
@@ -60,7 +63,7 @@ export function renderAppIcon(variant: IconVariant, size: number) {
                 flexShrink: 0,
               }}
             />
-            <div style={{ height: 2.6 * u, width: `${width}%`, background: i === 0 ? HOLE : LINE, borderRadius: 2 * u }} />
+            <div style={{ height: 2.6 * u, width: `${width}%`, background: i === 0 ? LINE : INK, borderRadius: 2 * u }} />
           </div>
         ))}
       </div>

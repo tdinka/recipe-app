@@ -83,15 +83,15 @@ export function exportRecipesHtml(householdName: string, recipes: ExportRecipe[]
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escapeHtml(title)}</title>
 <style>
-body { font: 17px/1.55 Georgia, serif; color: #2b2622; max-width: 42rem; margin: 0 auto; padding: 2rem 1.25rem; }
+body { font: 17px/1.55 Georgia, serif; color: #16263B; max-width: 42rem; margin: 0 auto; padding: 2rem 1.25rem; }
 h1, h2 { line-height: 1.2; }
 h3 { margin-bottom: .25rem; }
-article { border-top: 1px solid #d8cfc2; margin-top: 2.5rem; padding-top: 1rem; }
+article { border-top: 1px solid #C7DAE5; margin-top: 2.5rem; padding-top: 1rem; }
 li { margin: .25rem 0; }
 .group { list-style: none; margin: .75rem 0 .25rem -1.25rem; font-weight: bold; }
-.meta { color: #6b625a; font-size: .9em; overflow-wrap: anywhere; }
+.meta { color: #4F6074; font-size: .9em; overflow-wrap: anywhere; }
 .notes { white-space: pre-wrap; }
-a { color: #9c3d2a; }
+a { color: #C63426; }
 @media print { article { break-before: page; border: 0; margin: 0; } }
 </style>
 <script type="application/ld+json">${data}</script>

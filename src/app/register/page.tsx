@@ -131,7 +131,7 @@ export default function RegisterPage() {
       {!codeSent && (
         <p className="mt-4 text-center text-sm text-ink-light">
           Just looking?{" "}
-          <a href="/demo" className="font-semibold text-forest hover:underline">
+          <a href="/demo" className="font-semibold text-brick hover:underline">
             Try the demo
           </a>
         </p>

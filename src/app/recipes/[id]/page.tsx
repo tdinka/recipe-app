@@ -20,6 +20,8 @@ import { ServingSuggestions } from "@/components/ServingSuggestions";
 import type { ServingSuggestion } from "@/lib/serving-suggestions";
 import { IngredientSwap } from "@/components/IngredientSwap";
 import type { ActiveSwap, ActiveSwaps, SwapPart } from "@/lib/recipe-swaps";
+import { Icon } from "@/components/Icon";
+import { prettyMinutes, prettyQuantity, prettyText } from "@/lib/display";
 
 interface RecipeDetail {
   id: string;
@@ -74,17 +76,6 @@ function UndoIcon() {
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d="M9 14 4 9l5-5" />
       <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
-    </svg>
-  );
-}
-
-// A shopping cart: "add this to the grocery list".
-function CartIcon() {
-  return (
-    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <circle cx="8" cy="21" r="1" />
-      <circle cx="19" cy="21" r="1" />
-      <path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12" />
     </svg>
   );
 }
@@ -322,20 +313,23 @@ export default function RecipeDetailPage() {
     recipe.category,
     recipe.cuisine,
     recipe.servings ? `Serves ${formatScaledNumber(recipe.servings * scale)}` : null,
-    displayTotal ? `${displayTotal} min` : null,
+    displayTotal ? prettyMinutes(displayTotal) : null,
   ].filter(Boolean);
+  const withFractions = <T extends { quantity: string | null }>(m: T): T => ({ ...m, quantity: m.quantity && prettyQuantity(m.quantity) });
   // An amount as shown: scaled, and in the chosen units when it can be converted.
   const measure = (quantity: string | null, unit: string | null, item = "") =>
-    convertMeasure(quantity, unit, units, scale, item) ?? {
-      quantity: quantity ? (scale === 1 ? quantity : scaleQuantityText(quantity, scale)) : null,
-      unit,
-    };
+    withFractions(
+      convertMeasure(quantity, unit, units, scale, item) ?? {
+        quantity: quantity ? (scale === 1 ? quantity : scaleQuantityText(quantity, scale)) : null,
+        unit,
+      }
+    );
   const ingredientText = (ing: ParsedIngredient) => {
     const shown = reparsed(ing);
     const m = measure(shown.quantity, shown.unit, shown.item);
-    return [m.quantity, m.unit, scaleItemText(shown.item, shown.unit, scale)].filter(Boolean).join(" ");
+    return [m.quantity, m.unit, prettyText(scaleItemText(shown.item, shown.unit, scale))].filter(Boolean).join(" ");
   };
-  const stepText = (step: string) => convertTemperatures(step, units);
+  const stepText = (step: string) => prettyText(convertTemperatures(step, units));
   const planDays = Array.from({ length: 14 }, (_, i) => addDays(new Date(), i));
 
   // Swaps: replacement amounts follow the same scale as the rest of the recipe.
@@ -386,7 +380,7 @@ export default function RecipeDetailPage() {
       )}
 
       <div className="flex items-center justify-between gap-2">
-        <Link href="/recipes" className="-ml-2 inline-flex min-h-[40px] items-center rounded-full px-2 text-sm font-medium text-ink-light hover:text-ink">
+        <Link href="/recipes" className="-ml-2 inline-flex min-h-[40px] items-center rounded-lg px-2 text-sm font-medium text-ink-light hover:text-ink">
           ← Recipes
         </Link>
         <div className="relative flex items-center gap-2">
@@ -396,7 +390,7 @@ export default function RecipeDetailPage() {
             onClick={() => setMenuOpen((o) => !o)}
             aria-label="More options"
             aria-expanded={menuOpen}
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-lg leading-none text-ink-light shadow-sm hover:text-ink"
+            className="flex h-9 w-9 items-center justify-center rounded-lg bg-white text-lg leading-none text-ink-light shadow-sm hover:text-ink"
           >
             ⋯
           </button>
@@ -474,7 +468,7 @@ export default function RecipeDetailPage() {
 
       {firstSave && (
         <div className="mt-5 rounded-2xl bg-forest-50 p-4 text-forest-dark" role="status">
-          <p className="font-display text-xl">Your first recipe is saved 🎉</p>
+          <p className="font-display text-xl">Your first recipe is saved</p>
           <p className="mt-1 text-sm">Cooking it soon? Put it on a day, or send its ingredients to your grocery list.</p>
           <div className="mt-3 flex flex-wrap gap-2">
             <button type="button" onClick={() => { setShowPlan(true); setFirstSave(false); }} className="btn-secondary !bg-white">Add to plan</button>
@@ -482,10 +476,10 @@ export default function RecipeDetailPage() {
           </div>
         </div>
       )}
-      <h1 className="page-title mt-5 break-words">{recipe.title}</h1>
+      <h1 className="page-title ruled mt-5 break-words">{recipe.title}</h1>
       {(meta.length > 0 || recipe.rating === 1) && (
         <p className="mt-2 text-sm text-ink-light">
-          {recipe.rating === 1 && <span className="font-semibold text-forest">👍 Family favorite{meta.length > 0 ? " · " : ""}</span>}
+          {recipe.rating === 1 && <span className="font-semibold text-brick"><Icon name="heart" size={14} filled className="-mt-0.5 mr-1 inline" />Family favorite{meta.length > 0 ? " · " : ""}</span>}
           {meta.join(" · ")}
         </p>
       )}
@@ -499,7 +493,7 @@ export default function RecipeDetailPage() {
       {recipe.aiGenerated && (
         <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl bg-mustard-50 px-4 py-3 text-sm text-ink">
           <span>
-            <strong>✨ AI-generated, untested.</strong> Claude wrote this recipe, so check amounts and timings as you cook. Rate it at the bottom once you&apos;ve made it.
+            <strong>AI-generated, untested.</strong> Claude wrote this recipe, so check amounts and timings as you cook. Rate it at the bottom once you&apos;ve made it.
           </span>
           <button onClick={handleMarkTested} className="font-semibold text-mustard-dark underline">
             We&apos;ve cooked it
@@ -510,7 +504,7 @@ export default function RecipeDetailPage() {
       {/* The two things people come here to do */}
       <div className="mt-5 grid grid-cols-2 gap-3 sm:flex">
         <button type="button" onClick={() => setCookMode(true)} className="btn-primary sm:px-8">
-          🍳 Start cooking
+          <Icon name="pot" size={18} /> Start cooking
         </button>
         <button type="button" onClick={() => setShowPlan((s) => !s)} aria-expanded={showPlan} className="btn-secondary sm:px-8">
           {planStatus === "Added to your meal plan." ? "✓ On the plan" : "Add to plan"}
@@ -562,14 +556,14 @@ export default function RecipeDetailPage() {
               column is narrow: heading with the amount switch, units full width below. */}
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="section-title w-full sm:w-auto">Ingredients</h2>
-            <div className="flex rounded-full bg-linen-200 p-0.5" role="group" aria-label="Scale the recipe">
+            <div className="flex rounded-lg bg-linen-200 p-0.5" role="group" aria-label="Scale the recipe">
               {SCALE_OPTIONS.map((opt) => (
                 <button
                   key={opt}
                   type="button"
                   onClick={() => setScale(opt)}
                   aria-pressed={scale === opt}
-                  className={`min-h-[34px] min-w-[40px] rounded-full px-2 text-sm font-semibold transition-colors ${
+                  className={`min-h-[34px] min-w-[40px] rounded-lg px-2 text-sm font-semibold transition-colors ${
                     scale === opt ? "bg-white text-ink shadow-sm" : "text-ink-light"
                   }`}
                 >
@@ -577,14 +571,14 @@ export default function RecipeDetailPage() {
                 </button>
               ))}
             </div>
-            <div className="flex rounded-full bg-linen-200 p-0.5 sm:w-full" role="group" aria-label="Units">
+            <div className="flex rounded-lg bg-linen-200 p-0.5 sm:w-full" role="group" aria-label="Units">
               {UNIT_SYSTEMS.map((opt) => (
                 <button
                   key={opt.id}
                   type="button"
                   onClick={() => chooseUnits(opt.id)}
                   aria-pressed={units === opt.id}
-                  className={`min-h-[34px] whitespace-nowrap rounded-full px-3 text-sm font-semibold transition-colors sm:flex-1 ${
+                  className={`min-h-[34px] whitespace-nowrap rounded-lg px-3 text-sm font-semibold transition-colors sm:flex-1 ${
                     units === opt.id ? "bg-white text-ink shadow-sm" : "text-ink-light"
                   }`}
                 >
@@ -617,11 +611,11 @@ export default function RecipeDetailPage() {
             <button
               type="button"
               onClick={hideIconHelp}
-              aria-label="Tip: the arrows find a swap, the cart adds to groceries. Tap to close."
+              aria-label="Tip: the arrows find a swap, the list adds to groceries. Tap to close."
               className="-mb-3 ml-auto mt-1 flex min-h-[40px] items-center gap-x-3 text-xs text-ink-light hover:text-ink"
             >
               <span className="flex items-center gap-1"><SwapIcon /> Find a swap</span>
-              <span className="flex items-center gap-1"><CartIcon /> Add to groceries</span>
+              <span className="flex items-center gap-1"><Icon name="list" size={17} /> Add to groceries</span>
               <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
                 <path d="M6 6l12 12M18 6L6 18" />
               </svg>
@@ -647,7 +641,7 @@ export default function RecipeDetailPage() {
                   >
                     <span
                       aria-hidden="true"
-                      className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${
+                      className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border ${
                         checked ? "border-forest bg-forest text-white" : "border-linen-400 bg-white"
                       }`}
                     >
@@ -665,7 +659,7 @@ export default function RecipeDetailPage() {
                     <span className={checked ? "line-through" : ""}>
                       {shownMeasure.quantity && <span className="measure">{shownMeasure.quantity} </span>}
                       {shownMeasure.unit && <span className="measure">{shownMeasure.unit} </span>}
-                      {scaleItemText(shown.item, shown.unit, scale)}
+                      {prettyText(scaleItemText(shown.item, shown.unit, scale))}
                     </span>
                     )}
                   </button>
@@ -679,7 +673,7 @@ export default function RecipeDetailPage() {
                         updateSwaps(next);
                       }}
                       aria-label={swap ? `Undo the swap and go back to ${ing.item}` : `I'm out of ${ing.item}: find a swap`}
-                      className={`peer flex h-8 w-8 items-center justify-center rounded-full transition-colors ${
+                      className={`peer flex h-8 w-8 items-center justify-center rounded-lg transition-colors ${
                         swap ? "bg-mustard-50 text-mustard-dark hover:bg-mustard/20" : "bg-linen-200 text-ink-light hover:bg-linen-300 hover:text-ink"
                       }`}
                     >
@@ -699,7 +693,7 @@ export default function RecipeDetailPage() {
                       onClick={() => handleAddToList(i, ing)}
                       disabled={added === "adding" || added === "added"}
                       aria-label={added === "added" ? `${ing.item} is on the grocery list` : `Add ${ing.item} to the grocery list`}
-                      className={`peer flex h-8 w-8 items-center justify-center rounded-full transition-colors ${
+                      className={`peer flex h-8 w-8 items-center justify-center rounded-lg transition-colors ${
                         added === "added"
                           ? "bg-forest-50 text-forest"
                           : added === "error"
@@ -707,7 +701,7 @@ export default function RecipeDetailPage() {
                             : "bg-linen-200 text-ink-light hover:bg-linen-300 hover:text-ink"
                       } ${added === "adding" ? "animate-pulse" : ""}`}
                     >
-                      {added === "added" ? <ListAddedIcon /> : <CartIcon />}
+                      {added === "added" ? <ListAddedIcon /> : <Icon name="list" size={17} />}
                     </button>
                     <span
                       role="tooltip"
@@ -724,12 +718,12 @@ export default function RecipeDetailPage() {
           </ul>
           {recipe.ingredients.length > 0 && (
             <button id="groceries" type="button" onClick={() => setShowChecklist(true)} className="btn-secondary mt-4 w-full scroll-mt-40">
-              <CartIcon /> Add all to groceries
+              <Icon name="list" size={17} /> Add all to groceries
             </button>
           )}
           {listMessage && (
             <div className="fixed inset-x-0 bottom-24 z-40 flex justify-center px-4 md:bottom-6">
-              <p className="flex items-center gap-4 rounded-full bg-ink px-5 py-3 text-sm text-white shadow-float" role="status">
+              <p className="flex items-center gap-4 rounded-lg bg-ink px-5 py-3 text-sm text-white shadow-float" role="status">
                 {listMessage}
                 <Link href="/grocery-list" className="shrink-0 font-semibold underline">See list</Link>
               </p>
@@ -763,7 +757,7 @@ export default function RecipeDetailPage() {
                     className={`flex w-full gap-3 text-left transition-opacity ${done ? "opacity-40" : ""}`}
                   >
                     <span
-                      className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${
+                      className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-xs font-semibold ${
                         done ? "bg-forest text-white" : "bg-linen-200 text-ink"
                       }`}
                     >

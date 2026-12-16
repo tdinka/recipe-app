@@ -1,5 +1,6 @@
 "use client";
 
+import { prettyQuantity } from "@/lib/display";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { SECTIONS } from "@/lib/grocery";
@@ -81,14 +82,14 @@ export function GroceryChecklist({
   const row = (item: ChecklistItem, i: number) => {
     const on = ticked.has(i);
     const details = [
-      item.amount,
+      item.amount && prettyQuantity(item.amount),
       showRecipes ? item.recipes.join(", ") : null,
       item.status === "pantry" ? `In your pantry: ${item.pantryItem}` : HAVE_NOTE[item.status] || null,
     ].filter(Boolean);
     return (
       <li key={i}>
         <label className="flex cursor-pointer items-start gap-3 border-b border-linen-300/60 py-2.5">
-          <input type="checkbox" checked={on} onChange={() => toggle(i)} className="mt-0.5 h-5 w-5 shrink-0 accent-forest" />
+          <input type="checkbox" checked={on} onChange={() => toggle(i)} className="mt-0.5 h-5 w-5 shrink-0 rounded accent-forest" />
           <span className="min-w-0">
             <span className={`block font-medium ${on ? "text-ink" : "text-ink-light"}`}>{item.name}</span>
             {details.length > 0 && <span className="block text-xs text-ink-light">{details.join(" · ")}</span>}
@@ -108,7 +109,7 @@ export function GroceryChecklist({
   return (
     <div className="sheet-backdrop" onClick={onClose}>
       <div className="sheet" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Add to groceries">
-        <div className="flex items-start justify-between gap-3">
+        <div className="flex items-start justify-between gap-3 ruled">
           <div className="min-w-0">
             <h2 className="font-display text-2xl text-ink">Add to groceries</h2>
             <p className="truncate text-sm text-ink-light">{title}</p>

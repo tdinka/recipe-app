@@ -17,8 +17,8 @@ struct RecipeShareTestApp: App {
 struct RootView: View {
     @ObservedObject var browser: Browser
 
-    private static let paper = Color(red: 0xFC / 255, green: 0xFC / 255, blue: 0xFA / 255)
-    private static let brick = Color(red: 0xC8 / 255, green: 0x40 / 255, blue: 0x2A / 255)
+    private static let paper = Color(red: 0xED / 255, green: 0xF2 / 255, blue: 0xF3 / 255)
+    private static let brick = Color(red: 0xC6 / 255, green: 0x34 / 255, blue: 0x26 / 255)
 
     var body: some View {
         ZStack {

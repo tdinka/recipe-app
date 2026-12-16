@@ -1,14 +1,14 @@
 import type { Metadata, Viewport } from "next";
-import { Newsreader, Figtree } from "next/font/google";
+import { Zilla_Slab, Figtree } from "next/font/google";
 import "./globals.css";
 import { Providers } from "./providers";
 import { Nav } from "@/components/Nav";
 
-// Titles: an editorial serif made for reading. Everything else: a clean, friendly sans.
-const display = Newsreader({
+// Titles: a sturdy slab, like a typed recipe card. Everything else: a clean, friendly sans.
+const display = Zilla_Slab({
   subsets: ["latin"],
   variable: "--font-display",
-  style: ["normal", "italic"],
+  weight: ["500", "600"],
   display: "swap",
 });
 const body = Figtree({ subsets: ["latin"], variable: "--font-body", display: "swap" });
@@ -25,7 +25,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#FCFCFA",
+  themeColor: "#EDF2F3",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

@@ -64,7 +64,7 @@ export function ListLinkSettings() {
       {error && <p className="mt-3 text-sm text-brick">{error}</p>}
       {url && (
         <>
-          <p className="mt-3 break-all rounded-md bg-forest-50 px-4 py-3 font-mono text-sm text-forest-dark">{url}</p>
+          <p className="mt-3 break-all rounded-md bg-linen-100 px-4 py-3 font-mono text-sm text-ink">{url}</p>
           <div className="mt-3 flex flex-wrap gap-2">
             <button onClick={handleCopy} className="btn-primary">
               {copied ? "Copied!" : "Copy link"}
@@ -108,7 +108,7 @@ export function ListLinkSettings() {
             </ol>
             {siriUrl && (
               <>
-                <p className="mt-3 break-all rounded-md bg-forest-50 px-4 py-3 font-mono text-sm text-forest-dark">
+                <p className="mt-3 break-all rounded-md bg-linen-100 px-4 py-3 font-mono text-sm text-ink">
                   {siriUrl}
                 </p>
                 <button onClick={handleCopySiri} className="btn-secondary mt-3">

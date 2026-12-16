@@ -2,6 +2,8 @@ import Link from "next/link";
 import Image from "next/image";
 import { proxiedImageUrl } from "@/lib/image-proxy";
 import { PinButton } from "@/components/PinButton";
+import { Icon } from "@/components/Icon";
+import { prettyMinutes } from "@/lib/display";
 
 export interface RecipeCardData {
   id: string;
@@ -30,13 +32,13 @@ export function RecipeCard({
   const splitTime = (recipe.prepMinutes ?? 0) + (recipe.cookMinutes ?? 0);
   const totalTime = splitTime > 0 ? splitTime : recipe.totalMinutes;
 
-  const meta = [recipe.category, totalTime ? `${totalTime} min` : null].filter(Boolean).join(" · ");
+  const meta = [recipe.category, totalTime ? prettyMinutes(totalTime) : null].filter(Boolean).join(" · ");
 
   return (
     // The pin button sits beside the link, not inside it, so tapping it doesn't open the recipe.
-    <div className="relative">
-      <Link href={`/recipes/${recipe.id}`} className="group block">
-        <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl bg-linen-200">
+    <div className="relative h-full">
+      <Link href={`/recipes/${recipe.id}`} className="group block h-full rounded-card bg-white p-1.5 pb-3 shadow-card">
+        <div className="relative aspect-[4/3] w-full overflow-hidden rounded-md bg-linen-200">
           {recipe.imageUrl ? (
             <Image
               src={proxiedImageUrl(recipe.imageUrl)}
@@ -53,24 +55,24 @@ export function RecipeCard({
           )}
           {recipe.rating === 1 && (
             <span
-              className="absolute bottom-2 left-2 rounded-full bg-white/90 px-2 py-0.5 text-xs shadow-sm"
+              className="absolute bottom-2 left-2 rounded-md bg-white p-1.5 text-brick shadow-sm"
               title="Family favorite"
               aria-label="Family favorite"
             >
-              👍
+              <Icon name="heart" size={14} filled />
             </span>
           )}
         </div>
-        <h3 className="mt-2 line-clamp-2 font-display text-[17px] leading-snug text-ink">{recipe.title}</h3>
+        <h3 className="mx-1.5 mt-2 line-clamp-2 font-display text-[17px] leading-snug text-ink">{recipe.title}</h3>
         {(meta || recipe.aiGenerated) && (
-          <p className="mt-0.5 text-xs text-ink-light">
+          <p className="mx-1.5 mt-0.5 text-xs text-ink-light">
             {meta}
-            {recipe.aiGenerated && <span className="text-mustard-dark">{meta ? " · " : ""}✨ Untested</span>}
+            {recipe.aiGenerated && <span className="text-mustard-dark">{meta ? " · " : ""}Untested</span>}
           </p>
         )}
       </Link>
       {onPinChange && (
-        <div className="absolute right-2 top-2">
+        <div className="absolute right-3 top-3">
           <PinButton key={String(recipe.pinned)} recipeId={recipe.id} pinned={recipe.pinned} onChange={onPinChange} variant="overlay" />
         </div>
       )}

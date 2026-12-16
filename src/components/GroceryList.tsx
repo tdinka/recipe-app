@@ -4,6 +4,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { NO_STORE, SECTIONS, isSection, storeOrNone, type Store } from "@/lib/grocery";
 import { PantryPanel } from "@/components/PantryPanel";
 import { GroceryImport } from "@/components/GroceryImport";
+import { Icon } from "@/components/Icon";
+import { useSession } from "next-auth/react";
 
 interface Item {
   id: string;
@@ -33,6 +35,7 @@ function groupBySection(list: Item[]) {
 }
 
 export function GroceryList({ token, householdName }: { token: string; householdName: string }) {
+  const { status } = useSession();
   const api = `/api/list/${token}`;
 
   const [items, setItems] = useState<Item[]>([]);
@@ -289,24 +292,26 @@ export function GroceryList({ token, householdName }: { token: string; household
     <div className="mx-auto max-w-xl pb-28">
       <div className="flex items-end justify-between gap-3">
         <div>
-          <p className="label">{householdName}</p>
+          {/* Signed-in members already see the household on the tab at the top. */}
+          {status !== "authenticated" && <p className="label">{householdName}</p>}
           <h1 className="page-title">{mode === "pantry" ? "Pantry" : "Groceries"}</h1>
         </div>
         {mode === "list" && (
           <button onClick={openPast} className="btn-secondary shrink-0">
-            ↺ Past items
+            <Icon name="history" size={17} /> Past items
           </button>
         )}
       </div>
 
-      <div className="mt-4 grid grid-cols-2 rounded-full bg-linen-200 p-1 text-sm font-medium">
+      <div className="mt-4 grid grid-cols-2 rounded-lg bg-linen-200 p-1 text-sm font-medium">
         {(["list", "pantry"] as const).map((m) => (
           <button
             key={m}
             onClick={() => switchMode(m)}
-            className={`rounded-full py-2 ${mode === m ? "bg-white text-ink shadow-sm" : "text-ink-light"}`}
+            className={`flex items-center justify-center gap-2 rounded-lg py-2 ${mode === m ? "bg-white text-ink shadow-sm" : "text-ink-light"}`}
           >
-            {m === "list" ? "🛒 Shopping list" : "🥫 Pantry"}
+            <Icon name={m === "list" ? "list" : "jar"} size={17} />
+            {m === "list" ? "Shopping list" : "Pantry"}
           </button>
         ))}
       </div>
@@ -324,7 +329,7 @@ export function GroceryList({ token, householdName }: { token: string; household
             <button
               key={tab.id}
               onClick={() => switchView(tab.id)}
-              className={`shrink-0 rounded-full px-4 py-2 text-sm font-medium ${
+              className={`shrink-0 rounded-lg px-4 py-2 text-sm font-medium ${
                 active ? "bg-ink text-white" : "bg-linen-200 text-ink"
               }`}
             >
@@ -341,7 +346,7 @@ export function GroceryList({ token, householdName }: { token: string; household
       <form onSubmit={handleAdd} className="mt-4 flex gap-2">
         <input
           ref={nameInput}
-          className="input flex-1 !rounded-full"
+          className="input flex-1 !rounded-xl"
           placeholder={addStore ? `Add to ${storeLabel(addStore)}…` : "Add an item…"}
           value={name}
           onChange={(e) => setName(e.target.value)}
@@ -350,7 +355,7 @@ export function GroceryList({ token, householdName }: { token: string; household
           autoComplete="off"
         />
         <input
-          className="input w-16 !rounded-full text-center"
+          className="input w-16 !rounded-xl text-center"
           placeholder="Qty"
           aria-label="Quantity"
           value={qty}
@@ -390,16 +395,16 @@ export function GroceryList({ token, householdName }: { token: string; household
       <button
         type="button"
         onClick={() => setShowImport(true)}
-        className="mt-3 flex w-full items-center justify-center gap-2 rounded-full border border-dashed border-linen-400 px-4 py-2.5 text-sm font-medium text-ink-light hover:border-ink-light hover:text-ink"
+        className="mt-3 flex w-full items-center justify-center gap-2 rounded-lg border border-dashed border-linen-400 px-4 py-2.5 text-sm font-medium text-ink-light hover:border-ink-light hover:text-ink"
       >
-        💬 Add from a text or screenshot
+        <Icon name="message" size={17} /> Add from a text or screenshot
       </button>
 
       {error && <p className="mt-3 text-sm text-brick">{error}</p>}
 
       {loaded && isEmpty && (
         <p className="py-10 text-center text-ink-light">
-          {activeView === "all" ? "The list is empty 🎉" : `Nothing on the ${storeLabel(activeView)} list 🎉`}
+          {activeView === "all" ? "The list is empty" : `Nothing on the ${storeLabel(activeView)} list`}
           {activeView === "all" && (
             <span className="mx-auto mt-1 block max-w-xs text-sm">
               Type what you need above. To shop for a recipe, open it and tap “Add all to groceries”.
@@ -415,13 +420,13 @@ export function GroceryList({ token, householdName }: { token: string; household
           return (
             <div key={storeId || "no-store"}>
               {activeView === "all" && stores.length > 0 && (
-                <div className="mb-3 flex items-center justify-between border-b border-black/10 pb-2">
+                <div className="mb-3 flex items-center justify-between ruled">
                   <h2 className="font-display text-2xl text-ink">
                     {storeId ? storeLabel(storeId) : "No store"}
                     <span className="ml-2 text-sm text-ink-light">{countFor(storeId)}</span>
                   </h2>
                   {storeId && (
-                    <button onClick={() => switchView(storeId)} className="text-sm font-medium text-forest-dark">
+                    <button onClick={() => switchView(storeId)} className="text-sm font-medium text-brick">
                       Shop →
                     </button>
                   )}
@@ -431,14 +436,14 @@ export function GroceryList({ token, householdName }: { token: string; household
                 {groups.map(({ section, items: sectionItems }) => (
                   <section key={section}>
                     <p className="text-xs font-semibold uppercase tracking-wide text-ink-light">{section}</p>
-                    <ul className="mt-1 divide-y divide-black/5">
+                    <ul className="mt-1 divide-y divide-linen-300/70">
                       {sectionItems.map((item) => (
                         <li key={item.id}>
                           <div className="flex items-center gap-3 py-3">
                             <button
                               aria-label={`Mark ${item.name} as bought`}
                               onClick={() => buy(item)}
-                              className="h-7 w-7 shrink-0 rounded-full border-2 border-linen-400 bg-white transition hover:border-forest hover:bg-forest-50"
+                              className="h-7 w-7 shrink-0 rounded-md border-2 border-linen-400 bg-white transition hover:border-forest hover:bg-forest-50"
                             />
                             <button
                               onClick={() => setEditingId(editingId === item.id ? null : item.id)}
@@ -473,7 +478,7 @@ export function GroceryList({ token, householdName }: { token: string; household
 
       {lastBought && (
         <div className="fixed inset-x-0 bottom-24 z-40 flex justify-center px-4 md:bottom-6">
-          <div className="flex items-center gap-4 rounded-full bg-ink px-5 py-3 text-sm text-white shadow-lg">
+          <div className="flex items-center gap-4 rounded-lg bg-ink px-5 py-3 text-sm text-white shadow-lg">
             <span>
               ✓ Bought {lastBought.name}
               {pending.length > 1 ? ` +${pending.length - 1} more` : ""}
@@ -488,12 +493,12 @@ export function GroceryList({ token, householdName }: { token: string; household
       {showImport && <GroceryImport api={api} stores={stores} onAdd={addItem} onClose={() => setShowImport(false)} />}
 
       {showPast && (
-        <div className="fixed inset-0 z-50 bg-black/30" onClick={() => setShowPast(false)}>
+        <div className="fixed inset-0 z-50 bg-ink/40" onClick={() => setShowPast(false)}>
           <div
             className="absolute inset-x-0 bottom-0 mx-auto flex max-h-[85vh] max-w-xl flex-col rounded-t-2xl bg-white p-5 shadow-xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between ruled">
               <h2 className="font-display text-2xl text-ink">Past items</h2>
               <button onClick={() => setShowPast(false)} className="font-medium text-ink-light">
                 Done
@@ -506,7 +511,7 @@ export function GroceryList({ token, householdName }: { token: string; household
               onChange={(e) => setPastQuery(e.target.value)}
               autoComplete="off"
             />
-            <ul className="mt-3 flex-1 divide-y divide-black/5 overflow-y-auto">
+            <ul className="mt-3 flex-1 divide-y divide-linen-300/70 overflow-y-auto">
               {filteredPast.length === 0 && (
                 <li className="py-6 text-center text-sm text-ink-light">
                   {pastItems.length === 0 ? "Items you check off will show up here." : "No matches."}

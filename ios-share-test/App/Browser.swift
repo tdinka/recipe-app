@@ -42,7 +42,7 @@ final class Browser: NSObject, ObservableObject, WKNavigationDelegate, WKUIDeleg
         webView.uiDelegate = self
         webView.allowsBackForwardNavigationGestures = true
         webView.isOpaque = false
-        webView.backgroundColor = UIColor(red: 0xFC / 255, green: 0xFC / 255, blue: 0xFA / 255, alpha: 1)
+        webView.backgroundColor = UIColor(red: 0xED / 255, green: 0xF2 / 255, blue: 0xF3 / 255, alpha: 1)
         webView.scrollView.contentInsetAdjustmentBehavior = .never
 
         let refresh = UIRefreshControl()

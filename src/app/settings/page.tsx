@@ -128,7 +128,7 @@ export default function SettingsPage() {
             Share this with family members — they can use it under Create an account, "Join with an invite", to join your recipe box.
           </p>
           <div className="mt-3 flex items-center gap-3">
-            <p className="rounded-md bg-forest-50 px-4 py-3 font-mono text-lg tracking-widest text-forest-dark">
+            <p className="rounded-md bg-linen-100 px-4 py-3 font-mono text-lg tracking-widest text-ink">
               {household.inviteCode}
             </p>
             <button onClick={handleCopy} className="btn-secondary">

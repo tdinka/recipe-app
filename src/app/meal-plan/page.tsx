@@ -7,6 +7,7 @@ import { addDays, startOfWeek, format } from "date-fns";
 import { MEAL_TYPES } from "@/lib/constants";
 import { proxiedImageUrl } from "@/lib/image-proxy";
 import { GroceryChecklist } from "@/components/GroceryChecklist";
+import { Icon } from "@/components/Icon";
 
 interface PlanEntry {
   id: string;
@@ -108,9 +109,9 @@ export default function MealPlanPage() {
             {plannedDinners === 0 ? "No dinners planned this week yet" : `${plannedDinners} of 7 dinners planned`}
           </p>
         </div>
-        <div className="flex items-center gap-1 rounded-full bg-linen-200 p-1">
+        <div className="flex items-center gap-1 rounded-lg bg-linen-200 p-1">
           <button
-            className="flex h-9 w-9 items-center justify-center rounded-full text-ink hover:bg-white"
+            className="flex h-9 w-9 items-center justify-center rounded-lg text-ink hover:bg-white"
             aria-label="Previous week"
             onClick={() => setWeekStart(addDays(weekStart, -7))}
           >
@@ -124,7 +125,7 @@ export default function MealPlanPage() {
             {isThisWeek ? "This week" : `${format(days[0], "MMM d")} – ${format(days[6], "MMM d")}`}
           </button>
           <button
-            className="flex h-9 w-9 items-center justify-center rounded-full text-ink hover:bg-white"
+            className="flex h-9 w-9 items-center justify-center rounded-lg text-ink hover:bg-white"
             aria-label="Next week"
             onClick={() => setWeekStart(addDays(weekStart, 7))}
           >
@@ -164,12 +165,12 @@ export default function MealPlanPage() {
                 <p className="font-display text-lg leading-none text-ink">{format(day, "EEE")}</p>
                 <p className="text-sm text-ink-light">{format(day, "MMM d")}</p>
                 {isToday && (
-                  <span className="rounded-full bg-ink px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-white">Today</span>
+                  <span className="rounded-lg bg-ink px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-white">Today</span>
                 )}
                 <button
                   onClick={() => openPicker(day)}
                   aria-label={`Add a meal on ${format(day, "EEEE")}`}
-                  className="ml-auto flex h-9 w-9 items-center justify-center rounded-full bg-linen-200 text-lg leading-none text-ink hover:bg-linen-300"
+                  className="ml-auto flex h-9 w-9 items-center justify-center rounded-lg bg-linen-200 text-lg leading-none text-ink hover:bg-linen-300"
                 >
                   +
                 </button>
@@ -199,7 +200,7 @@ export default function MealPlanPage() {
                       <button
                         onClick={() => removeEntry(e.id)}
                         aria-label={`Remove ${e.recipe.title}`}
-                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-ink-light hover:bg-linen-200 hover:text-brick xl:h-7 xl:w-7"
+                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-ink-light hover:bg-linen-200 hover:text-brick xl:h-7 xl:w-7"
                       >
                         ✕
                       </button>
@@ -215,7 +216,7 @@ export default function MealPlanPage() {
       {pickerDate && (
         <div className="sheet-backdrop" onClick={() => setPickerDate(null)}>
           <div className="sheet h-[88vh] sm:h-[70vh]" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Pick a recipe">
-            <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center justify-between gap-3 ruled">
               <h2 className="font-display text-2xl text-ink">{format(pickerDate, "EEEE, MMM d")}</h2>
               <button onClick={() => setPickerDate(null)} className="text-sm font-semibold text-ink-light">Cancel</button>
             </div>
@@ -227,7 +228,7 @@ export default function MealPlanPage() {
               ))}
             </div>
             <input
-              className="input mt-3 !rounded-full"
+              className="input mt-3 !rounded-xl"
               placeholder="Search your recipes"
               value={pickerSearch}
               onChange={(e) => setPickerSearch(e.target.value)}
@@ -238,7 +239,7 @@ export default function MealPlanPage() {
                   <button onClick={() => addEntry(r.id)} className="flex w-full items-center gap-3 py-2.5 text-left hover:bg-linen-100">
                     <Thumb url={r.imageUrl} title={r.title} size="h-12 w-12" />
                     <span className="min-w-0 flex-1 truncate font-medium text-ink">{r.title}</span>
-                    {r.rating === 1 && <span aria-label="Family favorite">👍</span>}
+                    {r.rating === 1 && <span role="img" aria-label="Family favorite" className="text-brick"><Icon name="heart" size={16} filled /></span>}
                   </button>
                 </li>
               ))}
