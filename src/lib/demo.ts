@@ -130,6 +130,8 @@ async function copyContent(
         // Tonight's "I'm out" swaps are not part of the recipe, so they aren't copied.
         swapsJson: null,
         swapsSavedAt: null,
+        // A share link belongs to the original recipe only.
+        shareToken: null,
       })),
     });
   }

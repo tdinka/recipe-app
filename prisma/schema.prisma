@@ -106,6 +106,10 @@ model Recipe {
   swapsJson    String?
   swapsSavedAt DateTime?
 
+  // Secret part of this one recipe's share link (/share/recipe/<token>). Empty = not shared.
+  // Separate from the household's collection link.
+  shareToken String?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -117,6 +121,7 @@ model Recipe {
 
   @@index([householdId])
   @@index([category])
+  @@index([shareToken])
 }
 
 model Tag {

@@ -14,6 +14,8 @@ import { ingredientsByStep } from "@/lib/step-ingredients";
 import { startsGroup, type ParsedIngredient } from "@/lib/ingredient-parser";
 import { PhotoPicker, type SelectedPhoto } from "@/components/PhotoPicker";
 import { proxiedImageUrl } from "@/lib/image-proxy";
+import { RecipeVideo } from "@/components/RecipeVideo";
+import { ShareRecipe } from "@/components/ShareRecipe";
 import { RecipeNotes } from "@/components/RecipeNotes";
 import { HeartButton } from "@/components/HeartButton";
 import { RecipeRating, type Rating } from "@/components/RecipeRating";
@@ -137,6 +139,7 @@ export default function RecipeDetailPage() {
   }
 
   const [showChecklist, setShowChecklist] = useState(false);
+  const [showShare, setShowShare] = useState(false);
   const [showPhotoPicker, setShowPhotoPicker] = useState(false);
   const [savingPhoto, setSavingPhoto] = useState(false);
 
@@ -469,6 +472,9 @@ export default function RecipeDetailPage() {
                 <>
                   <button type="button" aria-label="Close menu" className="fixed inset-0 z-10 cursor-default" onClick={() => setMenuOpen(false)} />
                   <div className="absolute right-0 top-11 z-20 w-48 overflow-hidden rounded-2xl border border-linen-300/70 bg-white py-1 text-sm shadow-float">
+                    <button type="button" onClick={() => { setMenuOpen(false); setShowShare(true); }} className="block w-full px-4 py-3 text-left hover:bg-linen-100">
+                      Share recipe
+                    </button>
                     <Link href={`/recipes/${recipe.id}/edit`} className="block px-4 py-3 hover:bg-linen-100">Edit recipe</Link>
                     {recipe.imageUrl && (
                       <button type="button" onClick={() => { setMenuOpen(false); setShowPhotoPicker(true); }} className="block w-full px-4 py-3 text-left hover:bg-linen-100">
@@ -557,6 +563,8 @@ export default function RecipeDetailPage() {
                 <Icon name={onPlan ? "check" : "plan"} size={18} /> {onPlan ? "On the plan" : "Add to plan"}
               </button>
             </div>
+
+            <RecipeVideo key={recipe.sourceUrl ?? ""} recipeId={recipe.id} sourceUrl={recipe.sourceUrl} />
 
             <RecipeNotes recipeId={recipe.id} initialNotes={recipe.notes} />
 
@@ -811,6 +819,8 @@ export default function RecipeDetailPage() {
 
         </div>
       </div>
+
+      {showShare && <ShareRecipe recipeId={recipe.id} title={recipe.title} onClose={() => setShowShare(false)} />}
 
       {showPlan && (
         <div className="sheet-backdrop" onClick={() => setShowPlan(false)}>

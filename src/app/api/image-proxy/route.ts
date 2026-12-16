@@ -23,11 +23,12 @@ export async function GET(req: NextRequest) {
 
   // This route is open to signed-out visitors so public share links can show
   // pictures. A signed-out visitor only gets pictures that belong to a recipe
-  // in a household with sharing turned on; anything else needs a sign-in.
+  // with its own share link, or in a household with sharing turned on;
+  // anything else needs a sign-in.
   const session = await getServerSession(authOptions);
   if (!session) {
     const shared = await db.recipe.findFirst({
-      where: { imageUrl: url, household: { shareEnabled: true } },
+      where: { imageUrl: url, OR: [{ shareToken: { not: null } }, { household: { shareEnabled: true } }] },
       select: { id: true },
     });
     if (!shared) {
