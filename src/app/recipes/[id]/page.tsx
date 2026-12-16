@@ -613,22 +613,19 @@ export default function RecipeDetailPage() {
             </div>
           )}
           {iconHelp && recipe.ingredients.length > 0 && (
-            // A passing tip, so it looks like a pop-up: dark, with a pointer to the two icons below it.
-            <div role="note" className="relative mt-3 flex items-center gap-x-4 rounded-xl bg-ink py-1 pl-4 pr-1 text-sm text-white shadow-lg">
-              <span className="flex items-center gap-1.5"><SwapIcon /> Find a swap</span>
-              <span className="flex items-center gap-1.5"><CartIcon /> Add to groceries</span>
-              <button
-                type="button"
-                onClick={hideIconHelp}
-                aria-label="Close tip"
-                className="ml-auto flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white/70 hover:text-white"
-              >
-                <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
-                  <path d="M6 6l12 12M18 6L6 18" />
-                </svg>
-              </button>
-              <span aria-hidden className="absolute -bottom-1 right-8 h-3 w-3 rotate-45 bg-ink" />
-            </div>
+            // A quiet caption above the two icons it explains. Tapping anywhere on it closes it for good.
+            <button
+              type="button"
+              onClick={hideIconHelp}
+              aria-label="Tip: the arrows find a swap, the cart adds to groceries. Tap to close."
+              className="-mb-3 ml-auto mt-1 flex min-h-[40px] items-center gap-x-3 text-xs text-ink-light hover:text-ink"
+            >
+              <span className="flex items-center gap-1"><SwapIcon /> Find a swap</span>
+              <span className="flex items-center gap-1"><CartIcon /> Add to groceries</span>
+              <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
+                <path d="M6 6l12 12M18 6L6 18" />
+              </svg>
+            </button>
           )}
           <ul className="mt-3 text-base">
             {recipe.ingredients.map((ing, i) => {
