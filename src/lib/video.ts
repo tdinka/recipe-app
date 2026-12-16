@@ -2,7 +2,7 @@
 
 export interface RecipeVideoInfo {
   site: "YouTube" | "TikTok" | "Instagram";
-  // The address of the site's own small player, or null when only a link is possible.
+  // The address of the site's own small player, or null when the video can only be linked to.
   embedUrl: string | null;
   // Tall (phone) videos get a tall player.
   tall: boolean;
@@ -32,9 +32,10 @@ export function videoFrom(sourceUrl: string | null): RecipeVideoInfo | null {
     return url.pathname.length > 1 ? { site: "TikTok", embedUrl: null, tall: true } : null;
   }
 
+  // Instagram lets only some videos play elsewhere, and refuses to tell our server which,
+  // so these are links too: better than a player that is usually just a cover or an error.
   if (host === "instagram.com") {
-    const code = url.pathname.match(/\/(?:reels?|p|tv)\/([\w-]{5,40})(?:\/|$)/)?.[1];
-    return code ? { site: "Instagram", embedUrl: `https://www.instagram.com/reel/${code}/embed/`, tall: true } : null;
+    return /\/(?:reels?|p|tv)\/[\w-]{5,40}(?:\/|$)/.test(url.pathname) ? { site: "Instagram", embedUrl: null, tall: true } : null;
   }
 
   return null;

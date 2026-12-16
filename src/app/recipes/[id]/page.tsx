@@ -564,7 +564,7 @@ export default function RecipeDetailPage() {
               </button>
             </div>
 
-            <RecipeVideo key={recipe.sourceUrl ?? ""} recipeId={recipe.id} sourceUrl={recipe.sourceUrl} />
+            <RecipeVideo sourceUrl={recipe.sourceUrl} />
 
             <RecipeNotes recipeId={recipe.id} initialNotes={recipe.notes} />
 
