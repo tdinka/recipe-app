@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { addDays, format, parseISO } from "date-fns";
 import { db } from "@/lib/db";
+import { isFavorite } from "@/lib/favorites";
 import { CATEGORIES } from "@/lib/constants";
 import { parseIngredientLines, type ParsedIngredient } from "@/lib/ingredient-parser";
 
@@ -261,9 +262,10 @@ When you're done searching, ${OUTPUT_FORMAT.replace("KIND", '"web"').replace("Re
 // Titles of the household's most recently rated recipes, thumbs up (1) or thumbs down (-1).
 async function ratedTitles(householdId: string, rating: 1 | -1): Promise<string[]> {
   const rows = await db.recipe.findMany({
-    where: { householdId, rating },
+    // Old pins count as favorites (src/lib/favorites.ts).
+    where: { householdId, ...(rating === 1 ? { OR: [{ rating: 1 }, { rating: null, pinnedAt: { not: null } }] } : { rating }) },
     select: { title: true },
-    orderBy: { ratedAt: "desc" },
+    orderBy: { ratedAt: { sort: "desc", nulls: "last" } },
     take: MAX_RATED_TITLES,
   });
   return rows.map((r) => r.title);
@@ -283,7 +285,7 @@ export async function suggestRecipeIdeas(req: IdeasRequest): Promise<IdeasResult
       ? db.recipe.findMany({
           // Thumbs-down recipes are left out of the box entirely so they can't be suggested.
           where: { householdId: req.householdId, OR: [{ rating: null }, { rating: { not: -1 } }] },
-          select: { id: true, title: true, category: true, ingredientsJson: true, rating: true },
+          select: { id: true, title: true, category: true, ingredientsJson: true, rating: true, pinnedAt: true },
           orderBy: { updatedAt: "desc" },
           take: MAX_BOX_RECIPES,
         })
@@ -301,7 +303,7 @@ export async function suggestRecipeIdeas(req: IdeasRequest): Promise<IdeasResult
           .map((i) => i.item)
           .slice(0, 10)
           .join(", ");
-        return `${r.id} | ${r.title} | ${r.category ?? ""} | ${items}${r.rating === 1 ? " | 👍" : ""}`;
+        return `${r.id} | ${r.title} | ${r.category ?? ""} | ${items}${isFavorite(r) ? " | 👍" : ""}`;
       })
       .join("\n") || "(empty)";
 

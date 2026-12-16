@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Store } from "@/lib/grocery";
 import { Icon } from "@/components/Icon";
 
@@ -50,16 +50,21 @@ async function prepareImage(file: File): Promise<string> {
 export function GroceryImport({
   api,
   stores,
+  initialText = "",
+  initialImages,
   onAdd,
   onClose,
 }: {
   api: string;
   // The household's stores. With none, the store picker is left out.
   stores: Store[];
+  // What was pasted into the add box, if anything.
+  initialText?: string;
+  initialImages?: File[];
   onAdd: (payload: AddPayload) => Promise<unknown>;
   onClose: () => void;
 }) {
-  const [text, setText] = useState("");
+  const [text, setText] = useState(initialText);
   const [images, setImages] = useState<string[]>([]);
   const [found, setFound] = useState<FoundItem[] | null>(null);
   const [reading, setReading] = useState(false);
@@ -78,6 +83,12 @@ export function GroceryImport({
       setError("Couldn't open that image. Try a different screenshot.");
     }
   }
+
+  useEffect(() => {
+    if (initialImages?.length) addFiles(initialImages);
+    // Only what was pasted when the sheet opened.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   async function read() {
     if (!text.trim() && images.length === 0) return;
@@ -136,7 +147,7 @@ export function GroceryImport({
     <div className="sheet-backdrop" onClick={adding ? undefined : onClose}>
       <div className="sheet" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between ruled">
-          <h2 className="font-display text-2xl text-ink">{found ? "Check the list" : "Add from a message"}</h2>
+          <h2 className="font-display text-2xl text-ink">{found ? "Check the list" : "Read a message"}</h2>
           <button onClick={onClose} disabled={adding} className="font-medium text-ink-light">
             Cancel
           </button>

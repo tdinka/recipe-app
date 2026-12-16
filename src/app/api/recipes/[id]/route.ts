@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
+import { shownRating } from "@/lib/favorites";
 import { requireSession } from "@/lib/require-session";
 import { isDemoHousehold } from "@/lib/demo";
 import { dropImageCopyIfUnused, keepImageCopy } from "@/lib/stored-image";
@@ -64,9 +65,8 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
       category: recipe.category,
       cuisine: recipe.cuisine,
       notes: recipe.notes,
-      pinned: recipe.pinnedAt !== null,
       aiGenerated: recipe.aiGenerated,
-      rating: recipe.rating,
+      rating: shownRating(recipe),
       servingSuggestions: recipe.servingSuggestionsJson ? JSON.parse(recipe.servingSuggestionsJson) : null,
       ingredients,
       instructions: JSON.parse(recipe.instructionsJson),

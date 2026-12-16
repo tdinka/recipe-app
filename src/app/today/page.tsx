@@ -60,7 +60,7 @@ export default function TodayPage() {
   const heroMinutes = heroRecipe ? (heroRecipe.prepMinutes ?? 0) + (heroRecipe.cookMinutes ?? 0) || heroRecipe.totalMinutes : null;
   const others = todays.filter((e) => e !== hero);
 
-  const favorites = (recipes ?? []).filter((r) => r.rating === 1 || r.pinned).slice(0, 10);
+  const favorites = (recipes ?? []).filter((r) => r.rating === 1).slice(0, 10);
   const favoriteIds = new Set(favorites.map((r) => r.id));
   const recent = [...(recipes ?? [])]
     .filter((r) => !favoriteIds.has(r.id))

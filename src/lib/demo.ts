@@ -1,6 +1,7 @@
 import { randomBytes } from "crypto";
 import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
+import { parseStores, type Section } from "@/lib/grocery";
 import { DEMO_EMAIL, DEMO_HOUSEHOLD_ID } from "@/lib/constants";
 
 // How the public demo works:
@@ -214,8 +215,64 @@ export async function resetDemo(): Promise<boolean> {
     },
     { maxWait: 10_000, timeout: 60_000 }
   );
+  await fillEmptyDemo();
   state.lastResetDay = today();
   return true;
+}
+
+// The snapshot may have been taken in a week with nothing planned or an empty grocery list.
+// Visitors should still see what those pages are for, so gaps are filled with examples
+// (dinners come from the demo's own recipes).
+async function fillEmptyDemo() {
+  const householdId = DEMO_HOUSEHOLD_ID;
+  const todayUtc = new Date(`${today()}T00:00:00Z`);
+  const monday = weekStart(todayUtc);
+  const DAY = WEEK_MS / 7;
+
+  const planned = await db.mealPlanEntry.count({
+    where: { householdId, date: { gte: new Date(monday), lt: new Date(monday + WEEK_MS) } },
+  });
+  if (planned === 0) {
+    const dinners = await db.recipe.findMany({
+      where: { householdId, category: "Dinner", imageUrl: { not: null } },
+      orderBy: [{ rating: { sort: "desc", nulls: "last" } }, { createdAt: "desc" }],
+      take: 5,
+      select: { id: true },
+    });
+    const todayIndex = Math.round((todayUtc.getTime() - monday) / DAY);
+    const others = [0, 2, 4, 5, 1].filter((d) => d !== todayIndex).slice(0, 4);
+    await db.mealPlanEntry.createMany({
+      data: dinners.map((r, i) => ({
+        householdId,
+        recipeId: r.id,
+        mealType: "Dinner",
+        date: new Date(monday + (i === 0 ? todayIndex : others[i - 1]) * DAY),
+      })),
+    });
+  }
+
+  if ((await db.groceryItem.count({ where: { householdId } })) === 0) {
+    const household = await db.household.findUnique({ where: { id: householdId }, select: { storesJson: true } });
+    const stores = parseStores(household?.storesJson);
+    const examples: [string, string | null, Section, number][] = [
+      ["Baby spinach", null, "Produce", 0],
+      ["Lemons", "4", "Produce", 0],
+      ["Chicken thighs", "2 lbs", "Meat & Seafood", 0],
+      ["Greek yogurt", null, "Dairy & Eggs", 0],
+      ["Sourdough", null, "Bakery", 1],
+      ["Olive oil", "1 bottle", "Pantry", 1],
+    ];
+    await db.groceryItem.createMany({
+      data: examples.map(([name, quantity, section, store]) => ({
+        householdId,
+        name,
+        quantity,
+        section,
+        store: (stores[store] ?? stores[0])?.id ?? "",
+        notifiedAt: new Date(), // never set off an alert
+      })),
+    });
+  }
 }
 
 // Resets the demo once per day (Pacific time), and once after each server restart.

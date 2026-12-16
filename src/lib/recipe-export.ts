@@ -1,3 +1,4 @@
+import { isFavorite } from "@/lib/favorites";
 import type { Recipe } from "@prisma/client";
 import { startsGroup, type ParsedIngredient } from "@/lib/ingredient-parser";
 
@@ -49,7 +50,7 @@ function recipeHtml(r: ExportRecipe, i: number): string {
     r.prepMinutes ? `Prep ${r.prepMinutes} min` : null,
     r.cookMinutes ? `Cook ${r.cookMinutes} min` : null,
     r.totalMinutes && !r.prepMinutes && !r.cookMinutes ? `${r.totalMinutes} min` : null,
-    r.rating === 1 ? "Family favorite" : null,
+    isFavorite(r) ? "Family favorite" : null,
   ].filter((m): m is string => Boolean(m));
   const source = webLink(r.sourceUrl);
 

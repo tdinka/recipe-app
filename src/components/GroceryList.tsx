@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { NO_STORE, SECTIONS, isSection, storeOrNone, type Store } from "@/lib/grocery";
+import { NO_STORE, SECTIONS, isSection, readTypedItem, storeOrNone, type Store } from "@/lib/grocery";
 import { PantryPanel } from "@/components/PantryPanel";
 import { GroceryImport } from "@/components/GroceryImport";
 import { Icon } from "@/components/Icon";
@@ -46,11 +46,12 @@ export function GroceryList({ token, householdName }: { token: string; household
   const [mode, setMode] = useState<Mode>("list");
   const [view, setView] = useState<View>("all");
   const [name, setName] = useState("");
-  const [qty, setQty] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [pending, setPending] = useState<Item[]>([]); // checked off, still undoable
   const [showPast, setShowPast] = useState(false);
-  const [showImport, setShowImport] = useState(false);
+  // Open with whatever was pasted into the add box; null when closed.
+  const [importText, setImportText] = useState<string | null>(null);
+  const [importImages, setImportImages] = useState<File[]>([]);
   const [pastItems, setPastItems] = useState<PastItem[]>([]);
   const [pastQuery, setPastQuery] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -168,22 +169,18 @@ export function GroceryList({ token, householdName }: { token: string; household
     const trimmed = name.trim();
     if (!trimmed) return;
     const typedName = name;
-    const typedQty = qty;
+    const item = readTypedItem(trimmed); // "2 lemons" is lemons, quantity 2
     setName("");
-    setQty("");
     nameInput.current?.focus();
     // On the "All" tab no store was picked, so an item already listed at another
     // store gets its amount added there instead of appearing twice.
     const ok = await addItem({
-      name: trimmed,
-      quantity: typedQty.trim() || null,
+      name: item.name,
+      quantity: item.quantity,
       ...(activeView === "all" ? {} : { store: activeView }),
     });
     // If it didn't save, put the words back so nothing typed is lost.
-    if (!ok) {
-      setName((current) => current || typedName);
-      setQty((current) => current || typedQty);
-    }
+    if (!ok) setName((current) => current || typedName);
   }
 
   function updateItem(id: string, changes: ItemChanges) {
@@ -277,7 +274,8 @@ export function GroceryList({ token, householdName }: { token: string; household
   const query = pastQuery.trim().toLowerCase();
   const filteredPast = query ? pastItems.filter((p) => p.name.toLowerCase().includes(query)) : pastItems;
 
-  const typed = name.trim().toLowerCase();
+  const typedItem = readTypedItem(name);
+  const typed = typedItem.name.toLowerCase();
   const suggestions =
     typed.length >= 2
       ? pastItems
@@ -289,31 +287,31 @@ export function GroceryList({ token, householdName }: { token: string; household
   const isEmpty = activeView === "all" ? visible.length === 0 : countFor(activeView) === 0;
 
   return (
-    <div className="mx-auto max-w-xl pb-28">
-      <div className="flex items-end justify-between gap-3">
+    <div className="pb-28">
+      <div className="max-w-2xl">
+      <div className="flex items-baseline justify-between gap-3">
         <div>
           {/* Signed-in members already see the household on the tab at the top. */}
           {status !== "authenticated" && <p className="label">{householdName}</p>}
-          <h1 className="page-title">{mode === "pantry" ? "Pantry" : "Groceries"}</h1>
+          <h1 className="page-title">Groceries</h1>
         </div>
-        {mode === "list" && (
-          <button onClick={openPast} className="btn-secondary shrink-0">
-            <Icon name="history" size={17} /> Past items
-          </button>
-        )}
+        {mode === "list" && loaded && visible.length > 0 && <p className="text-sm text-ink-light">{visible.length} to get</p>}
       </div>
 
-      <div className="mt-4 grid grid-cols-2 rounded-lg bg-linen-200 p-1 text-sm font-medium">
-        {(["list", "pantry"] as const).map((m) => (
+      <div className="mt-3 flex gap-6 border-b border-linen-300 text-[15px]">
+        {([["list", "List"], ["pantry", "Pantry"]] as const).map(([m, label]) => (
           <button
             key={m}
             onClick={() => switchMode(m)}
-            className={`flex items-center justify-center gap-2 rounded-lg py-2 ${mode === m ? "bg-white text-ink shadow-sm" : "text-ink-light"}`}
+            aria-current={mode === m ? "page" : undefined}
+            className={`-mb-px min-h-[44px] border-b-[3px] ${mode === m ? "border-brand font-semibold text-ink" : "border-transparent font-medium text-ink-light hover:text-ink"}`}
           >
-            <Icon name={m === "list" ? "list" : "jar"} size={17} />
-            {m === "list" ? "Shopping list" : "Pantry"}
+            {label}
           </button>
         ))}
+        <button onClick={openPast} className="-mb-px min-h-[44px] border-b-[3px] border-transparent font-medium text-ink-light hover:text-ink">
+          Past items
+        </button>
       </div>
 
       {mode === "pantry" && <PantryPanel token={token} onAddedToList={load} />}
@@ -343,28 +341,44 @@ export function GroceryList({ token, householdName }: { token: string; household
       </div>
       )}
 
-      <form onSubmit={handleAdd} className="mt-4 flex gap-2">
+      {/* One box for everything: type "2 lemons", or paste a whole message to have it read. */}
+      <form
+        onSubmit={handleAdd}
+        className="mt-4 flex items-center gap-1 rounded-xl border border-linen-400/70 bg-white p-1 pl-3.5 focus-within:border-ink-light focus-within:ring-4 focus-within:ring-ink/10"
+      >
         <input
           ref={nameInput}
-          className="input flex-1 !rounded-xl"
-          placeholder={addStore ? `Add to ${storeLabel(addStore)}…` : "Add an item…"}
+          className="min-h-[42px] min-w-0 flex-1 bg-transparent text-base text-ink placeholder:text-ink-light/80 focus:outline-none"
+          placeholder={addStore ? `Add to ${storeLabel(addStore)}, e.g. 2 lemons` : "Add an item, e.g. 2 lemons"}
+          aria-label="Add an item"
           value={name}
           onChange={(e) => setName(e.target.value)}
           onFocus={loadPastOnce}
+          onPaste={(e) => {
+            const images = Array.from(e.clipboardData.files).filter((f) => f.type.startsWith("image/"));
+            const text = e.clipboardData.getData("text");
+            if (images.length === 0 && !text.trim().includes("\n") && text.length <= 80) return;
+            e.preventDefault();
+            setImportImages(images);
+            setImportText(text);
+          }}
           enterKeyHint="done"
           autoComplete="off"
+          maxLength={120}
         />
-        <input
-          className="input w-16 !rounded-xl text-center"
-          placeholder="Qty"
-          aria-label="Quantity"
-          value={qty}
-          onChange={(e) => setQty(e.target.value)}
-          autoComplete="off"
-        />
-        <button type="submit" className="btn-primary shrink-0">
-          Add
-        </button>
+        {name.trim() ? (
+          <button type="submit" className="btn-primary !min-h-[42px] shrink-0 !px-5">Add</button>
+        ) : (
+          <button
+            type="button"
+            onClick={() => { setImportImages([]); setImportText(""); }}
+            aria-label="Add from a text or screenshot"
+            title="Add from a text or screenshot"
+            className="flex min-h-[42px] shrink-0 items-center gap-1.5 rounded-lg px-3 text-sm font-medium text-ink-light hover:bg-linen-100 hover:text-ink"
+          >
+            <Icon name="image" size={18} /> Screenshot
+          </button>
+        )}
       </form>
 
       {/* Things the family has bought before that match what's being typed: one tap to add. */}
@@ -378,12 +392,11 @@ export function GroceryList({ token, householdName }: { token: string; household
               onClick={() => {
                 addItem({
                   name: p.name,
-                  quantity: qty.trim() || p.quantity,
+                  quantity: typedItem.quantity || p.quantity,
                   store: p.store,
                   section: isSection(p.section) ? p.section : undefined,
                 });
                 setName("");
-                setQty("");
               }}
             >
               + {p.name}
@@ -391,14 +404,6 @@ export function GroceryList({ token, householdName }: { token: string; household
           ))}
         </div>
       )}
-
-      <button
-        type="button"
-        onClick={() => setShowImport(true)}
-        className="mt-3 flex w-full items-center justify-center gap-2 rounded-lg border border-dashed border-linen-400 px-4 py-2.5 text-sm font-medium text-ink-light hover:border-ink-light hover:text-ink"
-      >
-        <Icon name="message" size={17} /> Add from a text or screenshot
-      </button>
 
       {error && <p className="mt-3 text-sm text-danger">{error}</p>}
 
@@ -413,14 +418,21 @@ export function GroceryList({ token, householdName }: { token: string; household
         </p>
       )}
 
-      <div className="mt-6 space-y-10">
+      </>
+      )}
+      </div>
+
+      {mode === "list" && (
+      <>
+      {/* One card per store; side by side on a computer. */}
+      <div className={`mt-5 space-y-5 ${storesToShow.length > 1 ? "lg:grid lg:grid-cols-2 lg:items-start lg:gap-6 lg:space-y-0" : "max-w-2xl"}`}>
         {storesToShow.map((storeId) => {
           const groups = groupBySection(visible.filter((i) => storeOf(i) === storeId));
           if (groups.length === 0) return null;
           return (
-            <div key={storeId || "no-store"}>
+            <div key={storeId || "no-store"} className="card p-4 sm:p-5">
               {activeView === "all" && stores.length > 0 && (
-                <div className="mb-3 flex items-center justify-between ruled">
+                <div className="mb-4 flex items-baseline justify-between ruled">
                   <h2 className="font-display text-2xl text-ink">
                     {storeId ? storeLabel(storeId) : "No store"}
                     <span className="ml-2 text-sm text-ink-light">{countFor(storeId)}</span>
@@ -432,14 +444,14 @@ export function GroceryList({ token, householdName }: { token: string; household
                   )}
                 </div>
               )}
-              <div className="space-y-6">
+              <div className="space-y-5">
                 {groups.map(({ section, items: sectionItems }) => (
                   <section key={section}>
-                    <p className="text-xs font-semibold uppercase tracking-wide text-ink-light">{section}</p>
-                    <ul className="mt-1 divide-y divide-linen-300/70">
+                    <p className="text-sm font-semibold text-ink-light">{section}</p>
+                    <ul className="divide-y divide-linen-300 border-b border-linen-300">
                       {sectionItems.map((item) => (
                         <li key={item.id}>
-                          <div className="flex items-center gap-3 py-3">
+                          <div className="flex items-center gap-3 py-2.5">
                             <button
                               aria-label={`Mark ${item.name} as bought`}
                               onClick={() => buy(item)}
@@ -447,10 +459,10 @@ export function GroceryList({ token, householdName }: { token: string; household
                             />
                             <button
                               onClick={() => setEditingId(editingId === item.id ? null : item.id)}
-                              className="flex flex-1 items-baseline gap-2 text-left"
+                              className="flex min-h-[32px] min-w-0 flex-1 items-baseline justify-between gap-3 text-left"
                             >
                               <span className="text-lg text-ink">{item.name}</span>
-                              {item.quantity && <span className="measure text-sm">{item.quantity}</span>}
+                              {item.quantity && <span className="measure shrink-0 text-sm">{item.quantity}</span>}
                             </button>
                           </div>
                           {editingId === item.id && (
@@ -490,7 +502,9 @@ export function GroceryList({ token, householdName }: { token: string; household
         </div>
       )}
 
-      {showImport && <GroceryImport api={api} stores={stores} onAdd={addItem} onClose={() => setShowImport(false)} />}
+      {importText !== null && (
+        <GroceryImport api={api} stores={stores} initialText={importText} initialImages={importImages} onAdd={addItem} onClose={() => { setImportText(null); setName(""); }} />
+      )}
 
       {showPast && (
         <div className="fixed inset-0 z-50 bg-ink/40" onClick={() => setShowPast(false)}>

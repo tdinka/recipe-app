@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { requireSession } from "@/lib/require-session";
+import { isFavorite, shownRating } from "@/lib/favorites";
 import { isDemoHousehold } from "@/lib/demo";
 import { keepImageCopy } from "@/lib/stored-image";
 
@@ -59,9 +60,10 @@ export async function GET(req: Request) {
         : {}),
     },
     include: { tags: { include: { tag: true } } },
-    // Pinned recipes first (most recently pinned on top), then newest first.
-    orderBy: [{ pinnedAt: { sort: "desc", nulls: "last" } }, { createdAt: "desc" }],
+    orderBy: { createdAt: "desc" },
   });
+  // Favorites first, newest first within each group.
+  recipes.sort((a, b) => Number(isFavorite(b)) - Number(isFavorite(a)));
 
   return NextResponse.json({
     recipes: recipes.map((r) => ({
@@ -75,9 +77,8 @@ export async function GET(req: Request) {
       totalMinutes: r.totalMinutes,
       servings: r.servings,
       tags: r.tags.map((t) => t.tag.name),
-      pinned: r.pinnedAt !== null,
       aiGenerated: r.aiGenerated,
-      rating: r.rating,
+      rating: shownRating(r),
       createdAt: r.createdAt,
     })),
   });

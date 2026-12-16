@@ -6,8 +6,10 @@ import Image from "next/image";
 import { addDays, startOfWeek, format } from "date-fns";
 import { MEAL_TYPES } from "@/lib/constants";
 import { proxiedImageUrl } from "@/lib/image-proxy";
+import { prettyMinutes, shortTitle } from "@/lib/display";
 import { GroceryChecklist } from "@/components/GroceryChecklist";
 import { Icon } from "@/components/Icon";
+import type { RecipeCardData } from "@/components/RecipeCard";
 
 interface PlanEntry {
   id: string;
@@ -16,15 +18,15 @@ interface PlanEntry {
   scale: number;
   recipe: { id: string; title: string; imageUrl: string | null };
 }
-interface RecipeOption { id: string; title: string; imageUrl: string | null; rating?: number | null }
+interface RecipeOption { id: string; title: string; imageUrl: string | null; rating?: number | null; minutes: number | null }
 
 const mealOrder = (m: string) => MEAL_TYPES.indexOf(m as (typeof MEAL_TYPES)[number]);
 
 function Thumb({ url, title, size }: { url: string | null; title: string; size: string }) {
   return (
-    <span className={`relative block shrink-0 overflow-hidden rounded-xl bg-linen-200 ${size}`}>
+    <span className={`relative block shrink-0 overflow-hidden rounded-lg bg-linen-200 ${size}`}>
       {url ? (
-        <Image src={proxiedImageUrl(url)} alt="" fill sizes="56px" className="object-cover" unoptimized />
+        <Image src={proxiedImageUrl(url)} alt="" fill sizes="200px" className="object-cover" unoptimized />
       ) : (
         <span className="flex h-full items-center justify-center font-display text-lg text-linen-400">
           {title.slice(0, 1).toUpperCase()}
@@ -39,6 +41,8 @@ export default function MealPlanPage() {
   const [entries, setEntries] = useState<PlanEntry[]>([]);
   const [recipes, setRecipes] = useState<RecipeOption[]>([]);
   const [recipesLoaded, setRecipesLoaded] = useState(false);
+  // The day whose options (add another meal, remove) are showing.
+  const [openDay, setOpenDay] = useState<string | null>(null);
   const [pickerDate, setPickerDate] = useState<Date | null>(null);
   const [pickerMeal, setPickerMeal] = useState<string>("Dinner");
   const [pickerSearch, setPickerSearch] = useState("");
@@ -73,7 +77,13 @@ export default function MealPlanPage() {
     fetch("/api/recipes").then((r) => r.json()).then((json) => {
       if (!json.recipes) return;
       setRecipes(
-        json.recipes.map((r: RecipeOption) => ({ id: r.id, title: r.title, imageUrl: r.imageUrl, rating: r.rating }))
+        json.recipes.map((r: RecipeCardData) => ({
+          id: r.id,
+          title: r.title,
+          imageUrl: r.imageUrl,
+          rating: r.rating,
+          minutes: (r.prepMinutes ?? 0) + (r.cookMinutes ?? 0) || r.totalMinutes,
+        }))
       );
       setRecipesLoaded(true);
     });
@@ -92,6 +102,7 @@ export default function MealPlanPage() {
 
   async function removeEntry(id: string) {
     setEntries((list) => list.filter((e) => e.id !== id));
+    setOpenDay(null);
     await fetch(`/api/meal-plan/${id}`, { method: "DELETE" });
     loadEntries();
   }
@@ -99,6 +110,7 @@ export default function MealPlanPage() {
   function openPicker(day: Date) {
     setPickerSearch("");
     setPickerMeal("Dinner");
+    setOpenDay(null);
     setPickerDate(day);
   }
 
@@ -142,11 +154,6 @@ export default function MealPlanPage() {
         </div>
       </div>
 
-      {mealsToShop > 0 && (
-        <button type="button" onClick={() => setShowChecklist(true)} className="btn-secondary mt-4 w-full sm:w-auto">
-          {isThisWeek ? "Add this week to groceries" : "Add the week to groceries"}
-        </button>
-      )}
       {showChecklist && (
         <GroceryChecklist
           title={`${mealsToShop} planned ${mealsToShop === 1 ? "meal" : "meals"}, ${format(new Date(`${shopFrom}T00:00:00`), "EEE MMM d")} to ${format(days[6], "EEE MMM d")}`}
@@ -156,71 +163,92 @@ export default function MealPlanPage() {
         />
       )}
 
-      <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      {/* The whole week on one card: rows on a phone, columns on a computer. */}
+      <ul className="card mt-5 divide-y divide-linen-300 px-4 lg:grid lg:grid-cols-7 lg:divide-x lg:divide-y-0 lg:px-0">
         {days.map((day) => {
           const dateStr = format(day, "yyyy-MM-dd");
           const isToday = dateStr === todayStr;
+          const past = todayStr !== null && dateStr < todayStr;
+          const dayName = format(day, "EEEE");
           const dayEntries = entries
             .filter((e) => e.date === dateStr)
             .sort((a, b) => mealOrder(a.mealType) - mealOrder(b.mealType));
+          const open = openDay === dateStr;
           return (
-            <section
-              key={dateStr}
-              aria-label={format(day, "EEEE, MMMM d")}
-              className={`rounded-2xl border bg-white p-3 ${isToday ? "border-ink" : "border-linen-300/70"}`}
-            >
-              <div className="flex items-center gap-2">
-                <p className="font-display text-lg leading-none text-ink">{format(day, "EEE")}</p>
-                <p className="text-sm text-ink-light">{format(day, "MMM d")}</p>
-                {isToday && (
-                  <span className="rounded-lg bg-ink px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-white">Today</span>
-                )}
-                <button
-                  onClick={() => openPicker(day)}
-                  aria-label={`Add a meal on ${format(day, "EEEE")}`}
-                  className="ml-auto flex h-9 w-9 items-center justify-center rounded-lg bg-linen-200 text-lg leading-none text-ink hover:bg-linen-300"
-                >
-                  +
-                </button>
-              </div>
+            <li key={dateStr} aria-label={format(day, "EEEE, MMMM d")} aria-current={isToday ? "date" : undefined} className="py-2.5 lg:min-w-0 lg:p-3.5">
+              <div className="flex items-center gap-3 lg:flex-col lg:items-stretch">
+                <div className={`w-10 shrink-0 self-start pt-1.5 lg:flex lg:w-auto lg:items-baseline lg:gap-1.5 lg:self-auto lg:pt-0 ${isToday ? "text-brand-ink" : past ? "text-ink-light" : "text-ink"}`}>
+                  <p className="font-display text-[17px] leading-tight">{format(day, "EEE")}</p>
+                  <p className={`text-sm leading-tight ${isToday ? "font-semibold" : "text-ink-light"}`}>{format(day, "d")}</p>
+                </div>
 
-              {dayEntries.length === 0 ? (
-                <button
-                  onClick={() => openPicker(day)}
-                  className="mt-2 w-full rounded-xl py-2 text-left text-sm text-ink-light/80 hover:text-ink"
-                >
-                  Nothing planned
-                </button>
-              ) : (
-                <ul className="mt-2 space-y-1.5">
+                {dayEntries.length === 0 ? (
+                  <button
+                    type="button"
+                    onClick={() => openPicker(day)}
+                    aria-label={`Add a meal on ${dayName}`}
+                    className={`min-h-[48px] flex-1 rounded-lg px-3 text-left text-sm font-medium text-ink-light hover:text-ink lg:min-h-[96px] lg:text-center ${
+                      past ? "" : "border-[1.5px] border-dashed border-linen-400 hover:border-ink-light"
+                    }`}
+                  >
+                    {past ? "Nothing planned" : "Pick a dinner"}
+                  </button>
+                ) : (
+                  <>
+                    <div className="min-w-0 flex-1 space-y-2">
+                      {dayEntries.map((e) => {
+                        const minutes = recipes.find((r) => r.id === e.recipe.id)?.minutes;
+                        const details = [
+                          e.mealType === "Dinner" && isToday ? "Tonight" : e.mealType,
+                          e.scale !== 1 ? (e.scale === 0.5 ? "½×" : `${e.scale}×`) : null,
+                          minutes ? prettyMinutes(minutes) : null,
+                        ].filter(Boolean).join(" · ");
+                        return (
+                          <Link key={e.id} href={`/recipes/${e.recipe.id}`} title={e.recipe.title} className="flex items-center gap-3 lg:flex-col lg:items-stretch lg:gap-2">
+                            <Thumb url={e.recipe.imageUrl} title={e.recipe.title} size="h-12 w-12 lg:h-24 lg:w-full" />
+                            <span className="min-w-0">
+                              <span className="line-clamp-2 font-semibold leading-snug text-ink lg:line-clamp-3 lg:text-sm">{shortTitle(e.recipe.title)}</span>
+                              <span className="block text-sm text-ink-light lg:text-xs">{details}</span>
+                            </span>
+                          </Link>
+                        );
+                      })}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setOpenDay(open ? null : dateStr)}
+                      aria-expanded={open}
+                      aria-label={`Change ${dayName}`}
+                      className="-mr-2 flex h-11 w-9 shrink-0 items-center justify-center rounded-lg text-lg leading-none text-ink-light hover:bg-linen-200 hover:text-ink lg:mr-0 lg:h-8 lg:w-full"
+                    >
+                      ⋯
+                    </button>
+                  </>
+                )}
+              </div>
+              {open && dayEntries.length > 0 && (
+                <div className="mt-2 flex flex-wrap gap-1.5 pl-[3.25rem] lg:pl-0">
+                  <button type="button" onClick={() => openPicker(day)} className="btn-secondary !min-h-[40px] !px-3">
+                    <Icon name="plus" size={16} /> Add a meal
+                  </button>
                   {dayEntries.map((e) => (
-                    <li key={e.id} className="flex items-center gap-2">
-                      <Link href={`/recipes/${e.recipe.id}`} className="flex min-w-0 flex-1 items-center gap-3 rounded-xl py-1 hover:bg-linen-100">
-                        <Thumb url={e.recipe.imageUrl} title={e.recipe.title} size="h-12 w-12 xl:hidden" />
-                        <span className="min-w-0">
-                          <span className="block text-[11px] font-semibold uppercase tracking-wider text-ink-light">
-                            {e.mealType}
-                            {e.scale !== 1 && <span className="ml-1 normal-case">· {e.scale === 0.5 ? "½×" : `${e.scale}×`}</span>}
-                          </span>
-                          <span className="line-clamp-2 text-[15px] font-medium leading-snug text-ink xl:text-sm">{e.recipe.title}</span>
-                        </span>
-                      </Link>
-                      <button
-                        onClick={() => removeEntry(e.id)}
-                        aria-label={`Remove ${e.recipe.title}`}
-                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-ink-light hover:bg-linen-200 hover:text-danger xl:h-7 xl:w-7"
-                      >
-                        ✕
-                      </button>
-                    </li>
+                    <button key={e.id} type="button" onClick={() => removeEntry(e.id)} className="btn-secondary !min-h-[40px] max-w-full !px-3 !text-danger">
+                      <span className="truncate">Remove{dayEntries.length > 1 ? ` ${shortTitle(e.recipe.title)}` : ""}</span>
+                    </button>
                   ))}
-                </ul>
+                </div>
               )}
-            </section>
+            </li>
           );
         })}
-      </div>
+      </ul>
 
+      {mealsToShop > 0 && (
+        <button type="button" onClick={() => setShowChecklist(true)} className="btn-primary mt-4 w-full sm:w-auto">
+          <Icon name="list" size={18} />
+          {isThisWeek ? "Add this week to groceries" : "Add the week to groceries"}
+        </button>
+      )}
       {pickerDate && (
         <div className="sheet-backdrop" onClick={() => setPickerDate(null)}>
           <div className="sheet h-[88vh] sm:h-[70vh]" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Pick a recipe">
@@ -246,7 +274,7 @@ export default function MealPlanPage() {
                 <li key={r.id}>
                   <button onClick={() => addEntry(r.id)} className="flex w-full items-center gap-3 py-2.5 text-left hover:bg-linen-100">
                     <Thumb url={r.imageUrl} title={r.title} size="h-12 w-12" />
-                    <span className="min-w-0 flex-1 truncate font-medium text-ink">{r.title}</span>
+                    <span className="min-w-0 flex-1 truncate font-medium text-ink">{shortTitle(r.title)}</span>
                     {r.rating === 1 && <span role="img" aria-label="Family favorite" className="text-brand"><Icon name="heart" size={16} filled /></span>}
                   </button>
                 </li>

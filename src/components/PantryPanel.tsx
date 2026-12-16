@@ -148,19 +148,19 @@ export function PantryPanel({ token, onAddedToList }: { token: string; onAddedTo
         <p className="py-10 text-center text-ink-light">No matches.</p>
       )}
 
-      <div className="mt-6 space-y-6">
+      <div className={groups.length > 0 ? "card mt-5 space-y-5 p-4 sm:p-5" : ""}>
         {groups.map(({ section, items: sectionItems }) => (
           <section key={section}>
-            <p className="text-xs font-semibold uppercase tracking-wide text-ink-light">
+            <p className="text-sm font-semibold text-ink-light">
               {section === "Pantry" ? "Cupboard" : section}
             </p>
-            <ul className="mt-1 divide-y divide-linen-300/70">
+            <ul className="divide-y divide-linen-300 border-b border-linen-300">
               {sectionItems.map((item) => (
                 <li key={item.id} className="flex items-center gap-2 py-2.5">
                   <span className="flex-1 text-lg text-ink">{item.name}</span>
                   <button
                     onClick={() => moveToList(item)}
-                    className="shrink-0 rounded-lg bg-linen-100 px-3 py-1.5 text-xs font-medium text-ink"
+                    className="shrink-0 rounded-lg bg-linen-200 px-3 py-2 text-xs font-medium text-ink"
                     aria-label={`Ran out of ${item.name}: add it to the shopping list`}
                   >
                     Ran out
@@ -180,7 +180,7 @@ export function PantryPanel({ token, onAddedToList }: { token: string; onAddedTo
       </div>
 
       {toast && (
-        <div className="fixed inset-x-0 bottom-4 z-40 flex justify-center px-4">
+        <div className="fixed inset-x-0 bottom-24 z-40 md:bottom-6 flex justify-center px-4">
           <div className="rounded-lg bg-ink px-5 py-3 text-sm text-white shadow-lg">✓ {toast}</div>
         </div>
       )}

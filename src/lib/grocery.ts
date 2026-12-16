@@ -258,3 +258,18 @@ export function splitQuickAdd(text: string): { name: string; quantity: string | 
       return { name: name.charAt(0).toUpperCase() + name.slice(1), quantity };
     });
 }
+
+// One thing typed into the grocery list's add box: "2 lemons", "1.5 lb salmon", "eggs x2".
+// Only a number followed by a space counts as an amount, so "2% milk" and "box cutters" stay whole,
+// and nothing is split: "mac and cheese" is one item.
+const TYPED_AMOUNT = new RegExp(`^(\\d+\\s\\d/\\d|\\d+(?:[./]\\d+)?)\\s+(?:(${QUICK_UNITS}|kg|g|ml|l)\\s+)?(?:of\\s+)?(\\S.*)$`, "i");
+
+export function readTypedItem(text: string): { name: string; quantity: string | null } {
+  const capital = (name: string) => name.charAt(0).toUpperCase() + name.slice(1);
+  const typed = text.trim().replace(/\s+/g, " ");
+  const after = typed.match(/^(.*\S)\s+[x×]\s?(\d+)$/i);
+  if (after) return { name: capital(after[1]), quantity: after[2] };
+  const before = typed.match(TYPED_AMOUNT);
+  if (before) return { name: capital(before[3]), quantity: [before[1], before[2]?.toLowerCase()].filter(Boolean).join(" ") };
+  return { name: capital(typed), quantity: null };
+}

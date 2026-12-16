@@ -14,7 +14,7 @@ import { startsGroup, type ParsedIngredient } from "@/lib/ingredient-parser";
 import { PhotoPicker, type SelectedPhoto } from "@/components/PhotoPicker";
 import { proxiedImageUrl } from "@/lib/image-proxy";
 import { RecipeNotes } from "@/components/RecipeNotes";
-import { PinButton } from "@/components/PinButton";
+import { HeartButton } from "@/components/HeartButton";
 import { RecipeRating, type Rating } from "@/components/RecipeRating";
 import { ServingSuggestions } from "@/components/ServingSuggestions";
 import type { ServingSuggestion } from "@/lib/serving-suggestions";
@@ -38,7 +38,6 @@ interface RecipeDetail {
   category: string | null;
   cuisine: string | null;
   notes: string | null;
-  pinned: boolean;
   aiGenerated: boolean;
   rating: Rating;
   servingSuggestions: ServingSuggestion[] | null;
@@ -429,7 +428,12 @@ export default function RecipeDetailPage() {
               ← Recipes
             </Link>
             <div className="relative flex items-center gap-2">
-              <PinButton recipeId={recipe.id} pinned={recipe.pinned} variant="overlay" />
+              <HeartButton
+                recipeId={recipe.id}
+                title={recipe.title}
+                favorite={recipe.rating === 1}
+                onChange={(fav) => setRecipe((r) => (r ? { ...r, rating: fav ? 1 : null } : r))}
+              />
               <button
                 type="button"
                 onClick={() => setMenuOpen((o) => !o)}

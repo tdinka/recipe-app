@@ -17,7 +17,10 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
 
   const { count } = await db.recipe.updateMany({
     where: { id: params.id, householdId: session.user.householdId },
-    data: rating === null ? { rating: null, ratedAt: null } : { rating, ratedAt: new Date(), aiGenerated: false },
+    data:
+      rating === null
+        ? { rating: null, ratedAt: null, pinnedAt: null } // pinnedAt: an old pin counts as a favorite
+        : { rating, ratedAt: new Date(), aiGenerated: false },
   });
   if (count === 0) return NextResponse.json({ error: "Recipe not found." }, { status: 404 });
 

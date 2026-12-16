@@ -1,9 +1,9 @@
 import Link from "next/link";
 import Image from "next/image";
 import { proxiedImageUrl } from "@/lib/image-proxy";
-import { PinButton } from "@/components/PinButton";
+import { HeartButton } from "@/components/HeartButton";
 import { Icon } from "@/components/Icon";
-import { prettyMinutes } from "@/lib/display";
+import { prettyMinutes, shortTitle } from "@/lib/display";
 
 export interface RecipeCardData {
   id: string;
@@ -16,27 +16,28 @@ export interface RecipeCardData {
   totalMinutes: number | null;
   servings?: number | null;
   tags: string[];
-  pinned: boolean;
   aiGenerated?: boolean;
   rating?: number | null;
 }
 
-// onPinChange is only passed in the household's own recipe box; without it the
-// card has no pin button.
+// onFavorite is passed in the recipe box, where the heart can be tapped. Elsewhere the card
+// only shows a heart on favorites. hideCategory: inside a category's drawer it goes without saying.
 export function RecipeCard({
   recipe,
-  onPinChange,
+  onFavorite,
+  hideCategory = false,
 }: {
   recipe: RecipeCardData;
-  onPinChange?: (pinned: boolean) => void;
+  onFavorite?: (favorite: boolean) => void;
+  hideCategory?: boolean;
 }) {
   const splitTime = (recipe.prepMinutes ?? 0) + (recipe.cookMinutes ?? 0);
   const totalTime = splitTime > 0 ? splitTime : recipe.totalMinutes;
 
-  const meta = [recipe.category, totalTime ? prettyMinutes(totalTime) : null].filter(Boolean).join(" · ");
+  const meta = [hideCategory ? null : recipe.category, totalTime ? prettyMinutes(totalTime) : null].filter(Boolean).join(" · ");
 
   return (
-    // The pin button sits beside the link, not inside it, so tapping it doesn't open the recipe.
+    // The heart sits beside the link, not inside it, so tapping it doesn't open the recipe.
     <div className="relative h-full">
       <Link href={`/recipes/${recipe.id}`} className="group block h-full rounded-card bg-white p-1.5 pb-3 shadow-card">
         <div className="relative aspect-[4/3] w-full overflow-hidden rounded-md bg-linen-200">
@@ -54,17 +55,8 @@ export function RecipeCard({
               {recipe.title.slice(0, 1).toUpperCase()}
             </div>
           )}
-          {recipe.rating === 1 && (
-            <span
-              className="absolute bottom-2 left-2 rounded-md bg-white p-1.5 text-brand shadow-sm"
-              title="Family favorite"
-              aria-label="Family favorite"
-            >
-              <Icon name="heart" size={14} filled />
-            </span>
-          )}
         </div>
-        <h3 className="mx-1.5 mt-2 line-clamp-2 font-display text-[17px] leading-snug text-ink">{recipe.title}</h3>
+        <h3 title={recipe.title} className="mx-1.5 mt-2 line-clamp-2 font-display text-[17px] leading-snug text-ink">{shortTitle(recipe.title)}</h3>
         {(meta || recipe.aiGenerated) && (
           <p className="mx-1.5 mt-0.5 text-xs text-ink-light">
             {meta}
@@ -72,10 +64,16 @@ export function RecipeCard({
           </p>
         )}
       </Link>
-      {onPinChange && (
+      {onFavorite ? (
         <div className="absolute right-3 top-3">
-          <PinButton key={String(recipe.pinned)} recipeId={recipe.id} pinned={recipe.pinned} onChange={onPinChange} variant="overlay" />
+          <HeartButton recipeId={recipe.id} title={recipe.title} favorite={recipe.rating === 1} onChange={onFavorite} />
         </div>
+      ) : (
+        recipe.rating === 1 && (
+          <span role="img" aria-label="A favorite" className="pointer-events-none absolute right-3 top-3 rounded-md bg-white p-1.5 text-brand shadow-sm">
+            <Icon name="heart" size={14} filled />
+          </span>
+        )
       )}
     </div>
   );

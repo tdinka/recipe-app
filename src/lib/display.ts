@@ -31,3 +31,17 @@ const SHORT_UNITS: Record<string, string> = {
 export function shortUnit(unit: string): string {
   return SHORT_UNITS[unit.toLowerCase()] ?? unit;
 }
+
+/**
+ * A shorter name for cards and lists: no "(with Sauce!)", "The BEST" or "Recipe".
+ * The full title still shows on the recipe itself.
+ */
+export function shortTitle(title: string): string {
+  const noAside = title.replace(/\s*[([][^)\]]*[)\]]?\s*$/, "").trim() || title;
+  const trimmed = noAside
+    .replace(/^(the\s+)?(very\s+)?best(\s+ever)?\s+/i, "")
+    .replace(/\s+recipe$/i, "")
+    .trim();
+  // "The Best Meatball Recipe" would leave just "Meatball", so one-word results keep the longer name.
+  return trimmed.includes(" ") ? trimmed.charAt(0).toUpperCase() + trimmed.slice(1) : noAside;
+}
