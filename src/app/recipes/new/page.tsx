@@ -11,10 +11,12 @@ import { ingredientsToText, parseIngredientLines } from "@/lib/ingredient-parser
 import { IDEA_DRAFT_KEY } from "@/lib/constants";
 import type { RecipeIdea } from "@/lib/recipe-ideas";
 import { Icon } from "@/components/Icon";
+import { isOnlyAName, linkIn, sortTypedRecipe } from "@/lib/typed-recipe";
+import { shrinkPhoto } from "@/lib/shrink-photo";
 
 type Mode = "choose" | "url" | "image" | "text" | "manual" | "idea" | "review";
 
-function fileToDataUrl(file: File): Promise<string> {
+function fileToDataUrl(file: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(reader.result as string);
@@ -94,7 +96,35 @@ export default function NewRecipePage() {
   const [mode, setMode] = useState<Mode>("choose");
 
   const [smart, setSmart] = useState("");
-  const [smartHint, setSmartHint] = useState<string | null>(null);
+  const boxRef = useRef<HTMLTextAreaElement>(null);
+  // What's typed in the box is kept on this device too, until it's saved or cleared.
+  const textKey = draftKey && `${draftKey}:text`;
+  const [textRestored, setTextRestored] = useState(false);
+  useEffect(() => {
+    if (!textKey || textRestored) return;
+    try {
+      const kept = JSON.parse(window.localStorage.getItem(textKey) ?? "null");
+      if (typeof kept?.text === "string" && Date.now() - kept.savedAt < DRAFT_DAYS * 86_400_000) setSmart((now) => now || kept.text);
+    } catch {
+      // Nothing readable was kept.
+    }
+    setTextRestored(true);
+  }, [textKey, textRestored]);
+  useEffect(() => {
+    if (!textKey || !textRestored) return;
+    try {
+      // From the review form on, the unsaved recipe itself is what's kept.
+      if (smart.trim() && !linkIn(smart) && mode !== "review" && mode !== "manual") {
+        window.localStorage.setItem(textKey, JSON.stringify({ text: smart, savedAt: Date.now() }));
+      } else window.localStorage.removeItem(textKey);
+    } catch {
+      // Storage full or switched off: the box still works, it just isn't kept.
+    }
+  }, [smart, mode, textKey, textRestored]);
+  // Ready to type on a computer; on a phone the keyboard would cover the photo option.
+  useEffect(() => {
+    if (window.matchMedia("(pointer: fine)").matches) boxRef.current?.focus();
+  }, []);
   const [url, setUrl] = useState("");
   const [urlImporting, setUrlImporting] = useState(false);
   const [urlError, setUrlError] = useState<string | null>(null);
@@ -104,7 +134,6 @@ export default function NewRecipePage() {
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [imageImporting, setImageImporting] = useState(false);
   const [imageError, setImageError] = useState<string | null>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [pastedText, setPastedText] = useState("");
   const [textImporting, setTextImporting] = useState(false);
@@ -154,29 +183,34 @@ export default function NewRecipePage() {
     setMode("review");
   }
 
-  // The one box on the first screen: a link is fetched, anything else is read as recipe text.
+  // The one box on the first screen. A link is fetched, a dish's name opens the form,
+  // and anything else is read as a recipe, whether it was pasted or typed.
   function handleSmartSubmit(e: React.FormEvent) {
     e.preventDefault();
     const value = smart.trim();
     if (!value) return;
-    const link = /^https?:\/\/\S+$/i.test(value)
-      ? value
-      : /^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(value)
-        ? `https://${value}`
-        : null;
+    const link = linkIn(value);
     if (link) {
       setUrl(link);
       setMode("url");
       importUrl(link);
       return;
     }
-    if (value.length < 40) {
-      setSmartHint("That's too short to be a recipe. Paste the full link, or the recipe's ingredients and steps.");
+    if (isOnlyAName(value)) {
+      setFormValues({ ...emptyRecipeForm, title: value });
+      setMode("manual");
       return;
     }
     setPastedText(value);
     setMode("text");
     importText(value, null);
+  }
+
+  // The way past the reader: the same words, sorted into the form to finish by hand.
+  function fillInByHand() {
+    setLookup(null);
+    setFormValues({ ...emptyRecipeForm, ...sortTypedRecipe(pastedText), sourceUrl: sharedSource, imageUrl: sharedImage });
+    setMode("manual");
   }
 
   async function handleImportUrl(e: React.FormEvent) {
@@ -226,39 +260,46 @@ export default function NewRecipePage() {
     if (!file) return;
     setImageError(null);
 
-    if (file.size > 8 * 1024 * 1024) {
-      setImageError("That image is a bit large — try a screenshot under ~6MB.");
+    e.target.value = ""; // so the same photo can be picked again
+    setMode("image");
+    setImagePreview(null);
+    setImageImporting(true);
+    let image: string;
+    try {
+      // Big camera photos are shrunk to fit. Screenshots are left alone, so small print stays sharp.
+      const ready = file.size < 5 * 1024 * 1024 && /^image\/(png|jpeg|webp)$/.test(file.type);
+      image = await fileToDataUrl(ready ? file : await shrinkPhoto(file, 3000));
+    } catch {
+      setImageError("That file couldn't be opened as a photo. Try a different one.");
+      setImageImporting(false);
       return;
     }
-
-    const dataUrl = await fileToDataUrl(file);
-    setImagePreview(dataUrl);
+    setImagePreview(image);
+    readImage(image);
   }
 
-  async function handleImportImage() {
-    if (!imagePreview) return;
+  async function readImage(image: string) {
     setImageImporting(true);
     setImageError(null);
     try {
       const res = await fetch("/api/recipes/extract-image", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ image: imagePreview }),
+        body: JSON.stringify({ image }),
       });
       const json = await res.json();
       if (!res.ok) {
-        setImageError(json.error ?? "Couldn't read that image.");
+        setImageError(json.error ?? "Couldn't read that photo.");
         return;
       }
       // A screenshot taken because the site's link was refused still came from that link.
       populateForm({ ...json.recipe, sourceUrl: json.recipe.sourceUrl ?? httpLinkOrNull(url) });
     } catch {
-      setImageError("Couldn't read that image. Try again.");
+      setImageError("Couldn't read that photo. Check your connection and try again.");
     } finally {
       setImageImporting(false);
     }
   }
-
 
   async function importText(text: string, sourceUrl: string | null, imageUrl: string | null = null, creator = creatorInLink(sourceUrl)) {
     setTextImporting(true);
@@ -272,8 +313,11 @@ export default function NewRecipePage() {
       });
       const json = await res.json();
       if (!res.ok) {
-        if (json.noRecipe) setLookup({ caption: text, creator, image: imageUrl, hasRecipe: false });
-        else setTextError(json.error ?? "Couldn't read that text.");
+        if (json.noRecipe) {
+          setTextError("We couldn't find ingredients or steps in that.");
+          // Long enough to be a post's caption, or known to be one: offer to look for the recipe.
+          if (sourceUrl || text.length >= 150) setLookup({ caption: text, creator, image: imageUrl, hasRecipe: false });
+        } else setTextError(json.error ?? "Couldn't read that text.");
         return;
       }
       if (sourceUrl && isSocialLink(sourceUrl) && json.recipe.instructions.length === 0) {
@@ -418,13 +462,11 @@ export default function NewRecipePage() {
     setPartial(null);
     setLookup(null);
     setSharedImage(null);
-    setSmart("");
-    setSmartHint(null);
+    // The box keeps what was typed, so going back never means typing it again.
     setUrl("");
     setUrlError(null);
     setImagePreview(null);
     setImageError(null);
-    if (fileInputRef.current) fileInputRef.current.value = "";
     setPastedText("");
     setTextError(null);
     setSharedSource(null);
@@ -435,10 +477,21 @@ export default function NewRecipePage() {
     setMode("choose");
   }
 
+  // Back from the form. With only a name in it, the box still has that, so there's nothing to keep.
+  function leaveForm() {
+    const kept = draftKey ? readDraft(draftKey) : null;
+    if (kept && !kept.values.ingredientsText.trim() && !kept.values.instructionsText.trim()) dropDraft();
+    startOver();
+  }
+
   const count = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
   const importedCount = formValues
     ? `${count(parseIngredientLines(formValues.ingredientsText).length, "ingredient")}, ${count(formValues.instructionsText.split("\n").filter((l) => l.trim()).length, "step")}`
     : "";
+  const boxHasLink = linkIn(smart) !== null;
+  const photoInput = (
+    <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={handleImageSelected} />
+  );
   const social = isSocialLink(url);
   const findOriginal = lookup && (
     <FindOriginal
@@ -455,7 +508,7 @@ export default function NewRecipePage() {
       <h1 className="page-title">Add a recipe</h1>
 
       {mode === "choose" && (
-        <div className="mt-5">
+        <div className="mt-5 max-w-3xl">
           {draft && (
             <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl bg-mustard-50 px-4 py-3 text-sm text-ink">
               <span className="min-w-0 flex-1">
@@ -467,54 +520,47 @@ export default function NewRecipePage() {
                 onClick={() => { setAiGenerated(draft.aiGenerated); setFormValues(draft.values); setMode(draft.mode); }}
                 className="py-1 font-semibold text-brand-ink"
               >
-                Continue
+                Open it
               </button>
             </div>
           )}
-          <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-stretch lg:gap-5">
           <form onSubmit={handleSmartSubmit} className="card p-4 sm:p-6">
-            <label className="label" htmlFor="smart">Paste a link or the recipe itself</label>
+            <label className="section-title block" htmlFor="smart">Paste a link or a recipe, or type your own</label>
+            <p id="smart-help" className="mt-1 text-sm text-ink-light">
+              Write it any way you like. The app sorts out the ingredients and steps, and you check it before saving.
+            </p>
             <textarea
               id="smart"
-              autoFocus
-              rows={3}
-              className="input min-h-[96px] resize-y lg:min-h-[150px]"
-              placeholder="https://… or the full recipe text"
+              ref={boxRef}
+              aria-describedby="smart-help"
+              rows={7}
+              className="input mt-4 min-h-[190px] resize-y !text-base lg:min-h-[240px]"
+              placeholder={"https://…\n\nor\n\nBanana pancakes\n2 bananas, 2 eggs\nMash, mix and fry"}
               value={smart}
-              onChange={(e) => { setSmart(e.target.value); setSmartHint(null); }}
+              onChange={(e) => setSmart(e.target.value)}
             />
-            {smartHint && <p className="mt-2 text-sm text-danger">{smartHint}</p>}
             <button type="submit" disabled={!smart.trim()} className="btn-primary mt-3 w-full sm:w-auto sm:px-8">
-              Add recipe
+              {boxHasLink ? "Get the recipe" : "Continue"}
             </button>
-            <p className="mt-3 text-xs text-ink-light">
-              Links work for most recipe sites. If a site blocks the app, copy the recipe text from the page and paste that instead.
-            </p>
           </form>
 
-          <div className="mt-3 grid grid-cols-2 gap-3 lg:mt-0 lg:grid-cols-1 lg:gap-5">
-            <label className="card flex cursor-pointer flex-col gap-1 p-4 hover:border-linen-400">
-              <Icon name="camera" size={22} className="mb-1 text-brand-ink" />
-              <span className="font-display text-lg font-semibold leading-tight text-ink">From a photo</span>
-              <span className="text-xs text-ink-light">A screenshot, cookbook page or recipe card</span>
-              <input
-                type="file"
-                accept="image/png,image/jpeg,image/webp"
-                className="sr-only"
-                onChange={(e) => { handleImageSelected(e); setMode("image"); }}
-              />
-            </label>
-            <button onClick={() => { setFormValues(null); setMode("manual"); }} className="card flex flex-col gap-1 p-4 text-left hover:border-linen-400">
-              <Icon name="pencil" size={22} className="mb-1 text-brand-ink" />
-              <span className="font-display text-lg font-semibold leading-tight text-ink">Type it in</span>
-              <span className="text-xs text-ink-light">Write the recipe yourself</span>
-            </button>
-          </div>
-          </div>
+          <p className="my-3 text-center text-sm text-ink-light" aria-hidden="true">or</p>
+
+          <label className="card flex cursor-pointer items-center gap-4 p-4 transition-colors focus-within:ring-4 focus-within:ring-ink/10 hover:bg-linen-100 sm:px-6">
+            <Icon name="camera" size={26} className="text-brand-ink" />
+            <span className="min-w-0 flex-1">
+              <span className="block font-medium text-ink">Take or choose a photo</span>
+              <span className="block text-sm text-ink-light">A cookbook page, recipe card or screenshot</span>
+            </span>
+            <span aria-hidden="true" className="text-ink-light">›</span>
+            {photoInput}
+          </label>
         </div>
       )}
 
-      {mode === "url" && (
+      {mode === "url" && urlImporting && <Reading text="Getting the recipe from that link…" />}
+
+      {mode === "url" && !urlImporting && (
         <form onSubmit={handleImportUrl} className="card mt-5 max-w-3xl space-y-3 p-4 sm:p-6">
           <button type="button" onClick={startOver} className="text-sm font-medium text-ink-light hover:text-ink">← Back</button>
           <label className="label" htmlFor="url">Paste a recipe link</label>
@@ -562,9 +608,10 @@ export default function NewRecipePage() {
               </button>
               {findOriginal}
               <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
-                <button type="button" onClick={() => setMode("image")} className="py-1 font-semibold text-brand-ink">
+                <label className="cursor-pointer py-1 font-semibold text-brand-ink">
                   Use a screenshot instead
-                </button>
+                  {photoInput}
+                </label>
                 <button
                   type="button"
                   onClick={() =>
@@ -577,7 +624,7 @@ export default function NewRecipePage() {
                   }
                   className="py-1 font-semibold text-brand-ink"
                 >
-                  Type it in
+                  Fill in the form yourself
                 </button>
               </div>
             </div>
@@ -611,61 +658,52 @@ export default function NewRecipePage() {
       )}
 
       {mode === "image" && (
-        <div className="card mt-5 max-w-3xl space-y-3 p-4 sm:p-6">
-          <button type="button" onClick={startOver} className="text-sm font-medium text-ink-light hover:text-ink">← Back</button>
-          <label className="label">Upload a screenshot or photo</label>
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="image/png,image/jpeg,image/webp"
-            onChange={handleImageSelected}
-            className="block w-full text-sm text-ink-light file:mr-3 file:rounded-lg file:border-0 file:bg-linen-200 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-ink hover:file:bg-linen-300"
-          />
+        <div className="card mt-5 max-w-3xl space-y-4 p-4 sm:p-6">
+          {!imageImporting && (
+            <button type="button" onClick={startOver} className="text-sm font-medium text-ink-light hover:text-ink">← Back</button>
+          )}
+          {imageImporting && <Spinner text="Reading your photo… about 15 seconds." />}
+          {imageError && <p className="font-medium text-ink" role="alert">{imageError}</p>}
           {imagePreview && (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={imagePreview} alt="Selected screenshot preview" className="mt-2 max-h-80 rounded-card border border-linen-300 object-contain" />
+            <img src={imagePreview} alt="The photo you picked" className="max-h-80 max-w-full rounded-card border border-linen-300 object-contain" />
           )}
-          {imageError && <p className="text-sm text-danger">{imageError}</p>}
-          <button
-            type="button"
-            onClick={handleImportImage}
-            disabled={!imagePreview || imageImporting}
-            className="btn-primary"
-          >
-            {imageImporting ? "Reading image…" : "Extract recipe"}
-          </button>
-          <p className="text-xs text-ink-light">
-            Works on screenshots of recipe pages, photos of cookbook pages, or clear handwritten recipe cards.
-          </p>
+          {imageError && (
+            <div className="flex flex-wrap gap-2">
+              <label className="btn-primary cursor-pointer">Choose another photo{photoInput}</label>
+              {imagePreview && (
+                <button type="button" onClick={() => readImage(imagePreview)} className="btn-secondary">Try again</button>
+              )}
+            </div>
+          )}
         </div>
       )}
 
-      {mode === "text" && (
+      {mode === "text" && textImporting && <Reading text="Reading your recipe… about 15 seconds." />}
+
+      {mode === "text" && !textImporting && (
         <form onSubmit={handleImportText} className="card mt-5 max-w-3xl space-y-3 p-4 sm:p-6">
           <button type="button" onClick={startOver} className="text-sm font-medium text-ink-light hover:text-ink">← Back</button>
-          <label className="label" htmlFor="pastedText">Paste the recipe text</label>
-          <p className="text-xs text-ink-light">
-            Select and copy the recipe from the page — title, ingredients, and instructions. Stray text like ads or comments is fine to include; it'll be ignored.
-          </p>
+          {textError && <p className="font-medium text-ink" role="alert">{textError}</p>}
+          <label className="label" htmlFor="pastedText">{sharedSource ? "The post's caption" : "What you wrote"}</label>
           <textarea
             id="pastedText"
-            rows={lookup ? 5 : 12}
-            className="input resize-y"
-            placeholder="Paste the recipe text here…"
+            rows={lookup ? 5 : 10}
+            className="input resize-y !text-base"
             value={pastedText}
-            onChange={(e) => setPastedText(e.target.value)}
+            onChange={(e) => { setPastedText(e.target.value); if (!sharedSource) setSmart(e.target.value); }}
           />
-          {textError && <p className="text-sm text-danger">{textError}</p>}
-          <button type="submit" disabled={!pastedText.trim() || textImporting} className={lookup ? "btn-secondary" : "btn-primary"}>
-            {textImporting ? "Reading text…" : "Extract recipe"}
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <button type="submit" disabled={!pastedText.trim()} className={lookup ? "btn-secondary" : "btn-primary"}>Try again</button>
+            <button type="button" onClick={fillInByHand} className="btn-secondary">Fill in the form yourself</button>
+          </div>
           {findOriginal}
         </form>
       )}
 
       {mode === "manual" && (
         <div className="mt-6">
-          <button type="button" onClick={startOver} className="mb-3 text-sm font-medium text-ink-light hover:text-ink">← Back</button>
+          <button type="button" onClick={leaveForm} className="mb-3 text-sm font-medium text-ink-light hover:text-ink">← Back</button>
           <RecipeForm initial={formValues ?? emptyRecipeForm} onSubmit={handleSave} onChange={keepDraft} submitLabel="Save recipe" />
         </div>
       )}
@@ -701,11 +739,24 @@ export default function NewRecipePage() {
             </span>
             <button type="submit" form={RECIPE_FORM_ID} className="btn-primary shrink-0">Save</button>
           </div>
-          <button type="button" className="mb-3 text-sm font-medium text-ink-light hover:text-ink" onClick={() => { dropDraft(); startOver(); }}>← Start over</button>
+          <button type="button" className="mb-3 text-sm font-medium text-ink-light hover:text-ink" onClick={() => { dropDraft(); startOver(); }}>← Back</button>
           {findOriginal && <div className="mb-4">{findOriginal}</div>}
           <RecipeForm key={formKey} initial={formValues} onSubmit={handleSave} onChange={keepDraft} submitLabel="Save recipe" />
         </div>
       )}
     </div>
   );
+}
+
+function Spinner({ text }: { text: string }) {
+  return (
+    <p role="status" className="flex items-center gap-3 text-ink">
+      <span className="inline-block h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-linen-300 border-t-brand" />
+      {text}
+    </p>
+  );
+}
+
+function Reading({ text }: { text: string }) {
+  return <div className="card mt-5 max-w-3xl p-5 sm:p-6"><Spinner text={text} /></div>;
 }

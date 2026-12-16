@@ -18,7 +18,7 @@ export function Welcome() {
       <h1 className="page-title">Welcome to Recipe Box</h1>
       <div className="card mt-5 p-6">
         <h2 className="font-display text-2xl leading-tight text-ink">Start with one recipe you love</h2>
-        <p className="mt-2 text-ink-light">Paste a link, snap a photo of a cookbook page, or type it in. It takes about a minute.</p>
+        <p className="mt-2 text-ink-light">Paste a link, type it out, or snap a photo of a cookbook page. It takes about a minute.</p>
         <Link href="/recipes/new" className="btn-primary mt-5 w-full">Add your first recipe</Link>
         <Link href="/recipes/ideas" className="btn-secondary mt-2 w-full">No recipe handy? Get ideas</Link>
       </div>
