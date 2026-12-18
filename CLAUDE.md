@@ -71,6 +71,7 @@ Self-hosted household recipe app: recipe management, weekly meal planning, and g
 
 ## Backlog (not now)
 - Ideas from comparing with StudioLink Recipe (Dec 16, 2026): "Order with Instacart" (Tsega must apply for a developer key first; approval averages 30 to 40 days and may not be granted to a private app) and a rough cost per recipe. Neither is decided.
+- Instacart without the developer key (looked into Dec 16, 2026; on hold at Tsega's request): Instacart's iPhone app has a Shopping List with "Paste items" (up to 200), which a "Copy for Instacart" button on the grocery list could feed, but Tsega's account did not have the Shopping List yet (Account > Collections showed only Meals). Revisit if it appears. Instacart's terms forbid automated access to an account, and its website recipe button is an affiliate program for food blogs.
 - Instagram recipes that are only spoken in the video: the share-menu import reads the written caption only. Picking up spoken recipes would mean transcribing the video's audio, with its own running cost. Tsega set this aside on Dec 10, 2026 as not important for now.
 
 ## Workflow
