@@ -15,7 +15,7 @@ export function RecipeVideo({ sourceUrl }: { sourceUrl: string | null }) {
   if (!video.embedUrl) {
     return (
       <a href={sourceUrl} target="_blank" rel="noreferrer" className="btn-secondary mt-5 w-full">
-        <Icon name={video.site === "Instagram" ? "instagram" : "play"} size={18} /> Watch on {video.site}
+        <Icon name={video.site === "Instagram" ? "instagram" : video.site === "TikTok" ? "tiktok" : "play"} size={18} /> Watch on {video.site}
       </a>
     );
   }
