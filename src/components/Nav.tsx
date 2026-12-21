@@ -59,19 +59,17 @@ export function Nav() {
   return (
     <>
       {/* The household's name on a divider tab, standing on the colored line of a recipe card.
-          The tab opens Settings; "Recipe Box" goes home. */}
+          The tab goes home (Today); Settings is the quiet icon on the right. */}
       <header className="sticky top-0 z-30 bg-linen-50">
         <div className="border-b-[3px] border-brand">
           <div className="mx-auto flex max-w-6xl items-end justify-between gap-4 px-4 pt-2 sm:px-6 md:pt-3">
             {signedIn ? (
               <Link
-                href="/settings"
-                aria-label={`${session?.user?.householdName || "Household"}: settings`}
-                aria-current={settingsActive ? "page" : undefined}
-                className="flex min-h-[42px] min-w-0 items-center gap-2.5 rounded-t-xl bg-brand pl-4 pr-3.5 text-on-brand transition-colors hover:bg-brand-dark"
+                href="/today"
+                aria-label={`${session?.user?.householdName || "Recipe Box"}: home`}
+                className="flex min-h-[42px] min-w-0 items-center rounded-t-xl bg-brand px-4 text-on-brand transition-colors hover:bg-brand-dark"
               >
-                <span className="truncate font-display text-lg leading-none">{session?.user?.householdName || "Household"}</span>
-                <Icon name="settings" size={18} strokeWidth={2.2} />
+                <span className="truncate font-display text-lg leading-none">{session?.user?.householdName || "Recipe Box"}</span>
               </Link>
             ) : (
               <Link href="/today" className="flex min-h-[42px] items-center rounded-t-xl bg-brand px-4 font-display text-lg leading-none text-on-brand">
@@ -101,8 +99,16 @@ export function Nav() {
                 <Link href="/recipes/new" className="btn-primary mb-1.5 hidden shrink-0 !min-h-[38px] !px-4 md:inline-flex">
                   <Icon name="plus" size={16} strokeWidth={2.2} /> Add recipe
                 </Link>
-                <Link href="/today" className="flex min-h-[42px] shrink-0 items-center text-sm font-medium text-ink-light md:hidden">
-                  Recipe Box
+                <Link
+                  href="/settings"
+                  aria-label="Settings"
+                  title="Settings"
+                  aria-current={settingsActive ? "page" : undefined}
+                  className={`mb-0.5 flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-xl transition-colors ${
+                    settingsActive ? "bg-white text-brand-ink" : "text-ink-light hover:bg-linen-200 hover:text-ink"
+                  }`}
+                >
+                  <Icon name="settings" size={20} />
                 </Link>
               </>
             )}
