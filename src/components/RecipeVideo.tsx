@@ -15,12 +15,11 @@ export function RecipeVideo({ sourceUrl, original = false }: { sourceUrl: string
   if (!sourceUrl) return null;
 
   if (!video) {
-    const site = original ? originalSite(sourceUrl) : null;
-    if (!site) return null;
+    // The same words for every site, so the button never wraps.
+    if (!original || !originalSite(sourceUrl)) return null;
     return (
       <a href={sourceUrl} target="_blank" rel="noreferrer" className="btn-secondary mt-5 w-full">
-        <Icon name="external" size={18} className="shrink-0" />
-        <span className="min-w-0 truncate">View the original on {site}</span>
+        <Icon name="external" size={18} /> View original recipe
       </a>
     );
   }
