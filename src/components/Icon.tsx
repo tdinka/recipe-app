@@ -19,6 +19,8 @@ const PATHS = {
   jar: ["M7 3h10v3H7z", "M7 6a2 2 0 0 0-1 2v11a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V8a2 2 0 0 0-1-2", "M6 11h12", "M6 17h12"],
   timer: ["M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16z", "M12 9v4l2.5 2", "M9.5 2h5"],
   play: ["M7 4.5v15l12-7.5z"],
+  // Instagram's camera outline, in the same line style as the rest.
+  instagram: ["M7.5 3h9A4.5 4.5 0 0 1 21 7.5v9a4.5 4.5 0 0 1-4.5 4.5h-9A4.5 4.5 0 0 1 3 16.5v-9A4.5 4.5 0 0 1 7.5 3z", "M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8z", "M17.2 6.8h.01"],
   share: ["M12 15V3", "M8 7l4-4 4 4", "M6 11H5v10h14V11h-1"],
   check: ["M20 6 9 17l-5-5"],
 } as const;
