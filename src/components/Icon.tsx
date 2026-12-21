@@ -23,6 +23,8 @@ const PATHS = {
   instagram: ["M7.5 3h9A4.5 4.5 0 0 1 21 7.5v9a4.5 4.5 0 0 1-4.5 4.5h-9A4.5 4.5 0 0 1 3 16.5v-9A4.5 4.5 0 0 1 7.5 3z", "M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8z", "M17.2 6.8h.01"],
   // TikTok's note, in the same line style.
   tiktok: ["M13.5 3v11.5a4 4 0 1 1-4-4", "M13.5 3c.3 3 2.3 5 5.5 5.2"],
+  // Opens somewhere else.
+  external: ["M14 4h6v6", "M20 4l-9 9", "M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"],
   share: ["M12 15V3", "M8 7l4-4 4 4", "M6 11H5v10h14V11h-1"],
   check: ["M20 6 9 17l-5-5"],
 } as const;

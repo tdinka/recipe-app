@@ -47,6 +47,7 @@ export default async function SharedSingleRecipe({ params }: { params: { token: 
         tags={recipe.tags.map((t) => t.tag.name)}
         ingredients={ingredients}
         instructions={instructions}
+        sourceUrl={recipe.sourceUrl}
       />
     </div>
   );

@@ -2,15 +2,28 @@
 
 import { useState } from "react";
 import { Icon } from "@/components/Icon";
-import { videoFrom } from "@/lib/video";
+import { originalSite, videoFrom } from "@/lib/video";
 
 // The video a recipe came from: YouTube plays right here, Instagram and TikTok open their own
 // app or site. The player is only loaded once it's asked for.
-export function RecipeVideo({ sourceUrl }: { sourceUrl: string | null }) {
+// With `original`, a recipe from an ordinary web page gets a button back to that page instead
+// (shared pages use this; the signed-in recipe page has "View original" in its menu).
+export function RecipeVideo({ sourceUrl, original = false }: { sourceUrl: string | null; original?: boolean }) {
   const video = videoFrom(sourceUrl);
   const [open, setOpen] = useState(false);
 
-  if (!video || !sourceUrl) return null;
+  if (!sourceUrl) return null;
+
+  if (!video) {
+    const site = original ? originalSite(sourceUrl) : null;
+    if (!site) return null;
+    return (
+      <a href={sourceUrl} target="_blank" rel="noreferrer" className="btn-secondary mt-5 w-full">
+        <Icon name="external" size={18} className="shrink-0" />
+        <span className="min-w-0 truncate">View the original on {site}</span>
+      </a>
+    );
+  }
 
   if (!video.embedUrl) {
     return (

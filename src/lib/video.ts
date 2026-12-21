@@ -40,3 +40,16 @@ export function videoFrom(sourceUrl: string | null): RecipeVideoInfo | null {
 
   return null;
 }
+
+// For a recipe that came from an ordinary web page: the site's name, to offer a way back to it.
+// Only real web addresses count, so nothing odd saved as a link can become a button.
+export function originalSite(sourceUrl: string | null): string | null {
+  if (!sourceUrl) return null;
+  try {
+    const url = new URL(sourceUrl);
+    if (url.protocol !== "https:" && url.protocol !== "http:") return null;
+    return url.hostname.toLowerCase().replace(/^(www|m)\./, "") || null;
+  } catch {
+    return null;
+  }
+}

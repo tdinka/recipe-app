@@ -48,6 +48,7 @@ export default async function SharedRecipeDetail({
         tags={tags}
         ingredients={ingredients}
         instructions={instructions}
+        sourceUrl={recipe.sourceUrl}
       />
     </div>
   );

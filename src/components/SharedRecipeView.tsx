@@ -5,6 +5,7 @@ import Image from "next/image";
 import { prettyMinutes, prettyQuantity, prettyText } from "@/lib/display";
 import { scaleItemText, scaleQuantityText, formatScaledNumber } from "@/lib/scale-quantity";
 import { proxiedImageUrl } from "@/lib/image-proxy";
+import { RecipeVideo } from "@/components/RecipeVideo";
 import { startsGroup, type ParsedIngredient } from "@/lib/ingredient-parser";
 
 interface Props {
@@ -20,6 +21,8 @@ interface Props {
   tags: string[];
   ingredients: ParsedIngredient[];
   instructions: string[];
+  // Where the recipe came from: a video or a web page. Shown as a button.
+  sourceUrl?: string | null;
 }
 
 export function SharedRecipeView({
@@ -35,6 +38,7 @@ export function SharedRecipeView({
   tags,
   ingredients,
   instructions,
+  sourceUrl = null,
 }: Props) {
   const SCALE_OPTIONS = [0.5, 1, 2];
   const [scale, setScale] = useState(1);
@@ -73,6 +77,10 @@ export function SharedRecipeView({
           {tags.map((t) => <span key={t} className="tag-pill">{t}</span>)}
         </div>
       )}
+
+      <div className="sm:max-w-xl">
+        <RecipeVideo sourceUrl={sourceUrl} original />
+      </div>
 
       <div className="mt-8 grid grid-cols-1 gap-10 sm:grid-cols-5">
         <div className="sm:col-span-2">
