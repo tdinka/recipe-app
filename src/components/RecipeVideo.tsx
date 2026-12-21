@@ -7,7 +7,7 @@ import { originalSite, videoFrom } from "@/lib/video";
 // The video a recipe came from: YouTube plays right here, Instagram and TikTok open their own
 // app or site. The player is only loaded once it's asked for.
 // With `original`, a recipe from an ordinary web page gets a button back to that page instead
-// (shared pages use this; the signed-in recipe page has "View original" in its menu).
+// (the recipe page and shared pages both use this).
 export function RecipeVideo({ sourceUrl, original = false }: { sourceUrl: string | null; original?: boolean }) {
   const video = videoFrom(sourceUrl);
   const [open, setOpen] = useState(false);
