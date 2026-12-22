@@ -47,11 +47,16 @@ function creatorInLink(link: string | null) {
   return link?.match(/tiktok\.com\/@([\w.]+)/i)?.[1] ?? "";
 }
 
-/** True when the page is inside the Recipe Box iPhone app and the app took the link. */
-function askAppToReadPost(link: string) {
-  const bridge = (window as unknown as {
+/** The iPhone app's way in, or nothing in an ordinary browser. */
+function appBridge() {
+  return (window as unknown as {
     webkit?: { messageHandlers?: { recipeBox?: { postMessage: (message: unknown) => void } } };
   }).webkit?.messageHandlers?.recipeBox;
+}
+
+/** True when the page is inside the Recipe Box iPhone app and the app took the link. */
+function askAppToReadPost(link: string) {
+  const bridge = appBridge();
   if (!bridge) return false;
   bridge.postMessage({ type: "readPost", url: link });
   return true;
@@ -140,6 +145,9 @@ export default function NewRecipePage() {
   const [textError, setTextError] = useState<string | null>(null);
   // The post a recipe came from, when it was sent here by the Add to Recipe Box shortcut.
   const [sharedSource, setSharedSource] = useState<string | null>(null);
+  // Known only once the page is on the phone, so the first paint matches the server's.
+  const [inApp, setInApp] = useState(false);
+  useEffect(() => setInApp(Boolean(appBridge())), []);
   // The post's picture, when the share-menu app sent one along.
   const [sharedImage, setSharedImage] = useState<string | null>(null);
   const sharedImportStarted = useRef(false);
@@ -489,6 +497,7 @@ export default function NewRecipePage() {
     ? `${count(parseIngredientLines(formValues.ingredientsText).length, "ingredient")}, ${count(formValues.instructionsText.split("\n").filter((l) => l.trim()).length, "step")}`
     : "";
   const boxHasLink = linkIn(smart) !== null;
+  const sharedFrom = /instagram\.com/i.test(sharedSource ?? "") ? "Instagram post" : /tiktok\.com/i.test(sharedSource ?? "") ? "TikTok post" : null;
   const photoInput = (
     <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={handleImageSelected} />
   );
@@ -525,9 +534,13 @@ export default function NewRecipePage() {
             </div>
           )}
           <form onSubmit={handleSmartSubmit} className="card p-4 sm:p-6">
-            <label className="section-title block" htmlFor="smart">Paste a link or a recipe, or type your own</label>
+            <label className="section-title block" htmlFor="smart">Paste a link, or write the recipe</label>
+            {/* Instagram is only promised inside the iPhone app: the website alone can't read its posts. */}
             <p id="smart-help" className="mt-1 text-sm text-ink-light">
-              Write it any way you like. The app sorts out the ingredients and steps, and you check it before saving.
+              {inApp
+                ? "Paste a link from a website or Instagram and the app gets the recipe for you."
+                : "Paste a link from a recipe website and the app gets the recipe for you."}
+              {" "}Or type one any way you like. You check it before saving.
             </p>
             <textarea
               id="smart"
@@ -555,6 +568,13 @@ export default function NewRecipePage() {
             <span aria-hidden="true" className="text-ink-light">›</span>
             {photoInput}
           </label>
+
+          {inApp && (
+            <p className="mt-4 flex items-center justify-center gap-2 text-sm text-ink-light">
+              <Icon name="instagram" size={16} className="shrink-0" />
+              In Instagram, tap Share, then Recipe Box.
+            </p>
+          )}
         </div>
       )}
 
@@ -679,7 +699,7 @@ export default function NewRecipePage() {
         </div>
       )}
 
-      {mode === "text" && textImporting && <Reading text="Reading your recipe… about 15 seconds." />}
+      {mode === "text" && textImporting && <Reading text={sharedFrom ? `Reading the ${sharedFrom}… about 15 seconds. You check the recipe before it's saved.` : "Reading your recipe… about 15 seconds."} />}
 
       {mode === "text" && !textImporting && (
         <form onSubmit={handleImportText} className="card mt-5 max-w-3xl space-y-3 p-4 sm:p-6">
