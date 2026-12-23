@@ -15,7 +15,7 @@ Self-hosted household recipe app: recipe management, weekly meal planning, and g
 - Repo: GitHub `recipe-app`; local folder `~/Projects/recipe-app`
 
 ## Shipped features
-- Recipe import: URL (schema.org JSON-LD, microdata, plain-text fallbacks), screenshot/photo via vision, and paste-text path for sites that block fetches (Allrecipes, NYT Cooking)
+- Recipe import: URL (schema.org JSON-LD; when a page has none, the recipe marked on the page itself with `itemprop` or `h-recipe` classes, as on Smitten Kitchen, read by `recipeFromMarkup` in `src/lib/recipe-extractor.ts` since Dec 22, 2026; plain-text fallbacks), screenshot/photo via vision, and paste-text path for sites that block fetches (Allrecipes, NYT Cooking)
 - Categorization, tagging, search; category/tag parsing handles comma-joined strings
 - Weekly meal plan calendar
 - Grocery list with ingredient aggregation and serving scaling (½×, 1×, 2×; 3× removed Dec 2026 to keep it simple)

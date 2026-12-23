@@ -196,6 +196,66 @@ function findMicrodataDuration($: cheerio.CheerioAPI, prop: "prepTime" | "cookTi
   if (el.length === 0) return null;
   return el.attr("datetime") || el.attr("content") || el.text().trim() || null;
 }
+// Some sites (Smitten Kitchen, and others on WordPress's Jetpack recipe block) have no JSON-LD
+// at all: the recipe is only marked on the visible page, with itemprop attributes or the older
+// "h-recipe" class names. Reads the same fields from there. Null when the page has neither.
+function recipeFromMarkup($: cheerio.CheerioAPI): Pick<ExtractedRecipe, "title" | "servings" | "ingredients" | "instructions"> | null {
+  const marked = $('[itemtype*="schema.org/Recipe"], .h-recipe, .hrecipe').first();
+  const scope = marked.length ? marked : $("html");
+  const clean = (text: string) => text.replace(/\s+/g, " ").trim();
+
+  let lines = scope.find('[itemprop="recipeIngredient"], [itemprop="ingredients"]');
+  if (!lines.length) lines = scope.find(".p-ingredient");
+  if (!lines.length) return null;
+
+  // Headings that sit among the ingredients ("To finish") become the parts of the list.
+  const list = lines.first().parent();
+  const around = list.is("ul, ol") && list.parent().children("ul, ol").length > 1 ? list.parent() : list;
+  const lineSet = new Set(lines.toArray());
+  const ingredients: ParsedIngredient[] = [];
+  let group: string | null = null;
+  around.find("*").each((_, el) => {
+    if (lineSet.has(el)) {
+      const text = clean($(el).text());
+      if (text) ingredients.push(group ? { ...parseIngredientLine(text), group } : parseIngredientLine(text));
+    } else if (/^h[2-6]$/.test(el.tagName) && !$(el).closest('[itemprop="recipeIngredient"], [itemprop="ingredients"], .p-ingredient').length) {
+      group = clean($(el).text()).replace(/:$/, "") || null;
+    }
+  });
+  // The ingredients weren't gathered in one place after all: take them as a plain list.
+  if (ingredients.length !== lines.length) {
+    ingredients.length = 0;
+    lines.each((_, el) => {
+      const text = clean($(el).text());
+      if (text) ingredients.push(parseIngredientLine(text));
+    });
+  }
+
+  let steps = scope.find('[itemprop="recipeInstructions"]');
+  if (!steps.length) steps = scope.find(".e-instructions, .instructions").first();
+  const instructions: string[] = [];
+  steps.each((_, el) => {
+    const items = $(el).find("li");
+    if (items.length) {
+      items.each((_, li) => { instructions.push(clean($(li).text())); });
+      return;
+    }
+    // One block of writing: each paragraph or line break is a step.
+    const html = ($(el).html() ?? "").replace(/<br\s*\/?>|<\/p>|<\/div>/gi, "\n");
+    instructions.push(...cheerio.load(`<div>${html}</div>`)("div").first().text().split(/\n+/).map(clean));
+  });
+
+  const title = clean(scope.find('[itemprop="name"], .p-name').first().text());
+  const servings = clean(scope.find('[itemprop="recipeYield"], .p-yield').first().text());
+  return {
+    title,
+    servings: servingsOf(servings),
+    ingredients,
+    instructions: instructions.filter(Boolean),
+  };
+}
+
+
 function findRecipeNode(node: unknown): Record<string, unknown> | null {
   if (!node) return null;
 
@@ -275,9 +335,10 @@ export async function extractRecipeFromUrl(url: string): Promise<ExtractedRecipe
   const ogDescription = $('meta[property="og:description"]').attr("content");
 
   if (!recipeNode) {
-    // No structured recipe data found. Fall back to whatever we can salvage
-    // from Open Graph tags so the user still gets a usable starting point.
-    const title = ogTitle || $("title").text().trim();
+    // No JSON-LD: read what the page itself marks as the recipe, and failing that salvage
+    // the Open Graph tags so the user still gets a usable starting point.
+    const marked = recipeFromMarkup($);
+    const title = marked?.title || ogTitle || $("title").text().trim();
     if (!title) {
       throw new RecipeExtractionError(
         "We couldn't find recipe details on that page. Try a different link, or add the recipe manually."
@@ -288,15 +349,15 @@ export async function extractRecipeFromUrl(url: string): Promise<ExtractedRecipe
       sourceUrl: parsedUrl.toString(),
       imageUrl: ogImage || null,
       description: ogDescription || null,
-      servings: null,
+      servings: marked?.servings ?? null,
       prepMinutes: parseDurationToMinutes(findMicrodataDuration($, "prepTime")),
       cookMinutes: parseDurationToMinutes(findMicrodataDuration($, "cookTime")),
       totalMinutes: parseDurationToMinutes(findMicrodataDuration($, "totalTime")),
       category: null,
       cuisine: null,
       tags: [],
-      ingredients: [],
-      instructions: [],
+      ingredients: marked?.ingredients ?? [],
+      instructions: marked?.instructions ?? [],
     };
   }
 
