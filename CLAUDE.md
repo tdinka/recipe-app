@@ -31,7 +31,7 @@ Self-hosted household recipe app: recipe management, weekly meal planning, and g
 - Settings: household name, invite code, share-link toggle and more, one page per topic
 - Backfill routes for cooking times and messy category data
 - Mobile: bottom tab bar (Today, Recipes, + Add, Plan, Groceries; Settings is the small icon at the top right), home-screen install (Recipe Box + family Groceries list link)
-- Today page (`/today`, the home screen): tonight's dinner from the meal plan, the week at a glance, favorites, recently added
+- Today page (`/today`, the home screen): tonight's dinner from the meal plan, the week at a glance, favorites, recently added. "See all" under Recently added (Dec 27, 2026) opens `/recipes?sort=new`: every recipe newest first, favorites not moved to the front, titled "Recently added"; picking a tab returns to the usual order. `StartAtTop.tsx` (in the layout) makes a page opened by a link start at the top, because some browsers kept the old page's scroll position; going back still returns to where you were
 - Cook mode (`src/components/CookMode.tsx`): full-screen, one step at a time, tap-to-start timers found in the step text, keeps the screen on
 - AI: "What can I make?" ideas, 👍/👎 ratings, favorites filter
 - Grocery import from a text or screenshot (the "Screenshot" button in the add box, or pasting a long message there): `src/lib/grocery-import.ts` reads items, quantities and stores with Claude, `GroceryImport.tsx` shows them for review before anything is added

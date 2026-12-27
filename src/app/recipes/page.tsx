@@ -25,21 +25,23 @@ const CATEGORY_COLORS: Record<string, string> = {
 // hook combined with Suspense + force-dynamic rendering can crash the server
 // with a stack overflow during response serialization.
 function readFiltersFromLocation() {
-  if (typeof window === "undefined") return { category: "", tag: "", q: "", fav: false };
+  if (typeof window === "undefined") return { category: "", tag: "", q: "", fav: false, newest: false };
   const params = new URLSearchParams(window.location.search);
   return {
     category: params.get("category") ?? "",
     tag: params.get("tag") ?? "",
     q: params.get("q") ?? "",
     fav: params.get("fav") === "1",
+    // "See all" under Recently added on Today: newest first, favorites not moved to the front.
+    newest: params.get("sort") === "new",
   };
 }
 
 export default function RecipesPage() {
   // The server can't see the filters in the address, so they're read once the page is in the browser.
-  const [filters, setFilters] = useState({ category: "", tag: "", q: "", fav: false });
+  const [filters, setFilters] = useState({ category: "", tag: "", q: "", fav: false, newest: false });
   const [filtersRead, setFiltersRead] = useState(false);
-  const { category, tag, q, fav } = filters;
+  const { category, tag, q, fav, newest } = filters;
 
   const [recipes, setRecipes] = useState<RecipeCardData[] | null>(null);
   const [tags, setTags] = useState<string[]>([]);
@@ -49,10 +51,11 @@ export default function RecipesPage() {
     const params = new URLSearchParams();
     if (tag) params.set("tag", tag);
     if (q) params.set("q", q);
+    if (newest) params.set("sort", "new");
     const res = await fetch(`/api/recipes?${params.toString()}`);
     const json = await res.json();
     setRecipes(json.recipes ?? []);
-  }, [tag, q]);
+  }, [tag, q, newest]);
 
   useEffect(() => {
     const fromAddress = readFiltersFromLocation();
@@ -81,7 +84,7 @@ export default function RecipesPage() {
   // Tabs are filtered here rather than on the server, so switching between them is instant.
   const all = recipes ?? [];
   const tabs = [
-    { key: "", label: "All", title: "All recipes", color: ALL_COLOR, items: all },
+    { key: "", label: "All", title: newest ? "Recently added" : "All recipes", color: ALL_COLOR, items: all },
     { key: "fav", label: "Favorites", title: "Favorites", color: FAVORITES_COLOR, items: all.filter((r) => r.rating === 1) },
     ...CATEGORIES.map((c) => ({ key: c as string, label: c as string, title: c as string, color: CATEGORY_COLORS[c], items: all.filter((r) => r.category === c) })),
   ].filter((t) => t.items.length > 0 || t.key === "" || t.key === "fav" || t.key === category);
@@ -93,6 +96,7 @@ export default function RecipesPage() {
     const params = new URLSearchParams(window.location.search);
     params.delete("fav");
     params.delete("category");
+    params.delete("sort"); // picking a tab goes back to the usual order
     if (key === "fav") params.set("fav", "1");
     else if (key) params.set("category", key);
     window.history.pushState(null, "", `/recipes${params.toString() ? `?${params.toString()}` : ""}`);
@@ -121,7 +125,7 @@ export default function RecipesPage() {
 
   function clearFilters() {
     window.history.pushState(null, "", "/recipes");
-    setFilters({ category: "", tag: "", q: "", fav: false });
+    setFilters({ category: "", tag: "", q: "", fav: false, newest: false });
     setSearchInput("");
   }
 

@@ -207,13 +207,12 @@ export default function TodayPage() {
 
       {recent.length > 0 && (
         <section className="mt-9">
-          <div className="flex items-baseline justify-between">
-            <h2 className="section-title">Recently added</h2>
-            {favorites.length === 0 && <Link href="/recipes" className="text-sm font-semibold text-brand-ink">All recipes</Link>}
-          </div>
+          <h2 className="section-title">Recently added</h2>
           <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 lg:grid-cols-6">
             {recent.map((r) => <RecipeCard key={r.id} recipe={r} />)}
           </div>
+          {/* Opens every recipe, newest first, so the list carries on from these. */}
+          <Link href="/recipes?sort=new" className="btn-secondary mt-5 w-full sm:w-auto sm:px-8">See all</Link>
         </section>
       )}
     </div>

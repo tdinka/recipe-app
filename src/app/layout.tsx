@@ -3,6 +3,7 @@ import { Zilla_Slab, Figtree } from "next/font/google";
 import "./globals.css";
 import { Providers } from "./providers";
 import { Nav } from "@/components/Nav";
+import { StartAtTop } from "@/components/StartAtTop";
 
 // Titles: a sturdy slab, like a typed recipe card. Everything else: a clean, friendly sans.
 const display = Zilla_Slab({
@@ -34,6 +35,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <Providers>
           <Nav />
+          <StartAtTop />
           <main className="mx-auto max-w-6xl px-4 pb-32 pt-5 md:pb-16 md:pt-8 sm:px-6">{children}</main>
         </Providers>
       </body>

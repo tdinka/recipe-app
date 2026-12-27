@@ -62,8 +62,8 @@ export async function GET(req: Request) {
     include: { tags: { include: { tag: true } } },
     orderBy: { createdAt: "desc" },
   });
-  // Favorites first, newest first within each group.
-  recipes.sort((a, b) => Number(isFavorite(b)) - Number(isFavorite(a)));
+  // Favorites first, newest first within each group. "Recently added" asks for plain newest first.
+  if (searchParams.get("sort") !== "new") recipes.sort((a, b) => Number(isFavorite(b)) - Number(isFavorite(a)));
 
   return NextResponse.json({
     recipes: recipes.map((r) => ({
