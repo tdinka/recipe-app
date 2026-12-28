@@ -18,6 +18,7 @@ import { proxiedImageUrl } from "@/lib/image-proxy";
 import { RecipeVideo } from "@/components/RecipeVideo";
 import { ShareRecipe } from "@/components/ShareRecipe";
 import { RecipeNotes } from "@/components/RecipeNotes";
+import { CookingLog } from "@/components/CookingLog";
 import { HeartButton } from "@/components/HeartButton";
 import { RecipeRating, type Rating } from "@/components/RecipeRating";
 import { ServingSuggestions } from "@/components/ServingSuggestions";
@@ -150,6 +151,8 @@ export default function RecipeDetailPage() {
   // Set after "Done cooking" on an unrated recipe, to point at the rating question.
   const [askRating, setAskRating] = useState(false);
   const ratingRef = useRef<HTMLDivElement>(null);
+  // Set by "Done cooking", so the cooking log asks about this cook.
+  const [askCooked, setAskCooked] = useState(false);
   const [checkedIngredients, setCheckedIngredients] = useState<Set<number>>(new Set());
   const [doneSteps, setDoneSteps] = useState<Set<number>>(new Set());
 
@@ -421,6 +424,7 @@ export default function RecipeDetailPage() {
     setCookMode(false);
     // Dinner's made: the recipe goes back to its original ingredients.
     if (finished) updateSwaps({});
+    if (finished) setAskCooked(true);
     if (finished && recipe && recipe.rating === null) {
       setAskRating(true);
       setTimeout(() => ratingRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }), 80);
@@ -811,6 +815,12 @@ export default function RecipeDetailPage() {
               </button>
             )}
           </section>
+          <CookingLog
+            recipeId={recipe.id}
+            asking={askCooked}
+            onAsked={() => setAskCooked(false)}
+            onLogged={() => setRecipe((r) => (r ? { ...r, aiGenerated: false } : r))}
+          />
           <RecipeRating
             ref={ratingRef}
             recipeId={recipe.id}

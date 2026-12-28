@@ -78,6 +78,12 @@ export async function saveUploadedImage(data: Buffer): Promise<{ url: string } |
   return { url: uploadedImageUrl(token) };
 }
 
+/** A picture is in use while a recipe shows it or a cooking-log entry has it. */
+async function inUse(url: string): Promise<boolean> {
+  if ((await db.recipe.count({ where: { imageUrl: url } })) > 0) return true;
+  return (await db.cookLog.count({ where: { photoUrl: url } })) > 0;
+}
+
 /** Uploads from over a day ago that never ended up on a saved recipe. Never throws. */
 async function dropAbandonedUploads(): Promise<void> {
   try {
@@ -88,7 +94,7 @@ async function dropAbandonedUploads(): Promise<void> {
     });
     for (const { id } of old) {
       const url = uploadedImageUrl(id.slice("upload-".length));
-      if ((await db.recipe.count({ where: { imageUrl: url } })) === 0) {
+      if (!(await inUse(url))) {
         await db.storedImage.deleteMany({ where: { id } });
       }
     }
@@ -123,11 +129,11 @@ export async function loadImageCopy(url: string) {
   return db.storedImage.findUnique({ where: { id: keyFor(url) } });
 }
 
-/** Removes the copy once no recipe uses that picture any more. Never throws. */
+/** Removes the copy once no recipe or cooking-log entry uses that picture any more. Never throws. */
 export async function dropImageCopyIfUnused(url: string | null | undefined): Promise<void> {
   if (!isKeptHere(url)) return;
   try {
-    if ((await db.recipe.count({ where: { imageUrl: url } })) > 0) return;
+    if (await inUse(url)) return;
     await db.storedImage.deleteMany({ where: { id: keyFor(url) } });
   } catch {
     // Leaving a small unused copy behind is harmless.

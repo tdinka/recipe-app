@@ -40,6 +40,7 @@ model Household {
   archivedItems   ArchivedGroceryItem[]
   pantryItems     PantryItem[]
   pushSubscriptions PushSubscription[]
+  cookLogs        CookLog[]
 }
 
 model User {
@@ -118,6 +119,7 @@ model Recipe {
 
   tags            RecipeTag[]
   mealPlanEntries MealPlanEntry[]
+  cookLogs        CookLog[]
 
   @@index([householdId])
   @@index([category])
@@ -256,4 +258,26 @@ model StoredImage {
   contentType String
   data        Bytes
   createdAt   DateTime @default(now())
+}
+
+// "We made it": one row each time the household cooks a recipe. Private, like notes:
+// never on share links, and not copied into the demo.
+model CookLog {
+  id String @id @default(cuid())
+  // The calendar day it was cooked, as the person chose it ("2026-12-28"). Text, not a
+  // moment in time, so it can't shift by a day between time zones.
+  cookedOn String
+  note     String?
+  // An uploaded photo of how it turned out (same made-up address as recipe uploads).
+  photoUrl String?
+
+  createdAt DateTime @default(now())
+
+  recipe      Recipe    @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+  recipeId    String
+  household   Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  householdId String
+
+  @@index([recipeId])
+  @@index([householdId, cookedOn])
 }

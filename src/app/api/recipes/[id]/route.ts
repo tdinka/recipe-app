@@ -141,7 +141,10 @@ export async function DELETE(_req: Request, { params }: { params: { id: string }
   const existing = await loadOwnedRecipe(params.id, session.user.householdId);
   if (!existing) return NextResponse.json({ error: "Recipe not found." }, { status: 404 });
 
+  // The cooking log goes with the recipe, and so do its photos.
+  const cooked = await db.cookLog.findMany({ where: { recipeId: existing.id, photoUrl: { not: null } }, select: { photoUrl: true } });
   await db.recipe.delete({ where: { id: existing.id } });
   await dropImageCopyIfUnused(existing.imageUrl);
+  for (const { photoUrl } of cooked) await dropImageCopyIfUnused(photoUrl);
   return NextResponse.json({ ok: true });
 }
