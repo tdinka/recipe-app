@@ -51,11 +51,12 @@ export default function RecipesPage() {
     const params = new URLSearchParams();
     if (tag) params.set("tag", tag);
     if (q) params.set("q", q);
-    if (newest) params.set("sort", "new");
+    // Always plain newest first: the All tab shows it as is, and the category tabs put favorites first themselves.
+    params.set("sort", "new");
     const res = await fetch(`/api/recipes?${params.toString()}`);
     const json = await res.json();
     setRecipes(json.recipes ?? []);
-  }, [tag, q, newest]);
+  }, [tag, q]);
 
   useEffect(() => {
     const fromAddress = readFiltersFromLocation();
@@ -82,11 +83,13 @@ export default function RecipesPage() {
   }
 
   // Tabs are filtered here rather than on the server, so switching between them is instant.
+  // All is plain newest first, because favorites have their own tab. Category tabs still start with favorites.
   const all = recipes ?? [];
+  const favoritesFirst = (list: RecipeCardData[]) => [...list].sort((a, b) => Number(b.rating === 1) - Number(a.rating === 1));
   const tabs = [
     { key: "", label: "All", title: newest ? "Recently added" : "All recipes", color: ALL_COLOR, items: all },
     { key: "fav", label: "Favorites", title: "Favorites", color: FAVORITES_COLOR, items: all.filter((r) => r.rating === 1) },
-    ...CATEGORIES.map((c) => ({ key: c as string, label: c as string, title: c as string, color: CATEGORY_COLORS[c], items: all.filter((r) => r.category === c) })),
+    ...CATEGORIES.map((c) => ({ key: c as string, label: c as string, title: c as string, color: CATEGORY_COLORS[c], items: favoritesFirst(all.filter((r) => r.category === c)) })),
   ].filter((t) => t.items.length > 0 || t.key === "" || t.key === "fav" || t.key === category);
   const openKey = fav ? "fav" : category;
   const open = tabs.find((t) => t.key === openKey) ?? tabs[0];
