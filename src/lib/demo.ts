@@ -11,6 +11,9 @@ import { DEMO_EMAIL, DEMO_HOUSEHOLD_ID } from "@/lib/constants";
 //  - "Demo Kitchen" is the household visitors actually use. Every night (and after each
 //    deploy) it is wiped and re-copied from the template, so nothing a visitor does lasts.
 //  - The owner's real household is only ever read, never changed.
+//  - Only the food itself is copied. What the family wrote about themselves (their food
+//    preferences, their notes on recipes) stays out of both the template and Demo Kitchen:
+//    strangers can read everything in the demo. See DEMO_PREFS and copyContent.
 
 export const DEMO_TEMPLATE_ID = "demo-template";
 export const DEMO_NAME = "Demo Kitchen";
@@ -18,6 +21,18 @@ export const DEMO_NAME = "Demo Kitchen";
 export const DEMO_AI_DAILY_LIMIT = 20;
 // For every real household. Far more than a family uses in a day.
 export const HOUSEHOLD_AI_DAILY_LIMIT = 150;
+
+// Invented answers for the demo's Settings > Food preferences. The owner's real answers are
+// never copied: they can name family members and their tastes, anyone can read them in the
+// demo, and they are sent along with the demo's AI requests.
+export const DEMO_PREFS = {
+  prefsWhoEating: "2 adults and 2 kids",
+  prefsDislikes: "Medium spice. No olives or blue cheese.",
+  prefsDietGoals: "Balanced dinners with plenty of vegetables. Red meat at most 2 days a week.",
+  prefsCookTime: "About 45 minutes on weeknights, longer on weekends",
+  prefsCuisines: "Italian, Mexican, Thai",
+  prefsEquipment: "Stovetop, oven and a slow cooker",
+} as const;
 
 const TIME_ZONE = "America/Los_Angeles";
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
@@ -74,7 +89,8 @@ function weekStart(date: Date) {
   return d.getTime();
 }
 
-// Replaces everything in one household with a copy of another's content.
+// Replaces everything in one household with a copy of another's content. Only ever used to
+// fill the demo template and Demo Kitchen, so it leaves out what is personal (see DEMO_PREFS).
 // New ids are the old id plus a prefix, so links inside the demo stay the same after each reset.
 async function copyContent(
   tx: Prisma.TransactionClient,
@@ -96,12 +112,8 @@ async function copyContent(
     where: { id: toId },
     data: {
       shareEnabled: from.shareEnabled,
-      prefsWhoEating: from.prefsWhoEating,
-      prefsDislikes: from.prefsDislikes,
-      prefsDietGoals: from.prefsDietGoals,
-      prefsCookTime: from.prefsCookTime,
-      prefsCuisines: from.prefsCuisines,
-      prefsEquipment: from.prefsEquipment,
+      // Example answers, never the source household's own.
+      ...DEMO_PREFS,
       storesJson: from.storesJson,
     },
   });
@@ -129,6 +141,8 @@ async function copyContent(
         id: newId(r.id),
         householdId: toId,
         servingSuggestionsJson: remapSuggestions(r.servingSuggestionsJson),
+        // The family's own notes on a recipe are private, so they aren't copied.
+        notes: null,
         // Tonight's "I'm out" swaps are not part of the recipe, so they aren't copied.
         swapsJson: null,
         swapsSavedAt: null,
@@ -185,6 +199,14 @@ async function copyContent(
   }
 }
 
+// Snapshots taken before Jan 2027 stored the owner's food preferences and recipe notes in the
+// template. This takes them out of a template that still has them; on one that is already
+// clean it changes nothing.
+async function scrubTemplate(tx: Prisma.TransactionClient) {
+  await tx.household.update({ where: { id: DEMO_TEMPLATE_ID }, data: DEMO_PREFS });
+  await tx.recipe.updateMany({ where: { householdId: DEMO_TEMPLATE_ID, notes: { not: null } }, data: { notes: null } });
+}
+
 // Wipes Demo Kitchen and fills it again from the saved snapshot. Returns false when no
 // snapshot has been taken yet.
 export async function resetDemo(): Promise<boolean> {
@@ -215,6 +237,7 @@ export async function resetDemo(): Promise<boolean> {
         update: { householdId: DEMO_HOUSEHOLD_ID, name: "Demo visitor" },
         create: { email: DEMO_EMAIL, name: "Demo visitor", householdId: DEMO_HOUSEHOLD_ID },
       });
+      await scrubTemplate(tx);
       await copyContent(tx, DEMO_TEMPLATE_ID, DEMO_HOUSEHOLD_ID, { idPrefix: "demo-", shiftMealPlanMs: weeks * WEEK_MS });
     },
     { maxWait: 10_000, timeout: 60_000 }

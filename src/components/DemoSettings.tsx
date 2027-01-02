@@ -46,6 +46,8 @@ export function DemoSettings() {
       <p className="text-sm text-ink-light">
         A copy of your recipes, meal plan and grocery history that anyone can open and try without an account.
         Visitors can't see or change your real household, and whatever they change in the demo is wiped every night.
+        Your food preferences, your notes on recipes and your cooking log are not copied; the demo shows made-up
+        example preferences.
       </p>
 
       {status.snapshotAt ? (
