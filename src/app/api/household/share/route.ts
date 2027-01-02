@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { isDemoOrTemplate } from "@/lib/demo";
 import { randomUUID } from "crypto";
 
 export async function GET() {
@@ -33,6 +34,12 @@ export async function POST(req: Request) {
   }
 
   const { action } = await req.json();
+
+  // Anyone can use the demo, so it must not be a way to publish pages on this site.
+  // Turning a link off is always allowed. Same rule and wording as one recipe's share link.
+  if (isDemoOrTemplate(householdId) && action !== "disable") {
+    return NextResponse.json({ error: "Sharing is turned off in the demo. It works in your own recipe box." }, { status: 403 });
+  }
 
   const data: { shareEnabled?: boolean; shareToken?: string } = {};
   if (action === "enable") data.shareEnabled = true;

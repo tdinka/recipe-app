@@ -1,5 +1,5 @@
 import { recordUsage } from "@/lib/usage";
-import { randomBytes } from "crypto";
+import { randomBytes, randomUUID } from "crypto";
 import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { parseStores, type Section } from "@/lib/grocery";
@@ -95,7 +95,10 @@ async function copyContent(
   await tx.household.update({
     where: { id: toId },
     data: {
-      shareEnabled: from.shareEnabled,
+      // The demo and its template never have a public link, whatever the owner's household has.
+      // A new token each time also kills any link that was made before sharing was refused here.
+      shareEnabled: false,
+      shareToken: randomUUID(),
       prefsWhoEating: from.prefsWhoEating,
       prefsDislikes: from.prefsDislikes,
       prefsDietGoals: from.prefsDietGoals,
@@ -216,6 +219,8 @@ export async function resetDemo(): Promise<boolean> {
         create: { email: DEMO_EMAIL, name: "Demo visitor", householdId: DEMO_HOUSEHOLD_ID },
       });
       await copyContent(tx, DEMO_TEMPLATE_ID, DEMO_HOUSEHOLD_ID, { idPrefix: "demo-", shiftMealPlanMs: weeks * WEEK_MS });
+      // A snapshot saved before sharing was refused here may still carry the owner's "link on".
+      await tx.household.updateMany({ where: { id: DEMO_TEMPLATE_ID, shareEnabled: true }, data: { shareEnabled: false } });
     },
     { maxWait: 10_000, timeout: 60_000 }
   );

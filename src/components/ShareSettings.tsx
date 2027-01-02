@@ -1,13 +1,18 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useSession } from "next-auth/react";
+import { DEMO_HOUSEHOLD_ID } from "@/lib/constants";
 
 export function ShareSettings() {
+  const { data: session, status } = useSession();
+  const isDemo = session?.user?.householdId === DEMO_HOUSEHOLD_ID;
   const [loading, setLoading] = useState(true);
   const [enabled, setEnabled] = useState(false);
   const [token, setToken] = useState("");
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     fetch("/api/household/share").then(async (res) => {
@@ -22,6 +27,7 @@ export function ShareSettings() {
 
   async function callApi(action: "enable" | "disable" | "regenerate") {
     setBusy(true);
+    setError(null);
     try {
       const res = await fetch("/api/household/share", {
         method: "POST",
@@ -33,7 +39,12 @@ export function ShareSettings() {
         setEnabled(data.shareEnabled);
         setToken(data.shareToken);
         setCopied(false);
+      } else {
+        const json = await res.json().catch(() => null);
+        setError(json?.error ?? "Couldn't change the link. Try again.");
       }
+    } catch {
+      setError("Couldn't change the link. Check your connection and try again.");
     } finally {
       setBusy(false);
     }
@@ -45,8 +56,20 @@ export function ShareSettings() {
     setTimeout(() => setCopied(false), 2000);
   }
 
-  if (loading) {
+  if (loading || status === "loading") {
     return <p className="text-sm text-ink-light">Loading…</p>;
+  }
+
+  // Anyone can use the demo, so it has no public link (the server refuses it too).
+  if (isDemo) {
+    return (
+      <div className="card p-5 sm:p-6">
+        <p className="text-sm text-ink-light">
+          In your own recipe box, this is where you make a read-only link to your recipe collection, for anyone to view
+          without signing in. Sharing is turned off in the demo.
+        </p>
+      </div>
+    );
   }
 
   const shareUrl = typeof window !== "undefined" ? `${window.location.origin}/share/${token}` : "";
@@ -58,7 +81,7 @@ export function ShareSettings() {
       </p>
 
       <div className="mt-4 flex items-center gap-3">
-                <button
+        <button
           type="button"
           role="switch"
           aria-checked={enabled}
@@ -79,6 +102,7 @@ export function ShareSettings() {
           {enabled ? "Public link is on" : "Public link is off"}
         </span>
       </div>
+      {error && <p className="mt-3 text-sm text-danger" role="alert">{error}</p>}
 
       {enabled && (
         <div className="mt-4">
