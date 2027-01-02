@@ -25,7 +25,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "That's a lot of text — try trimming it down to just the recipe itself." }, { status: 413 });
   }
 
-  const demoLimit = demoAiBlocked(session.user.householdId);
+  const demoLimit = demoAiBlocked(session.user.householdId, "import-text");
   if (demoLimit) return NextResponse.json({ error: demoLimit }, { status: 429 });
 
   try {

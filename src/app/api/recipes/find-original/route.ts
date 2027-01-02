@@ -26,7 +26,7 @@ export async function POST(req: Request) {
     const linked = await matchesFromCaptionLinks(caption);
     if (linked.length > 0) return NextResponse.json({ matches: linked });
 
-    const limit = demoAiBlocked(session.user.householdId);
+    const limit = demoAiBlocked(session.user.householdId, "find-original");
     if (limit) return NextResponse.json({ error: limit }, { status: 429 });
     return NextResponse.json({ matches: await searchForOriginal(caption, parsed.data.creator || null) });
   } catch (err) {

@@ -38,7 +38,7 @@ export async function POST(req: Request, { params }: { params: { id: string } })
     db.household.findUnique({ where: { id: householdId }, select: { prefsDislikes: true, prefsDietGoals: true } }),
   ]);
 
-  const demoLimit = demoAiBlocked(householdId);
+  const demoLimit = demoAiBlocked(householdId, "swap");
   if (demoLimit) return NextResponse.json({ error: demoLimit }, { status: 429 });
 
   try {

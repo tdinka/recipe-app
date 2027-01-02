@@ -34,7 +34,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "That image is too large. Try a smaller screenshot (under ~6MB)." }, { status: 413 });
   }
 
-  const demoLimit = demoAiBlocked(session.user.householdId);
+  const demoLimit = demoAiBlocked(session.user.householdId, "import-photo");
   if (demoLimit) return NextResponse.json({ error: demoLimit }, { status: 429 });
 
   try {

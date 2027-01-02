@@ -22,7 +22,7 @@ export async function POST(req: Request) {
   const parsed = schema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Something about that request wasn't right." }, { status: 400 });
 
-  const demoLimit = demoAiBlocked(session.user.householdId);
+  const demoLimit = demoAiBlocked(session.user.householdId, "ideas-write");
   if (demoLimit) return NextResponse.json({ error: demoLimit }, { status: 429 });
 
   try {

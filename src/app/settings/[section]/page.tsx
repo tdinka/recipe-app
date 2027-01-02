@@ -10,6 +10,7 @@ import { ListLinkSettings } from "@/components/ListLinkSettings";
 import { RecipeShortcutSettings } from "@/components/RecipeShortcutSettings";
 import { ShareSettings } from "@/components/ShareSettings";
 import { StoreSettings } from "@/components/StoreSettings";
+import { UsageSettings } from "@/components/UsageSettings";
 import PushAlertsButton from "../PushAlertsButton";
 
 const SECTIONS: Record<string, React.ComponentType> = {
@@ -23,6 +24,7 @@ const SECTIONS: Record<string, React.ComponentType> = {
   download: DownloadRecipes,
   tidy: FixUpTools,
   demo: DemoSettings,
+  usage: UsageSettings,
 };
 
 export default function SettingsSectionPage() {

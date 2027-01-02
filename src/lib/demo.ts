@@ -1,3 +1,4 @@
+import { recordUsage } from "@/lib/usage";
 import { randomBytes } from "crypto";
 import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
@@ -44,11 +45,11 @@ function ownerCode(householdId: string) {
   return `TPL-${householdId}`;
 }
 
-// Call before each AI request. Returns a message to show when the household has hit
+// Call before each AI request, naming the feature (the names are in AI_LABELS in usage.ts). Returns a message to show when the household has hit
 // today's limit, or null when the request may go ahead. The demo shares a small limit;
 // every other household gets a generous one, so a runaway or a stranger can't run up the bill.
 // Counted in memory, so it starts over on each deploy.
-export function demoAiBlocked(householdId: string): string | null {
+export function demoAiBlocked(householdId: string, feature = "other"): string | null {
   const demo = isDemoHousehold(householdId);
   const day = today();
   if (state.aiDay !== day || !(state.aiUsed instanceof Map)) {
@@ -62,6 +63,7 @@ export function demoAiBlocked(householdId: string): string | null {
       : "Your household has used today's AI features. They come back tomorrow.";
   }
   state.aiUsed.set(householdId, used + 1);
+  void recordUsage(householdId, `ai:${feature}`); // for Settings > Usage; not waited for
   return null;
 }
 

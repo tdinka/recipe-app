@@ -13,7 +13,7 @@ export async function POST(_req: Request, { params }: { params: { id: string } }
   const recipe = await db.recipe.findFirst({ where: { id: params.id, householdId: session.user.householdId } });
   if (!recipe) return NextResponse.json({ error: "Recipe not found." }, { status: 404 });
 
-  const demoLimit = demoAiBlocked(session.user.householdId);
+  const demoLimit = demoAiBlocked(session.user.householdId, "serve-with");
   if (demoLimit) return NextResponse.json({ error: demoLimit }, { status: 429 });
 
   try {

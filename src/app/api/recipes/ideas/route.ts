@@ -25,7 +25,7 @@ export async function POST(req: Request) {
   if (!parsed.success) return NextResponse.json({ error: "Something about that request wasn't right." }, { status: 400 });
   const d = parsed.data;
 
-  const demoLimit = demoAiBlocked(session.user.householdId);
+  const demoLimit = demoAiBlocked(session.user.householdId, "ideas");
   if (demoLimit) return NextResponse.json({ error: demoLimit }, { status: 429 });
 
   try {

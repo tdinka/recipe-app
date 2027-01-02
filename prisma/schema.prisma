@@ -281,3 +281,17 @@ model CookLog {
   @@index([recipeId])
   @@index([householdId, cookedOn])
 }
+
+// Usage counts, one row per household, day and kind. Kinds: "open" (the app was opened on a
+// device that day) and "ai:<feature>" (one AI request). Numbers only, nothing about what was
+// cooked or typed. No link to Household on purpose, so wiping the demo doesn't erase its counts.
+model UsageDay {
+  householdId String
+  // The calendar day in Pacific time ("2027-01-01").
+  day   String
+  kind  String
+  count Int    @default(0)
+
+  @@id([householdId, day, kind])
+  @@index([day])
+}

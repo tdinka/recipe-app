@@ -32,6 +32,7 @@ export const SETTINGS_GROUPS: { label: string; sections: SettingsSection[] }[] =
       { id: "download", title: "Download my recipes", hint: "A backup you can print", icon: "jar" },
       { id: "tidy", title: "Tidy old recipes", hint: "Missing times, messy categories", icon: "pencil" },
       { id: "demo", title: "Public demo", hint: "Update what visitors see", icon: "image" },
+      { id: "usage", title: "Usage", hint: "Who comes back, and AI use", icon: "history" },
     ],
   },
 ];

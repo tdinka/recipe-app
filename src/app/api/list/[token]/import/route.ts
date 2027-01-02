@@ -67,7 +67,7 @@ export async function POST(req: Request, { params }: { params: { token: string }
     return true;
   });
 
-  const demoLimit = demoAiBlocked(household.id);
+  const demoLimit = demoAiBlocked(household.id, "grocery-import");
   if (demoLimit) return NextResponse.json({ error: demoLimit }, { status: 429 });
 
   try {

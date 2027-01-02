@@ -25,7 +25,7 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
       .catch(() => {});
   }, []);
 
-  const shown = (id: string) => (id === "demo" ? ownsDemo && !isDemo : id === "alerts" ? !isDemo : true);
+  const shown = (id: string) => (id === "demo" || id === "usage" ? ownsDemo && !isDemo : id === "alerts" ? !isDemo : true);
 
   return (
     <div className="mx-auto max-w-2xl lg:max-w-none">
